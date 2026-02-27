@@ -15,5 +15,7 @@ file(GLOB SOURCES "${SRC_DIR}/*.c")
 # Include the header files directory
 include_directories("${SRC_DIR}")
 
+
 # Add the executable
 add_executable(${PROJECT_NAME} ${SOURCES})
+target_link_libraries(${PROJECT_NAME} PRIVATE m)
