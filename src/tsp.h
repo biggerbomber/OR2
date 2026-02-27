@@ -1,3 +1,9 @@
+//compatability reasons between win and linux
+#ifdef _WIN32 
+    #define popen _popen
+    #define pclose _pclose
+#endif
+
 #ifndef TSP_H_
 #define TSP_H_
 

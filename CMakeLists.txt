@@ -18,4 +18,7 @@ include_directories("${SRC_DIR}")
 
 # Add the executable
 add_executable(${PROJECT_NAME} ${SOURCES})
-target_link_libraries(${PROJECT_NAME} PRIVATE m)
+
+if(NOT MSVC)
+    target_link_libraries(${PROJECT_NAME} PRIVATE m)
+endif()
