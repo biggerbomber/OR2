@@ -2,6 +2,7 @@
 #include "tsp.h"
 
 void test_plotting();
+void test_check_tour();
 
 
 int main() {
