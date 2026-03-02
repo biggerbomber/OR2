@@ -38,6 +38,7 @@ typedef struct {
 
 
 // Check whether the solution is a valid tour and whether the cost is correct
+// Returns 0 if the tour is valid and the cost is correct, otherwise returns a non-zero value.
 int check_tour(tsp_instance_t* instance, tsp_solution_t* solution);
 
 // Plot the solution using Gnuplot
