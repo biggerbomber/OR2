@@ -43,7 +43,7 @@ int load_tsp_instance(tsp_instance_t* instance, char* problem_name) {
         char* token = strtok(line, ": \n");
         //NAME 
         if (!strcmp(token, "NAME")) {
-            token = strtok(NULL, " \n");
+            token = strtok(NULL, ": \n");
             if(do_print) { printf("Problem Name: %s\n", token);}
             if(strcmp(token, problem_name)){
                 if(DEBUG >= 5) {printf("Error: Problem name in file '%s' does not match expected name '%s'.\n", token, problem_name);}
@@ -54,7 +54,7 @@ int load_tsp_instance(tsp_instance_t* instance, char* problem_name) {
 
         //TYPE
         else if (!strcmp(token, "TYPE")) {
-            token = strtok(NULL, " \n");
+            token = strtok(NULL, ": \n");
             if(do_print) { printf("Problem Type: %s\n", token);}
             if(strcmp(token, "TSP")){
                 if(DEBUG >= 5) {printf("Error: Unsupported problem type '%s'. Only 'TSP' is supported.\n", token);}
@@ -65,20 +65,20 @@ int load_tsp_instance(tsp_instance_t* instance, char* problem_name) {
 
         //COMMENT
         else if (!strcmp(token, "COMMENT")) {
-            token = strtok(NULL, "\n");
+            token = strtok(NULL, ":\n");
             if(do_print) { printf("Comment: %s\n", token);}
         }
 
         //DIMENSION
         else if (!strcmp(token, "DIMENSION")) {
-            token = strtok(NULL, " \n");
+            token = strtok(NULL, ": \n");
             instance->n_vertex = atoi(token);
             if(do_print) { printf("Dimension: %d\n", instance->n_vertex);}
         }
 
         //EDGE_WEIGHT_TYPE
         else if (!strcmp(token, "EDGE_WEIGHT_TYPE")) {
-            token = strtok(NULL, " \n");
+            token = strtok(NULL, ": \n");
             if(do_print) { printf("Edge Weight Type: %s\n", token);}
             if(strcmp(token, "EUC_2D")){
                 if(DEBUG >= 5) {printf("Error: Unsupported edge weight type '%s'. Only 'EUC_2D' is supported.\n", token);}

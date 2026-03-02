@@ -15,8 +15,8 @@ int main() {
 
         tsp_instance_t instance;
 
-        load_tsp_instance(&instance, "berlin52");
-        
+        load_tsp_instance(&instance, "a280");
+
 
     }
     return 0;
