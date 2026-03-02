@@ -2,6 +2,162 @@
 
 
 
+
+int load_tsp_instance(tsp_instance_t* instance, char* problem_name) {
+
+    //default values
+    instance->n_vertex      = 0;
+    instance->points        = NULL;
+    instance->timelimit_sec = -1;
+
+    char    filepath[512] = {};
+    char    line[512]     = {};
+    FILE *  file          = NULL;
+    int     do_print      = (DEBUG >= 9) ? 1 : 0;
+    int     out_code      = TSP_OK;
+
+    problem_name = basename(problem_name); // avoid path traversal
+    int res = snprintf(filepath, sizeof(filepath), "%s%s%s", TSP_DATA_FOLDER, problem_name, TSP_ISTANCE_SUFFIX);
+    if(res < 0 || res >= sizeof(filepath)) {
+        if(DEBUG >= 5) {
+            printf("Error: Problem name is too long or encoding error occurred.\n");
+        }
+        return TSP_FILE_ERROR;
+    }
+
+
+    file = fopen(filepath, "r");
+    if (!file) {
+        if(DEBUG >= 5) {
+            printf("Error: Unable to open file '%s'. Check if the file exists and is readable.\n", filepath);
+        }
+        return TSP_FILE_ERROR;
+    }
+
+    
+    // Read the file line by line
+    while (fgets(line, sizeof(line), file)) {
+
+        if(do_print) { printf("Read line: %s", line);}
+
+        char* token = strtok(line, ": \n");
+        //NAME 
+        if (!strcmp(token, "NAME")) {
+            token = strtok(NULL, " \n");
+            if(do_print) { printf("Problem Name: %s\n", token);}
+            if(strcmp(token, problem_name)){
+                if(DEBUG >= 5) {printf("Error: Problem name in file '%s' does not match expected name '%s'.\n", token, problem_name);}
+                out_code = TSP_INVALID_ISTANCE_FORMAT;
+                break;
+            }
+        }
+
+        //TYPE
+        else if (!strcmp(token, "TYPE")) {
+            token = strtok(NULL, " \n");
+            if(do_print) { printf("Problem Type: %s\n", token);}
+            if(strcmp(token, "TSP")){
+                if(DEBUG >= 5) {printf("Error: Unsupported problem type '%s'. Only 'TSP' is supported.\n", token);}
+                out_code = TSP_ISTANCE_TYPE_NOT_SUPPORTED;
+                break;
+            }
+        }
+
+        //COMMENT
+        else if (!strcmp(token, "COMMENT")) {
+            token = strtok(NULL, "\n");
+            if(do_print) { printf("Comment: %s\n", token);}
+        }
+
+        //DIMENSION
+        else if (!strcmp(token, "DIMENSION")) {
+            token = strtok(NULL, " \n");
+            instance->n_vertex = atoi(token);
+            if(do_print) { printf("Dimension: %d\n", instance->n_vertex);}
+        }
+
+        //EDGE_WEIGHT_TYPE
+        else if (!strcmp(token, "EDGE_WEIGHT_TYPE")) {
+            token = strtok(NULL, " \n");
+            if(do_print) { printf("Edge Weight Type: %s\n", token);}
+            if(strcmp(token, "EUC_2D")){
+                if(DEBUG >= 5) {printf("Error: Unsupported edge weight type '%s'. Only 'EUC_2D' is supported.\n", token);}
+                out_code = TSP_ISTANCE_TYPE_NOT_SUPPORTED;
+                break;
+            }
+        }
+
+        //NODE_COORD_SECTION
+        else if(!strcmp(token, "NODE_COORD_SECTION")){
+            //done headers parsing
+            if(do_print){ printf("Start reading node coordinates...\n");}
+            break;
+        }
+        
+        else{
+            out_code = TSP_INVALID_ISTANCE_FORMAT;
+            if(DEBUG >= 5) {printf("Error: Unrecognized line format: '%s'. Expected headers like 'NAME', 'TYPE', 'DIMENSION', etc.\n", line);}
+        }
+
+
+    }
+
+    if(out_code == TSP_OK){
+        //allocate memory for the points
+        instance->points = (vertex_t*)malloc(instance->n_vertex * sizeof(vertex_t));
+        if(!instance->points){
+            if(DEBUG >= 5) {printf("Error: Memory allocation failed for points array.\n");}
+            out_code = TSP_MEMORY_CORRUPTION;
+        }
+        else{
+            //read the points
+            for(int i=0; i<instance->n_vertex; i++){
+                if(fgets(line, sizeof(line), file) == NULL){
+                    if(DEBUG >= 5) {printf("Error: Unexpected end of file while reading node coordinates.\n");}
+                    out_code = TSP_INVALID_ISTANCE_FORMAT;
+                    break;
+                }
+                char* token = strtok(line, " \n");
+                int idx = atoi(token);
+                if(idx != i+1){ // TSPLIB95 indices start at 1
+                    if(DEBUG >= 5) {printf("Error: Node index mismatch. Expected %d but got %d.\n", i+1, idx);}
+                    out_code = TSP_INVALID_ISTANCE_FORMAT;
+                    break;
+                }
+                token = strtok(NULL, " \n");
+                instance->points[i].x = atof(token);
+                token = strtok(NULL, " \n");
+                instance->points[i].y = atof(token);
+
+                if(do_print) { printf("Read vertex %d: (%lf, %lf)\n", idx, instance->points[i].x, instance->points[i].y);}
+            }
+
+            char * res = fgets(line, sizeof(line), file); // read the "EOF" line
+            if(res == NULL || strcmp(line, "EOF\n")){
+                if(DEBUG >= 5) {printf("Error: Expected 'EOF' at the end of the file, but got '%s'.\n", line);}
+                out_code = TSP_INVALID_ISTANCE_FORMAT;
+            }
+        }
+
+        if(out_code != TSP_OK){
+            free(instance->points);
+            instance->points = NULL;
+        }
+    }
+
+
+
+    
+
+    fclose(file);
+    return out_code;
+}
+
+
+
+
+
+
 void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol) {
     // 1. Safety check on pointers
     if ( DEBUG >=5 && (!inst || !sol || !inst->points || !sol->tour)) {

@@ -6,6 +6,9 @@ enum tsp_error {
     TSP_MEMORY_CORRUPTION = 1,
     TSP_NOT_A_TOUR = 2,
     TSP_TOUR_COST_MISMATCH = 3,
+    TSP_FILE_ERROR = 4,
+    TSP_INVALID_ISTANCE_FORMAT = 5,
+    TSP_ISTANCE_TYPE_NOT_SUPPORTED = 6
 };
 
 // Convert error code to human-readable string

@@ -12,12 +12,19 @@
 #include <math.h>
 #include <assert.h>
 #include <string.h>
+#include <libgen.h>
 
 #include "errors.h"
 
+
 #define VERBOSE 10          // FROM 0 TO 10, 0 IS NO PRINTING,   10 PRINTS EVERYTHING
 #define DEBUG   10          // FROM 0 TO 10, 0 NO CHECKS,        10 MAKES THE MOST ADDITIONAL CHECKS
+//maybe add debug levels
 #define EPSILON 1e-6        // CONSTANT USED FOR NUMERICAL TOLERANCE
+
+#define TSP_DATA_FOLDER "../tsp_data/"
+#define TSP_ISTANCE_SUFFIX ".tsp"
+#define TSP_SOLUTION_SUFFIX ".opt.tour"
 
 
 typedef struct {
@@ -47,5 +54,17 @@ int check_tour(tsp_instance_t* instance, tsp_solution_t* solution);
 
 // Plot the solution using Gnuplot
 void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
+
+
+// Load TSP instance / solution from file knowing the problem name.
+// the file format is expected to be TSPLIB95 compliant.
+// Returns 0 on success, non-zero on failure. 
+int load_tsp_instance(tsp_instance_t* instance, char* problem_name);
+int load_tsp_solution(tsp_solution_t* solution, char* problem_name);
+
+// Free memory allocated for TSP instance / solution
+void free_tsp_instance(tsp_instance_t* instance);
+void free_tsp_solution(tsp_solution_t* solution);
+
 
 #endif  /* TSP_H_ */

@@ -13,6 +13,11 @@ int main() {
         //testing the check_tour function by exploring its possible behaviour
         test_check_tour();
 
+        tsp_instance_t instance;
+
+        load_tsp_instance(&instance, "berlin52");
+        
+
     }
     return 0;
 }
