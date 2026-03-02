@@ -13,6 +13,8 @@
 #include <assert.h>
 #include <string.h>
 
+#include "errors.h"
+
 #define VERBOSE 10          // FROM 0 TO 10, 0 IS NO PRINTING,   10 PRINTS EVERYTHING
 #define DEBUG   10          // FROM 0 TO 10, 0 NO CHECKS,        10 MAKES THE MOST ADDITIONAL CHECKS
 #define EPSILON 1e-6        // CONSTANT USED FOR NUMERICAL TOLERANCE

@@ -63,24 +63,23 @@ int check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
         int curr = solution->tour[i];
         
         // checks whether the index is valid to avoid going out of bounds
-        if (curr < 0 || curr >= n) return 0;
+        if (curr < 0 || curr >= n) return TSP_MEMORY_CORRUPTION;
 
         // we label the node as visited
         visited[curr]++;
-        if (visited[curr] > 1) return 0; //early exit (if it's the second time i visit a node then the solution is not valid)
-
+        if (visited[curr] > 1) return TSP_NOT_A_TOUR; //early exit (if it's the second time i visit a node then the solution is not valid)
         // compute the cost of the arc curr->next
         int next = solution->tour[(i + 1) % n];
         real_cost += euclidian_distance(instance->points[curr], instance->points[next]);
     }
 
     if(fabs(real_cost - solution->cost) > EPSILON){ // the values are close enough
-        return 0;
+        return TSP_TOUR_COST_MISMATCH;
     }
 
     for(int i=0 ; i< n ; i++){
-        if(visited[i]!=1) return 0;
+        if(visited[i]!=1) return TSP_NOT_A_TOUR;
     }
 
-    return 1;
+    return TSP_OK;
 }

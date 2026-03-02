@@ -63,38 +63,42 @@ void test_check_tour() {
     // Expected cost: 1+1+1+1 = 4.0
     sol.tour[0] = 0; sol.tour[1] = 1; sol.tour[2] = 2; sol.tour[3] = 3;
     sol.cost = 4.0;
-    if (check_tour(&inst, &sol)) {
+    if (check_tour(&inst, &sol) == TSP_OK) {
         printf("[OK] Test 1: Valid tour recognized.\n");
     } else {
         printf("[ERROR] Test 1: Valid tour rejected.\n");
     }
+    printf("ourput: %s\n", tsp_strerr(check_tour(&inst, &sol)));
 
     // --- CASE 2: Incorrect cost
     sol.cost = 5.0; // Declaring a fake cost
-    if (!check_tour(&inst, &sol)) {
+    if (check_tour(&inst, &sol) == TSP_TOUR_COST_MISMATCH) {
         printf("[OK] Test 2: Incorrect cost detected correctly.\n");
     } else {
         printf("[ERROR] Test 2: Incorrect cost NOT detected.\n");
     }
+    printf("ourput: %s\n", tsp_strerr(check_tour(&inst, &sol)));
     sol.cost = 4.0; // Reset to correct cost
 
     // --- CASE 3: Duplicated node (e.g., 0 -> 1 -> 2 -> 2)
     int original_node = sol.tour[3];
     sol.tour[3] = 2; 
-    if (!check_tour(&inst, &sol)) {
+    if (check_tour(&inst, &sol) == TSP_NOT_A_TOUR) {
         printf("[OK] Test 3: Duplicated node detected correctly.\n");
     } else {
         printf("[ERROR] Test 3: Duplicated node NOT detected.\n");
     }
+    printf("ourput: %s\n", tsp_strerr(check_tour(&inst, &sol)));
     sol.tour[3] = original_node; // Reset
 
     // --- CASE 4: Index out of bounds (e.g., node 99)
     sol.tour[0] = 99;
-    if (!check_tour(&inst, &sol)) {
+    if (check_tour(&inst, &sol) == TSP_MEMORY_CORRUPTION) {
         printf("[OK] Test 4: Out of bounds index detected correctly.\n");
     } else {
         printf("[ERROR] Test 4: Out of bounds index NOT detected.\n");
     }
+    printf("ourput: %s\n", tsp_strerr(check_tour(&inst, &sol)));
 
     // Clean up memory
     free(inst.points);
