@@ -9,7 +9,7 @@ enum tsp_error {
 };
 
 // Convert error code to human-readable string
-inline char * tsp_strerr(int err_code);
+char * tsp_strerr(int err_code);
 
 
 #endif  /* ERRORS_H_ */
