@@ -45,3 +45,42 @@ void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol) {
     // Close the pipe
     pclose(gnuplotPipe);
 }
+
+//computes euclidian distance for points in R^2
+double euclidian_distance(vertex_t a, vertex_t b){
+    return sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y));
+} 
+
+int check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
+    double real_cost = 0;
+    
+    int visited [solution->n_vertex];
+    int n = solution->n_vertex;
+    
+    memset(visited, 0, sizeof(visited));
+    
+    for(int i=0 ; i< n ; i++){
+        int curr = solution->tour[i];
+        
+        // checks whether the index is valid to avoid going out of bounds
+        if (curr < 0 || curr >= n) return 0;
+
+        // we label the node as visited
+        visited[curr]++;
+        if (visited[curr] > 1) return 0; //early exit (if it's the second time i visit a node then the solution is not valid)
+
+        // compute the cost of the arc curr->next
+        int next = solution->tour[(i + 1) % n];
+        real_cost += euclidian_distance(instance->points[curr], instance->points[next]);
+    }
+
+    if(fabs(real_cost - solution->cost) > EPSILON){ // the values are close enough
+        return 0;
+    }
+
+    for(int i=0 ; i< n ; i++){
+        if(visited[i]!=1) return 0;
+    }
+
+    return 1;
+}

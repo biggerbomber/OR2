@@ -5,8 +5,14 @@ void test_plotting();
 
 
 int main() {
-    //testing the plotting by genertion a circle of points and a tour that goes through them in order
-    test_plotting();
+    if(DEBUG>=10){ //EARLY DEBUG ONLY TEST METHODS
+
+        //testing the plotting by genertion a circle of points and a tour that goes through them in order
+        test_plotting();
+        //testing the check_tour function by exploring its possible behaviour
+        test_check_tour();
+
+    }
     return 0;
 }
 
@@ -31,4 +37,66 @@ void test_plotting() {
     plot_tsp_solution(&instance, &solution);
     free(instance.points);
     free(solution.tour);
+}
+
+void test_check_tour() {
+    printf("--- Start Test: check_tour ---\n");
+
+    // 1. Instance setup: 4 points forming a square with side length 1
+    // P0(0,0), P1(1,0), P2(1,1), P3(0,1)
+    tsp_instance_t inst;
+    inst.n_vertex = 4;
+    inst.points = (vertex_t*)malloc(inst.n_vertex * sizeof(vertex_t));
+    inst.points[0] = (vertex_t){0.0, 0.0};
+    inst.points[1] = (vertex_t){1.0, 0.0};
+    inst.points[2] = (vertex_t){1.0, 1.0};
+    inst.points[3] = (vertex_t){0.0, 1.0};
+    inst.timelimit_sec = -1;
+
+    // 2. Solution setup
+    tsp_solution_t sol;
+    sol.n_vertex = 4;
+    sol.tour = (int*)malloc(sol.n_vertex * sizeof(int));
+    
+    // --- CASE 1: Valid tour (0 -> 1 -> 2 -> 3 -> [0])
+    // Expected cost: 1+1+1+1 = 4.0
+    sol.tour[0] = 0; sol.tour[1] = 1; sol.tour[2] = 2; sol.tour[3] = 3;
+    sol.cost = 4.0;
+    if (check_tour(&inst, &sol)) {
+        printf("[OK] Test 1: Valid tour recognized.\n");
+    } else {
+        printf("[ERROR] Test 1: Valid tour rejected.\n");
+    }
+
+    // --- CASE 2: Incorrect cost
+    sol.cost = 5.0; // Declaring a fake cost
+    if (!check_tour(&inst, &sol)) {
+        printf("[OK] Test 2: Incorrect cost detected correctly.\n");
+    } else {
+        printf("[ERROR] Test 2: Incorrect cost NOT detected.\n");
+    }
+    sol.cost = 4.0; // Reset to correct cost
+
+    // --- CASE 3: Duplicated node (e.g., 0 -> 1 -> 2 -> 2)
+    int original_node = sol.tour[3];
+    sol.tour[3] = 2; 
+    if (!check_tour(&inst, &sol)) {
+        printf("[OK] Test 3: Duplicated node detected correctly.\n");
+    } else {
+        printf("[ERROR] Test 3: Duplicated node NOT detected.\n");
+    }
+    sol.tour[3] = original_node; // Reset
+
+    // --- CASE 4: Index out of bounds (e.g., node 99)
+    sol.tour[0] = 99;
+    if (!check_tour(&inst, &sol)) {
+        printf("[OK] Test 4: Out of bounds index detected correctly.\n");
+    } else {
+        printf("[ERROR] Test 4: Out of bounds index NOT detected.\n");
+    }
+
+    // Clean up memory
+    free(inst.points);
+    free(sol.tour);
+    printf("--- End Test ---\n");
 }
