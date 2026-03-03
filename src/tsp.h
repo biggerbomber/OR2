@@ -12,7 +12,6 @@
 #include <math.h>
 #include <assert.h>
 #include <string.h>
-#include <libgen.h>
 
 #include "errors.h"
 

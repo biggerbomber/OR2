@@ -16,7 +16,7 @@ int load_tsp_instance(tsp_instance_t* instance, char* problem_name) {
     int     do_print      = (VERBOSE >= 9) ? 1 : 0;
     int     out_code      = TSP_OK;
 
-    problem_name = basename(problem_name); // avoid path traversal
+    //problem_name = basename(problem_name); // avoid path traversal
     int res = snprintf(filepath, sizeof(filepath), "%s%s%s", TSP_DATA_FOLDER, problem_name, TSP_ISTANCE_SUFFIX);
     if(res < 0 || res >= sizeof(filepath)) {
         if(VERBOSE >= 5) {
@@ -178,7 +178,7 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
     int     do_print      = (VERBOSE >= 9) ? 1 : 0;
     int     out_code      = TSP_OK;
     
-    problem_name = basename(problem_name); // avoid path traversal
+    //problem_name = basename(problem_name); // avoid path traversal
     int res = snprintf(filepath, sizeof(filepath), "%s%s%s", TSP_DATA_FOLDER, problem_name, TSP_SOLUTION_SUFFIX);
     if(res < 0 || res >= sizeof(filepath)) {
         if(VERBOSE >= 5) {
@@ -431,32 +431,35 @@ double euclidian_distance(vertex_t a, vertex_t b){
 int check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
     double real_cost = 0;
     
-    int visited [solution->n_vertex];
+    int* visited =malloc(instance->n_vertex * sizeof(int));
     int n = solution->n_vertex;
+    int out_code = TSP_OK;
     
     memset(visited, 0, sizeof(visited));
     
-    for(int i=0 ; i< n ; i++){
+    for(int i=0 ; i< n && out_code==TSP_OK; i++){
         int curr = solution->tour[i];
         
         // checks whether the index is valid to avoid going out of bounds
-        if (curr < 0 || curr >= n) return TSP_MEMORY_CORRUPTION;
+        if (curr < 0 || curr >= n) out_code =TSP_MEMORY_CORRUPTION;
 
         // we label the node as visited
         visited[curr]++;
-        if (visited[curr] > 1) return TSP_NOT_A_TOUR; //early exit (if it's the second time i visit a node then the solution is not valid)
+        if (visited[curr] > 1) out_code =TSP_NOT_A_TOUR; //early exit (if it's the second time i visit a node then the solution is not valid)
         // compute the cost of the arc curr->next
         int next = solution->tour[(i + 1) % n];
         real_cost += euclidian_distance(instance->points[curr], instance->points[next]);
     }
 
     if(fabs(real_cost - solution->cost) > EPSILON){ // the values are close enough
-        return TSP_TOUR_COST_MISMATCH;
+        out_code = TSP_TOUR_COST_MISMATCH;
     }
 
-    for(int i=0 ; i< n ; i++){
-        if(visited[i]!=1) return TSP_NOT_A_TOUR;
+    for(int i=0 ; i< n && out_code==TSP_OK; i++){
+        if(visited[i]!=1) out_code= TSP_NOT_A_TOUR;
     }
 
-    return TSP_OK;
+    free(visited);
+    visited = NULL;
+    return out_code;
 }
