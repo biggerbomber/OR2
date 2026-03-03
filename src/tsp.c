@@ -3,7 +3,7 @@
 
 
 
-int load_tsp_instance(tsp_instance_t* instance, char* problem_name) {
+int load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
 
     //default values
     instance->n_vertex      = 0;
@@ -165,7 +165,7 @@ int load_tsp_instance(tsp_instance_t* instance, char* problem_name) {
 }
 
 
-int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, char* problem_name){
+int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, const char* problem_name){
 
     //default values
     solution->n_vertex = 0;
@@ -337,7 +337,7 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
 
 
 
-int load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solution, char* problem_name){
+int load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solution, const char* problem_name){
     int res_ist = load_tsp_instance(instance, problem_name);
     if(res_ist != TSP_OK){
         if(VERBOSE >= 5) {printf("Error loading TSP instance: %s\n", tsp_strerr(res_ist));}
