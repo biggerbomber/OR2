@@ -139,8 +139,8 @@ int load_tsp_instance(tsp_instance_t* instance, char* problem_name) {
                 if(do_print) { printf("Read vertex %d: (%lf, %lf)\n", idx, points[i].x, points[i].y);}
             }
 
-            char * res = fgets(line, sizeof(line), file); // read the "EOF" line (optional)
-            if(((res != NULL) && strcmp(line, "EOF\n")) && out_code == TSP_OK){
+            char * ress = fgets(line, sizeof(line), file); // read the "EOF" line (optional)
+            if(((ress != NULL) && strcmp(line, "EOF\n")) && out_code == TSP_OK){
                 if(VERBOSE >= 5) {printf("Error: Expected 'EOF' at the end of the file, but got '%s'.\n", line);}
                 out_code = TSP_INVALID_FORMAT;
             }
@@ -275,8 +275,8 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
                 if(do_print) { printf("Read tour #%d: %d\n", i, tour[i]+1);}
             }
 
-            char * res = fgets(line, sizeof(line), file); // read the "-1" line
-            if((res == NULL || strcmp(line, "-1\n")) && out_code == TSP_OK){
+            char * ress = fgets(line, sizeof(line), file); // read the "-1" line
+            if((ress == NULL || strcmp(line, "-1\n")) && out_code == TSP_OK){
                 if(VERBOSE >= 5) {printf("Error: Expected '-1' at the end of the tour section, but got '%s'.\n", line);}
                 out_code = TSP_INVALID_FORMAT;
             }
@@ -424,7 +424,7 @@ void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol) {
 
 //computes euclidian distance for points in R^2
 double euclidian_distance(vertex_t a, vertex_t b){
-    return sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y));
+    return (int)(sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y))+0.5);
 } 
 
 int check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
