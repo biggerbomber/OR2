@@ -10,15 +10,15 @@ int load_tsp_instance(tsp_instance_t* instance, char* problem_name) {
     instance->points        = NULL;
     instance->timelimit_sec = -1;
 
-    char    filepath[512] = {};
-    char    line[512]     = {};
+    char    filepath[512] = {0};
+    char    line[512]     = {0};
     FILE *  file          = NULL;
     int     do_print      = (VERBOSE >= 9) ? 1 : 0;
     int     out_code      = TSP_OK;
 
     //problem_name = basename(problem_name); // avoid path traversal
     int res = snprintf(filepath, sizeof(filepath), "%s%s%s", TSP_DATA_FOLDER, problem_name, TSP_ISTANCE_SUFFIX);
-    if(res < 0 || res >= sizeof(filepath)) {
+    if(res < 0 || (long unsigned int)res >= sizeof(filepath)) {
         if(VERBOSE >= 5) {
             printf("Error: Problem name is too long or encoding error occurred.\n");
         }
@@ -109,7 +109,7 @@ int load_tsp_instance(tsp_instance_t* instance, char* problem_name) {
         if(points){
             //read the points
             for(int i=0; i<instance->n_vertex; i++){
-                char line_copy[512] = {};
+                char line_copy[512] = {0};
                 if(fgets(line_copy, sizeof(line_copy), file) == NULL){ 
                     if(VERBOSE >= 5) {printf("Error: Unexpected end of file while reading node coordinates.\n");} 
                     out_code = TSP_INVALID_FORMAT; break;
@@ -172,15 +172,15 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
     solution->tour     = NULL;
     solution->cost     = -1.0;
 
-    char    filepath[512] = {};
-    char    line[512]     = {};
+    char    filepath[512] = {0};
+    char    line[512]     = {0};
     FILE *  file          = NULL;
     int     do_print      = (VERBOSE >= 9) ? 1 : 0;
     int     out_code      = TSP_OK;
     
     //problem_name = basename(problem_name); // avoid path traversal
     int res = snprintf(filepath, sizeof(filepath), "%s%s%s", TSP_DATA_FOLDER, problem_name, TSP_SOLUTION_SUFFIX);
-    if(res < 0 || res >= sizeof(filepath)) {
+    if(res < 0 || (long unsigned int)res >= sizeof(filepath)) {
         if(VERBOSE >= 5) {
             printf("Error: Problem name is too long or encoding error occurred.\n");
         }
@@ -256,7 +256,7 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
         if(tour){
             //read the tour
             for(int i=0; i<solution->n_vertex; i++){
-                char line_copy[512] = {};
+                char line_copy[512] = {0};
                 if(fgets(line_copy, sizeof(line_copy), file) == NULL){ 
                     if(VERBOSE >= 5) {printf("Error: Unexpected end of file while reading tour.\n");} 
                     out_code = TSP_INVALID_FORMAT; break;
