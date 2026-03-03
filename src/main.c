@@ -9,13 +9,17 @@ int main() {
     if(DEBUG>=10){ //EARLY DEBUG ONLY TEST METHODS
 
         //testing the plotting by genertion a circle of points and a tour that goes through them in order
-        test_plotting();
+        //test_plotting();
         //testing the check_tour function by exploring its possible behaviour
-        test_check_tour();
+        //test_check_tour();
 
         tsp_instance_t instance;
-
-        load_tsp_instance(&instance, "a280");
+        tsp_solution_t solution;
+        load_tsp_instance_solution(&instance, &solution, "berlin52");
+        printf("check_tour output: %s\n", tsp_strerr(check_tour(&instance, &solution)));
+        plot_tsp_solution(&instance, &solution);
+        free_tsp_instance(&instance);
+        free_tsp_solution(&solution);
 
 
     }

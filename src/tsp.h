@@ -60,11 +60,13 @@ void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
 // the file format is expected to be TSPLIB95 compliant.
 // Returns 0 on success, non-zero on failure. 
 int load_tsp_instance(tsp_instance_t* instance, char* problem_name);
-int load_tsp_solution(tsp_solution_t* solution, char* problem_name);
+int load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solution, char* problem_name);
 
 // Free memory allocated for TSP instance / solution
 void free_tsp_instance(tsp_instance_t* instance);
 void free_tsp_solution(tsp_solution_t* solution);
+
+double euclidian_distance(vertex_t a, vertex_t b);
 
 
 #endif  /* TSP_H_ */
