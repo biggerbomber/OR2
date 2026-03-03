@@ -325,10 +325,9 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
         }
 
         int res_check = check_tour(instance, solution);
-        printf("Check tour output: %s\n", tsp_strerr(res_check));
+        printf("__int Load solution check tour res: %s\n", tsp_strerr(res_check));
 
         out_code = res_check;
-
     }
 
 
@@ -435,7 +434,7 @@ int check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
     int n = solution->n_vertex;
     int out_code = TSP_OK;
     
-    memset(visited, 0, sizeof(visited));
+    memset(visited, 0, instance->n_vertex * sizeof(int));
     
     for(int i=0 ; i< n && out_code==TSP_OK; i++){
         int curr = solution->tour[i];
