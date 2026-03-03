@@ -15,7 +15,7 @@ int main() {
 
         tsp_instance_t instance;
         tsp_solution_t solution;
-        load_tsp_instance_solution(&instance, &solution, "berlin52");
+        load_tsp_instance_solution(&instance, &solution, "st70");
         printf("check_tour output: %s\n", tsp_strerr(check_tour(&instance, &solution)));
         plot_tsp_solution(&instance, &solution);
         free_tsp_instance(&instance);
