@@ -346,7 +346,12 @@ int load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solutio
     }
     int res_sol = __int_load_tsp_solution(instance, solution, problem_name);
     if(res_sol != TSP_OK){
-        if(VERBOSE >= 5) {printf("Error loading TSP solution: %s\n", tsp_strerr(res_sol));}
+        if(VERBOSE >= 5) {
+            printf("Error loading TSP solution: %s\n", tsp_strerr(res_sol));
+            if(res_sol == TSP_FILE_ERROR){
+                printf("Maybe the solution file is missing? Expected at: %s%s%s\n", TSP_DATA_FOLDER, problem_name, TSP_SOLUTION_SUFFIX);
+            }
+        }
         free_tsp_instance(instance);
         return res_sol;
     }
