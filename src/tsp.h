@@ -59,8 +59,8 @@ void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
 // Load TSP instance / solution from file knowing the problem name.
 // the file format is expected to be TSPLIB95 compliant.
 // Returns 0 on success, non-zero on failure. 
-int load_tsp_instance(tsp_instance_t* instance, char* problem_name);
-int load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solution, char* problem_name);
+int load_tsp_instance(tsp_instance_t* instance, const char* problem_name);
+int load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solution, const char* problem_name);
 
 // Free memory allocated for TSP instance / solution
 void free_tsp_instance(tsp_instance_t* instance);
