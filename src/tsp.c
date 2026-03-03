@@ -139,8 +139,8 @@ int load_tsp_instance(tsp_instance_t* instance, char* problem_name) {
                 if(do_print) { printf("Read vertex %d: (%lf, %lf)\n", idx, points[i].x, points[i].y);}
             }
 
-            char * res = fgets(line, sizeof(line), file); // read the "EOF" line
-            if((res == NULL || strcmp(line, "EOF\n")) && out_code == TSP_OK){
+            char * res = fgets(line, sizeof(line), file); // read the "EOF" line (optional)
+            if(((res != NULL) && strcmp(line, "EOF\n")) && out_code == TSP_OK){
                 if(VERBOSE >= 5) {printf("Error: Expected 'EOF' at the end of the file, but got '%s'.\n", line);}
                 out_code = TSP_INVALID_FORMAT;
             }
@@ -272,7 +272,7 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
 
                 tour[i] = atoi(token)-1; // TSPLIB95 indices start at 1, we convert to 0-based indexing
 
-                if(do_print) { printf("Read tour vertex %d: %d\n", i, tour[i]);}
+                if(do_print) { printf("Read tour #%d: %d\n", i, tour[i]+1);}
             }
 
             char * res = fgets(line, sizeof(line), file); // read the "-1" line
