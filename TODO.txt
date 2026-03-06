@@ -1,0 +1,45 @@
+06-03-2024
+    - Random istance generator:
+        - fully random is not realistic because it lack structure
+        - in this course random is fine
+        - rand() and srand()
+        - rv in range [0, RAND_MAX] --> double cast --> divide by RAND_MAX --> range [0, 1]
+    !   - Make A function that makes this calculation and returns rv in range [0, 1]
+        - then choose the board size and generate the istances in the board (rand_var*BOARD_SIZE) --> (x,y)
+        - The seed and the # of points should be provided in the input, for replicability. (eg ./TSP -seed <num> -n <size>)
+            - Also a way to use random seed is required
+            - We will also use .bat and .sh file to stream line the execution (TBD)
+            - In the case of multiple definition (--file and  -n ) the file has the precedence
+
+    - Swap function for 2 positions
+
+    - Define costants for infinity ( double int ecc...)
+
+    - Implement the matrix distance function option
+        - must be able tho switch using a constant
+        - if the istance is too large, better use the square of the distance, JUST FOR SPECIFIC SITUATION, NOT ALWAYS POSSIBLE
+
+    - Compute solution cost helper function
+
+    - Change the name of the funcions to reflect the output (eg check_tour --> is_solution_feasible because returns a value)
+
+    - Construcive Greedy: Nearest Neignborhood 
+        - Take at each iteration, the Nearest node near the end of the chain
+    !   - Single array implementation, visited and unvisited partition
+        - 2 functions:
+            - one that takes the starting node
+            - one that iterates the starting nodes and saves the best is_solution_feasible
+        - time limit consideration: how to choose the starting nodes? what if i only have time for 4?
+            - Do not choose clustered point: they have similar solution (Cosideration for real istance, does not apply to random one)
+            - random shuffle of the array should be sufficent
+    
+    - Time limit functions, (./TSP -tl <max_time>)
+        - we must finish the computation before the end of the time
+        - from time to time we check using the time limit functions, and stop if needed, returnign the best solution found
+        - eg. is_time_exprired(instace)
+            - we need to save the start time in the istance
+            - also the best solution and the time it took
+
+    - Swap solution if better funcions (istance, new_solution)
+
+
