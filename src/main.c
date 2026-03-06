@@ -7,7 +7,7 @@ void test_check_tour();
 void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name) 
 { 
 	
-	if ( VERBOSE >= 10 ) printf(" running %s with %d parameters \n", argv[0], argc-1); 
+	if ( VERBOSE >= TSP_LOG_INFO ) printf(" running %s with %d parameters \n", argv[0], argc-1); 
 		
 	// default   
 	inst->n_vertex=0;
@@ -19,16 +19,16 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
     int help = 0; if ( argc < 1 ) help = 1;	
 	for ( int i = 1; i < argc; i++ ) 
 	{ 
-		if ( strcmp(argv[i],"-file_name") == 0 ) { file_name=argv[++i]; continue; } 	        // input file
-		if ( strcmp(argv[i],"-input") == 0 ) { file_name=argv[++i]; continue; } 			    // input file
-		if ( strcmp(argv[i],"-f") == 0 ) { strcpy(file_name,argv[++i]); continue; } 				    // input file
+		if ( strcmp(argv[i],"-file_name") == 0 ) { strcpy(file_name, argv[++i]); continue; } 	        // input file
+		if ( strcmp(argv[i],"-input") == 0 ) { strcpy(file_name, argv[++i]); continue; } 			    // input file
+		if ( strcmp(argv[i],"-f") == 0 ) { strcpy(file_name, argv[++i]); continue; } 				    // input file
 		if ( strcmp(argv[i],"-time_limit") == 0 ) { inst->timelimit_sec = atof(argv[++i]); continue; }	// total time limit (in seconds)
 		if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									// help
 		if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									// help
 		help = 1;
     }      
 
-	if ( help || (VERBOSE >= 10) )		// print current parameters
+	if ( help || (VERBOSE >= TSP_LOG_INFO) )		// print current parameters
 	{
 		printf("\n\navailable parameters (vers. 03-mar-2026) --------------------------------------------------\n");
 		printf("-file %s\n", file_name); 
@@ -45,12 +45,12 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
 }   
 
 int main(int argc, char **argv) {
-    tsp_instance_t instance;
-    tsp_solution_t solution;
-    char file_name [100];
+    tsp_instance_t instance = {0};
+    tsp_solution_t solution = {0};
+    char file_name [100] = {0};
 
     parse_command_line(argc, argv, &instance, file_name);
-    if(DEBUG>=10){ //EARLY DEBUG ONLY TEST METHODS
+    if(DEBUG>=TSP_DEBUG_PEDANTIC){ //EARLY DEBUG ONLY TEST METHODS
 
         //testing the plotting by genertion a circle of points and a tour that goes through them in order
         //test_plotting();
