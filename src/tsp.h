@@ -13,12 +13,12 @@
 #include <assert.h>
 #include <string.h>
 
-#include "errors.h"
+#include "enums.h"
 
 
-#define VERBOSE 10          // FROM 0 TO 10, 0 IS NO PRINTING,   10 PRINTS EVERYTHING
-#define DEBUG   10          // FROM 0 TO 10, 0 NO CHECKS,        10 MAKES THE MOST ADDITIONAL CHECKS
-//maybe add debug levels
+#define VERBOSE TSP_LOG_INFO         
+#define DEBUG   TSP_DEBUG_PEDANTIC        
+
 #define EPSILON 1e-6        // CONSTANT USED FOR NUMERICAL TOLERANCE
 #define STD_TIMELIMIT 3600  // 1 HOUR IN SECONDS IS THE STANDARD TIME LIMIT FOR AN ISTANCE
 
