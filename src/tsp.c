@@ -9,6 +9,7 @@ int load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
     instance->n_vertex      = 0;
     instance->points        = NULL;
     instance->timelimit_sec = STD_TIMELIMIT;
+    instance->_distances        = NULL;
 
     char    filepath[512] = {0};
     char    line[512]     = {0};
@@ -308,7 +309,7 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
         for(int i=0; i<solution->n_vertex; i++){
             int curr = solution->tour[i];
             int next = solution->tour[(i + 1) % solution->n_vertex];
-            cost += euclidian_distance(instance->points[curr], instance->points[next]);
+            cost += dist(curr,next, instance);
         }
         solution->cost = cost;
         if(do_print) { printf("Calculated tour cost: %lf\n", solution->cost);}
@@ -330,7 +331,7 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
             }
         }
 
-        int res_check = check_tour(instance, solution);
+        int res_check = is_solution_feasible(instance, solution);
         if(do_print) {
             printf("__int Load solution check tour res: %s\n", tsp_strerr(res_check));
         }
@@ -451,13 +452,44 @@ double euclidian_distance(vertex_t a, vertex_t b){
     return (int)(sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y))+0.5)+0.0;
 } 
 
-//maybe add a way to stop to some errors
-int check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
-    double real_cost = 0;
+double dist(int a, int b, tsp_instance_t* instance){
+    if(instance->_distances==NULL){
+        return euclidian_distance(instance->points[a], instance->points[b]);
+    }
+    else{
+        return instance->_distances[a*instance->n_vertex+b];
+
+    }
     
-    int* visited =malloc(instance->n_vertex * sizeof(int));
+}
+
+double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution){
+    double real_cost = 0;
+    int n = solution->n_vertex;
+
+    for(int i=0 ; i< n; i++){
+        int curr = solution->tour[i];
+
+        // compute the cost of the arc curr->next
+        int next = solution->tour[(i + 1) % n];
+        real_cost += dist(curr, next, instance);
+    }
+    return real_cost;
+}
+
+//maybe add a way to stop to some errors
+int is_solution_feasible(tsp_instance_t* instance, tsp_solution_t* solution){
+    
     int n = solution->n_vertex;
     int out_code = TSP_OK;
+
+    if (solution->n_vertex != instance->n_vertex) return TSP_NOT_A_TOUR; //consitency check
+
+    int* visited =malloc(instance->n_vertex * sizeof(int));
+    if(visited==NULL){
+        return TSP_MEMORY_CORRUPTION; //exits immediately otherwise if visited is null memset will cause a segmentation fault
+        
+    }
     
     memset(visited, 0, instance->n_vertex * sizeof(int));
     
@@ -470,12 +502,10 @@ int check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
         // we label the node as visited
         visited[curr]++;
         if (visited[curr] > 1) out_code =TSP_NOT_A_TOUR; //early exit (if it's the second time i visit a node then the solution is not valid)
-        // compute the cost of the arc curr->next
-        int next = solution->tour[(i + 1) % n];
-        real_cost += euclidian_distance(instance->points[curr], instance->points[next]);
+      
     }
 
-    if(fabs(real_cost - solution->cost) > EPSILON){ // the values are close enough
+    if(fabs(compute_cost_tour(instance,solution) - solution->cost) > EPSILON && out_code==TSP_OK){ // the values are close enough, and we have to check
         out_code = TSP_TOUR_COST_MISMATCH;
     }
 
@@ -486,4 +516,23 @@ int check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
     free(visited);
     visited = NULL;
     return out_code;
+}
+
+double* compute_distances_matrix(tsp_instance_t* instance){
+    int n = instance->n_vertex;
+    instance->_distances=(double*)malloc(n * n * sizeof(double));
+    if(instance->_distances){
+        for(int i =0; i<n; i++){
+            for(int j=0; j<=i; j++){
+                if(i==j) instance->_distances[i*n+j] = 0;
+                else{
+                    double d = euclidian_distance(instance->points[i], instance->points[j]); //since we have a simmetric matrix
+                    instance->_distances[i*n+j]=d;
+                    instance->_distances[j*n+i]=d; 
+                }
+            }
+        }
+    }
+
+    return instance->_distances;
 }

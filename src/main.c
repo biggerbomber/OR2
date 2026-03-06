@@ -3,6 +3,33 @@
 
 void test_plotting();
 void test_check_tour();
+void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name); 
+
+int main(int argc, char **argv) {
+    tsp_instance_t instance = {0};
+    tsp_solution_t solution = {0};
+    char file_name [100] = {0};
+
+    parse_command_line(argc, argv, &instance, file_name);
+    if(DEBUG>=TSP_DEBUG_PEDANTIC){ //EARLY DEBUG ONLY TEST METHODS
+
+        //testing the plotting by genertion a circle of points and a tour that goes through them in order
+        //test_plotting();
+        //testing the check_tour function by exploring its possible behaviour
+        //test_check_tour();
+
+        
+        load_tsp_instance_solution(&instance, &solution, file_name);
+        compute_distances_matrix(&instance);
+        printf("check_tour output: %s\n", tsp_strerr(is_solution_feasible(&instance, &solution)));
+        plot_tsp_solution(&instance, &solution);
+        free_tsp_instance(&instance);
+        free_tsp_solution(&solution);
+
+
+    }
+    return 0;
+}
 
 void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name) 
 { 
@@ -23,6 +50,7 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
 		if ( strcmp(argv[i],"-input") == 0 ) { strcpy(file_name, argv[++i]); continue; } 			    // input file
 		if ( strcmp(argv[i],"-f") == 0 ) { strcpy(file_name, argv[++i]); continue; } 				    // input file
 		if ( strcmp(argv[i],"-time_limit") == 0 ) { inst->timelimit_sec = atof(argv[++i]); continue; }	// total time limit (in seconds)
+        if ( strcmp(argv[i],"--tl") == 0 ) { inst->timelimit_sec= atof(argv[++i]) ; continue; }         //
 		if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									// help
 		if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									// help
 		help = 1;
@@ -42,32 +70,7 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
         exit(1);
     }
 
-}   
-
-int main(int argc, char **argv) {
-    tsp_instance_t instance = {0};
-    tsp_solution_t solution = {0};
-    char file_name [100] = {0};
-
-    parse_command_line(argc, argv, &instance, file_name);
-    if(DEBUG>=TSP_DEBUG_PEDANTIC){ //EARLY DEBUG ONLY TEST METHODS
-
-        //testing the plotting by genertion a circle of points and a tour that goes through them in order
-        //test_plotting();
-        //testing the check_tour function by exploring its possible behaviour
-        //test_check_tour();
-
-        
-        load_tsp_instance_solution(&instance, &solution, file_name);
-        printf("check_tour output: %s\n", tsp_strerr(check_tour(&instance, &solution)));
-        plot_tsp_solution(&instance, &solution);
-        free_tsp_instance(&instance);
-        free_tsp_solution(&solution);
-
-
-    }
-    return 0;
-}
+}  
 
 
 void test_plotting() {
@@ -114,42 +117,42 @@ void test_check_tour() {
     // Expected cost: 1+1+1+1 = 4.0
     sol.tour[0] = 0; sol.tour[1] = 1; sol.tour[2] = 2; sol.tour[3] = 3;
     sol.cost = 4.0;
-    if (check_tour(&inst, &sol) == TSP_OK) {
+    if (is_solution_feasible(&inst, &sol) == TSP_OK) {
         printf("[OK] Test 1: Valid tour recognized.\n");
     } else {
         printf("[ERROR] Test 1: Valid tour rejected.\n");
     }
-    printf("output: %s\n", tsp_strerr(check_tour(&inst, &sol)));
+    printf("output: %s\n", tsp_strerr(is_solution_feasible(&inst, &sol)));
 
     // --- CASE 2: Incorrect cost
     sol.cost = 5.0; // Declaring a fake cost
-    if (check_tour(&inst, &sol) == TSP_TOUR_COST_MISMATCH) {
+    if (is_solution_feasible(&inst, &sol) == TSP_TOUR_COST_MISMATCH) {
         printf("[OK] Test 2: Incorrect cost detected correctly.\n");
     } else {
         printf("[ERROR] Test 2: Incorrect cost NOT detected.\n");
     }
-    printf("output: %s\n", tsp_strerr(check_tour(&inst, &sol)));
+    printf("output: %s\n", tsp_strerr(is_solution_feasible(&inst, &sol)));
     sol.cost = 4.0; // Reset to correct cost
 
     // --- CASE 3: Duplicated node (e.g., 0 -> 1 -> 2 -> 2)
     int original_node = sol.tour[3];
     sol.tour[3] = 2; 
-    if (check_tour(&inst, &sol) == TSP_NOT_A_TOUR) {
+    if (is_solution_feasible(&inst, &sol) == TSP_NOT_A_TOUR) {
         printf("[OK] Test 3: Duplicated node detected correctly.\n");
     } else {
         printf("[ERROR] Test 3: Duplicated node NOT detected.\n");
     }
-    printf("output: %s\n", tsp_strerr(check_tour(&inst, &sol)));
+    printf("output: %s\n", tsp_strerr(is_solution_feasible(&inst, &sol)));
     sol.tour[3] = original_node; // Reset
 
     // --- CASE 4: Index out of bounds (e.g., node 99)
     sol.tour[0] = 99;
-    if (check_tour(&inst, &sol) == TSP_MEMORY_CORRUPTION) {
+    if (is_solution_feasible(&inst, &sol) == TSP_MEMORY_CORRUPTION) {
         printf("[OK] Test 4: Out of bounds index detected correctly.\n");
     } else {
         printf("[ERROR] Test 4: Out of bounds index NOT detected.\n");
     }
-    printf("output: %s\n", tsp_strerr(check_tour(&inst, &sol)));
+    printf("output: %s\n", tsp_strerr(is_solution_feasible(&inst, &sol)));
 
     // Clean up memory
     free(inst.points);

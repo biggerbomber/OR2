@@ -13,15 +13,15 @@
 
     - Swap function for 2 positions
 
-    - Define costants for infinity ( double int ecc...)
+    - Define costants for infinity ( double int ecc...)  [DONE]
 
-    - Implement the matrix distance function option
+    - Implement the matrix distance function option  [DONE??? not sure about point 1,2 so i didn't implement them yet]
         - must be able tho switch using a constant
         - if the istance is too large, better use the square of the distance, JUST FOR SPECIFIC SITUATION, NOT ALWAYS POSSIBLE
 
-    - Compute solution cost helper function
+    - Compute solution cost helper function [DONE]
 
-    - Change the name of the funcions to reflect the output (eg check_tour --> is_solution_feasible because returns a value)
+    - Change the name of the funcions to reflect the output (eg check_tour --> is_solution_feasible because returns a value) [DONE]
 
     - Construcive Greedy: Nearest Neignborhood 
         - Take at each iteration, the Nearest node near the end of the chain

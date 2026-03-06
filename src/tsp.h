@@ -19,8 +19,10 @@
 #define VERBOSE TSP_LOG_INFO         
 #define DEBUG   TSP_DEBUG_PEDANTIC        
 
-#define EPSILON 1e-6        // CONSTANT USED FOR NUMERICAL TOLERANCE
-#define STD_TIMELIMIT 3600  // 1 HOUR IN SECONDS IS THE STANDARD TIME LIMIT FOR AN ISTANCE
+#define EPSILON 1e-6                // CONSTANT USED FOR NUMERICAL TOLERANCE
+#define STD_TIMELIMIT 3600          // 1 HOUR IN SECONDS IS THE STANDARD TIME LIMIT FOR AN ISTANCE
+#define PLUS_INF INFINITY           // CONSTANT FOR +INFINITY
+#define MINUS_INF -INFINITY         // CONSTANT FOR -INFINITY
 
 #define TSP_DATA_FOLDER "../tsp_data/"
 #define TSP_ISTANCE_SUFFIX ".tsp"
@@ -38,6 +40,7 @@ typedef struct {
     vertex_t* points;
 
     double timelimit_sec; // -1 THE TIME IS UNLIMITED
+    double* _distances;        // _cost[i*n+j] will be the cost of the arc i->j
 } tsp_instance_t;
 
 
@@ -48,12 +51,20 @@ typedef struct {
 } tsp_solution_t;
 
 
+
+//given an istance and its associated tour, computes the cost of the tour
+double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution);
+
 // Check whether the solution is a valid tour and whether the cost is correct
 // Returns 0 if the tour is valid and the cost is correct, otherwise returns a non-zero value.
-int check_tour(tsp_instance_t* instance, tsp_solution_t* solution);
+int is_solution_feasible(tsp_instance_t* instance, tsp_solution_t* solution);
 
 // Plot the solution using Gnuplot
 void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
+
+//given an istance of a tsp problem it computes its distance matrix and saves it in its field _cost, 
+//it also returns a pointer to the said matrix
+double* compute_distances_matrix(tsp_instance_t* instance);
 
 
 // Load TSP instance / solution from file knowing the problem name.
@@ -66,7 +77,11 @@ int load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solutio
 void free_tsp_instance(tsp_instance_t* instance);
 void free_tsp_solution(tsp_solution_t* solution);
 
+//general function for calculating euclidian distance between 2 vertices
 double euclidian_distance(vertex_t a, vertex_t b);
+
+//function for calculating the distance (euclidian in this case) between two points of a particulare an istance (in position a and b)
+double dist(int a, int b, tsp_instance_t* instance);
 
 
 #endif  /* TSP_H_ */
