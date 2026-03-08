@@ -12,6 +12,7 @@
 #include <math.h>
 #include <assert.h>
 #include <string.h>
+#include <time.h>
 
 #include "enums.h"
 
@@ -51,7 +52,7 @@ typedef struct {
 } tsp_solution_t;
 
 
-
+//######################################### HELPER FUNCTIONS #############################################
 //given an istance and its associated tour, computes the cost of the tour
 double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution);
 
@@ -66,6 +67,18 @@ void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
 //it also returns a pointer to the said matrix
 double* compute_distances_matrix(tsp_instance_t* instance);
 
+//general function for calculating euclidian distance between 2 vertices
+double euclidian_distance(vertex_t a, vertex_t b);
+
+//function for calculating the distance (euclidian in this case) between two points of a particulare an istance (in position a and b)
+double dist(int a, int b, tsp_instance_t* instance);
+
+
+//################################## POPULATING INSTANCES AND SOLUTIONS ##################################
+
+//Returns a tsp_instances_t, the characterstics of the random istances are passed by input:
+//the random positions of the instances are generated in the range [0, problem_size]
+tsp_instance_t* generate_random_instance(int n_nodes, int board_size, unsigned int seed, double tl);
 
 // Load TSP instance / solution from file knowing the problem name.
 // the file format is expected to be TSPLIB95 compliant.
@@ -77,11 +90,11 @@ int load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solutio
 void free_tsp_instance(tsp_instance_t* instance);
 void free_tsp_solution(tsp_solution_t* solution);
 
-//general function for calculating euclidian distance between 2 vertices
-double euclidian_distance(vertex_t a, vertex_t b);
+//############################################ HEURISTICS #################################################
 
-//function for calculating the distance (euclidian in this case) between two points of a particulare an istance (in position a and b)
-double dist(int a, int b, tsp_instance_t* instance);
+//greedy construction of nearest_neighbor
+tsp_solution_t* nearest_neighbor_heuristic(tsp_instance_t* instance);
+
 
 
 #endif  /* TSP_H_ */

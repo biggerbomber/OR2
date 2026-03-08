@@ -3,6 +3,8 @@
 
 void test_plotting();
 void test_check_tour();
+void test_generate_random_instance();
+void test_nearest_neighbor_heuristic();
 void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name); 
 
 int main(int argc, char **argv) {
@@ -17,6 +19,10 @@ int main(int argc, char **argv) {
         //test_plotting();
         //testing the check_tour function by exploring its possible behaviour
         //test_check_tour();
+        //testing the generate_random_instances
+        //test_generate_random_instance();
+        //testing the nearest neighbour heuristic
+        test_nearest_neighbor_heuristic();
 
         
         load_tsp_instance_solution(&instance, &solution, file_name);
@@ -158,4 +164,155 @@ void test_check_tour() {
     free(inst.points);
     free(sol.tour);
     printf("--- End Test ---\n");
+}
+
+void test_generate_random_instance() {
+    printf("--- START TEST: generate_random_instance ---\n");
+
+    // Test parameters
+    int test_nodes = 5;
+    int test_board_size = 1000;
+    unsigned int test_seed = 12345;
+    double test_tl = 3600.0;
+
+    // Function call
+    tsp_instance_t* inst = generate_random_instance(test_nodes, test_board_size, test_seed, test_tl);
+
+    // 1. Allocation Check
+    if (inst == NULL) {
+        printf(" TEST FAILED: Returned instance is NULL (allocation error).\n");
+        return; // Stop the test to avoid a Segmentation Fault
+    }
+    printf(" Instance struct allocation: OK\n");
+
+    // 2. Variable Assignment Check
+    if (inst->n_vertex == test_nodes && inst->timelimit_sec == test_tl) {
+        printf(" Basic parameters (n_vertex, timelimit): OK\n");
+    } else {
+        printf(" TEST FAILED: Wrong basic parameters. Found nodes=%d, tl=%f\n", inst->n_vertex, inst->timelimit_sec);
+    }
+
+    if (inst->_distances == NULL) {
+        printf(" _distances initialized to NULL: OK\n");
+    } else {
+        printf(" TEST FAILED: _distances is not NULL.\n");
+    }
+
+    // 3. Points and Spatial Range Check
+    if (inst->points != NULL) {
+        printf(" Points array allocation: OK\n");
+        printf("   Generated coordinates:\n");
+        
+        int range_ok = 1;
+        for (int i = 0; i < inst->n_vertex; i++) {
+            printf("   - Node %d: x = %8.2f, y = %8.2f\n", i, inst->points[i].x, inst->points[i].y);
+            
+            // Verify they don't exceed the board size or drop below zero
+            if (inst->points[i].x < 0 || inst->points[i].x > test_board_size ||
+                inst->points[i].y < 0 || inst->points[i].y > test_board_size) {
+                range_ok = 0;
+            }
+        }
+        
+        if (range_ok) {
+            printf(" Coordinates range [0, %d]: OK\n", test_board_size);
+        } else {
+            printf(" TEST FAILED: Some coordinates are out of the allowed range!\n");
+        }
+    } else {
+        printf(" TEST FAILED: The points array is NULL.\n");
+    }
+
+    // 4. Memory Cleanup (Test clean-up)
+    free(inst->points);
+    free(inst);
+    printf(" Test memory cleanup: OK\n");
+
+    printf("--- END TEST ---\n\n");
+}
+
+void test_nearest_neighbor_heuristic() {
+    printf("--- START TEST: nearest_neighbor_heuristic ---\n");
+
+    int n_nodes = 6;
+    int board_size = 100;
+    unsigned int seed = 42; // Fixed seed for reproducible tests
+    
+    // 1. Setup: Generate instance
+    tsp_instance_t* inst = generate_random_instance(n_nodes, board_size, seed, 3600.0);
+    if (!inst) {
+        printf(" TEST FAILED: Could not generate instance.\n");
+        return;
+    }
+
+    // 2. Execution: Run the heuristic
+    tsp_solution_t* sol = nearest_neighbor_heuristic(inst);
+
+    if (!sol || !sol->tour) {
+        printf(" TEST FAILED: Heuristic returned NULL or tour is NULL.\n");
+        // Cleanup instance before exiting
+        if (inst->points) free(inst->points);
+        if (inst->_distances) free(inst->_distances);
+        free(inst);
+        return;
+    }
+    printf(" Heuristic execution: OK\n");
+
+    // 3. Validation: Print the tour and check for duplicates/misses
+    printf("   Generated Tour: ");
+    int* visit_counts = (int*) calloc(n_nodes, sizeof(int));
+    int is_valid_tour = 1;
+    
+    for (int i = 0; i < n_nodes; i++) {
+        int city = sol->tour[i];
+        printf("%d ", city);
+        
+        if (city < 0 || city >= n_nodes) {
+            is_valid_tour = 0; // City ID out of bounds
+        } else {
+            visit_counts[city]++;
+        }
+    }
+    printf("-> %d (Return)\n", sol->tour[0]);
+
+    for (int i = 0; i < n_nodes; i++) {
+        if (visit_counts[i] != 1) is_valid_tour = 0;
+    }
+    free(visit_counts);
+
+    if (is_valid_tour) {
+        printf(" Tour validity (all cities visited exactly once): OK\n");
+    } else {
+        printf(" TEST FAILED: Tour is invalid (missed or duplicated cities)!\n");
+    }
+
+    // 4. Validation: Verify the cost calculation
+    double manual_cost = 0.0;
+    for (int i = 0; i < n_nodes - 1; i++) {
+        int from = sol->tour[i];
+        int to = sol->tour[i+1];
+        manual_cost += inst->_distances[from * n_nodes + to];
+    }
+    // Add return trip
+    manual_cost += inst->_distances[sol->tour[n_nodes - 1] * n_nodes + sol->tour[0]];
+
+    printf("   Algorithm Cost: %.2f\n", sol->cost);
+    printf("   Manual Cost:    %.2f\n", manual_cost);
+    
+    // Using a small epsilon for double comparison just in case
+    if (sol->cost >= manual_cost - 0.01 && sol->cost <= manual_cost + 0.01) {
+        printf(" Cost calculation accuracy: OK\n");
+    } else {
+        printf(" TEST FAILED: Algorithm cost does not match manual recalculation.\n");
+    }
+
+    // 5. Cleanup memory
+    free(sol->tour);
+    free(sol);
+    free(inst->points);
+    free(inst->_distances);
+    free(inst);
+    
+    printf(" Memory cleanup: OK\n");
+    printf("--- END TEST ---\n\n");
 }

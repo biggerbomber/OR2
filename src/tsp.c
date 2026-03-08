@@ -536,3 +536,83 @@ double* compute_distances_matrix(tsp_instance_t* instance){
 
     return instance->_distances;
 }
+
+tsp_instance_t* generate_random_instance(int n_nodes, int board_size, unsigned int seed, double tl){
+    srand(seed);
+    tsp_instance_t* instance= (tsp_instance_t*) malloc(sizeof(tsp_instance_t));
+
+    if(instance){
+        instance->timelimit_sec = tl;
+        instance->n_vertex = n_nodes;
+        instance->_distances = NULL;
+        instance->points = (vertex_t*) malloc(n_nodes * sizeof(vertex_t));
+        if(instance->points){
+            for(int i =0;i<n_nodes; i++){
+                instance->points[i].x = (double) rand()/ RAND_MAX * board_size;
+                instance->points[i].y = (double) rand()/ RAND_MAX * board_size;
+            }
+        }
+        else{
+            free(instance); //handles fail on memory allocation for points
+            return NULL;
+        }
+    }
+
+    return instance;
+} //when you use the function you have to manually check if the allocations were successful (instance!=NULL)
+
+//greedy construction of nearest neighbor
+tsp_solution_t* nearest_neighbor_heuristic(tsp_instance_t* instance){
+    int n = instance->n_vertex;
+    tsp_solution_t* solution = (tsp_solution_t*) malloc(sizeof(tsp_solution_t));
+    int * visited = malloc(n * sizeof(int));
+    int i=0;
+    int counter = 1;
+    
+    if (!solution || !visited) { //if the allocation was not successful
+        if (solution) free(solution);
+        if (visited) free(visited);
+        return NULL;
+    }
+  
+    memset(visited, 0, n * sizeof(int));
+    solution->n_vertex = n;
+    solution->tour = (int*) malloc(n * sizeof(int));
+    solution->cost = 0;
+    if(!solution->tour){
+        free(solution);
+        free(visited);
+        visited = NULL;
+        solution = NULL;
+        return NULL;
+    } //checks correct allocation of tour
+
+    if(!instance->_distances){
+        compute_distances_matrix(instance); //since we have to visit the whole matrix it's useful to having it computed
+    }
+
+    visited[0] = 1; //starting node is visited
+    solution->tour[0] = 0;
+
+
+    while(counter<n){ //until i have visited all nodes
+        double min = PLUS_INF;
+        int min_idx = 1;
+        for(int j=0; j<n; j++){
+            if(i!=j && min > instance->_distances[i*n+j] && !visited[j]){ //i can only visit unvisited nodes
+                min = instance->_distances[i*n+j];
+                min_idx = j;
+            }
+        }
+        visited[min_idx] = 1;
+        solution->tour[counter] = min_idx;
+        solution->cost += min;
+        i = min_idx; //next iteration we will look for i's nearest neighbor
+        counter++;
+    }
+    solution->cost+= instance->_distances[solution->tour[n-1]*n + solution->tour[0]];
+       
+    free(visited); //avoid memory leaks
+    visited =NULL; 
+    return solution;
+}

@@ -1,5 +1,5 @@
 06-03-2024
-    - Random istance generator:
+    - Random istance generator:  [DONE]
         - fully random is not realistic because it lack structure
         - in this course random is fine
         - rand() and srand()
@@ -15,7 +15,7 @@
 
     - Define costants for infinity ( double int ecc...)  [DONE]
 
-    - Implement the matrix distance function option  [DONE??? not sure about point 1,2 so i didn't implement them yet]
+    - Implement the matrix distance function option  [DONE??? not sure about point 1,2 so I didn't implement them yet]
         - must be able tho switch using a constant
         - if the istance is too large, better use the square of the distance, JUST FOR SPECIFIC SITUATION, NOT ALWAYS POSSIBLE
 
@@ -23,7 +23,7 @@
 
     - Change the name of the funcions to reflect the output (eg check_tour --> is_solution_feasible because returns a value) [DONE]
 
-    - Construcive Greedy: Nearest Neignborhood 
+    - Construcive Greedy: Nearest Neignborhood  [NGL NON AVEVO LETTO BENE STA COSA QUINDI HO FATTO QUALCOSA DI DIVERSO ... FIXXERO]
         - Take at each iteration, the Nearest node near the end of the chain
     !   - Single array implementation, visited and unvisited partition
         - 2 functions:
