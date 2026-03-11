@@ -20,7 +20,7 @@ int load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
     //problem_name = basename(problem_name); // avoid path traversal
     int res = snprintf(filepath, sizeof(filepath), "%s%s%s", TSP_DATA_FOLDER, problem_name, TSP_ISTANCE_SUFFIX);
     if(res < 0 || (long unsigned int)res >= sizeof(filepath)) {
-        if(VERBOSE >= TSP_LOG_ERROR) {
+        if(DEBUG >= TSP_DEBUG_BASIC) {
             printf("Error: Problem name is too long or encoding error occurred.\n");
         }
         return TSP_FILE_ERROR;
@@ -29,7 +29,7 @@ int load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
 
     file = fopen(filepath, "r");
     if (!file) {
-        if(VERBOSE >= TSP_LOG_ERROR) {
+        if(DEBUG >= TSP_DEBUG_BASIC) {
             printf("Error: Unable to open file '%s'. Check if the file exists and is readable.\n", filepath);
         }
         return TSP_FILE_ERROR;
@@ -47,7 +47,7 @@ int load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
             token = strtok(NULL, ": \n");
             if(do_print) { printf("Problem Name: %s\n", token);}
             if(strcmp(token, problem_name)){
-                if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Problem name in file '%s' does not match expected name '%s'.\n", token, problem_name);}
+                if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Problem name in file '%s' does not match expected name '%s'.\n", token, problem_name);}
                 out_code = TSP_INVALID_FORMAT;
                 break;
             }
@@ -58,7 +58,7 @@ int load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
             token = strtok(NULL, ": \n");
             if(do_print) { printf("Problem Type: %s\n", token);}
             if(strcmp(token, "TSP")){
-                if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Unsupported problem type '%s'. Only 'TSP' is supported.\n", token);}
+                if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Unsupported problem type '%s'. Only 'TSP' is supported.\n", token);}
                 out_code = TSP_TYPE_NOT_SUPPORTED;
                 break;
             }
@@ -82,7 +82,7 @@ int load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
             token = strtok(NULL, ": \n");
             if(do_print) { printf("Edge Weight Type: %s\n", token);}
             if(strcmp(token, "EUC_2D")){
-                if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Unsupported edge weight type '%s'. Only 'EUC_2D' is supported.\n", token);}
+                if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Unsupported edge weight type '%s'. Only 'EUC_2D' is supported.\n", token);}
                 out_code = TSP_TYPE_NOT_SUPPORTED;
                 break;
             }
@@ -94,7 +94,7 @@ int load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
             if(do_print){ printf("Start reading node coordinates...\n");}
             //here i need to check that the dimension header was present and valid.
             if(instance->n_vertex <= 0){
-                if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Invalid or missing 'DIMENSION' header.Cannot read node coordinates without a valid dimension.\n");}
+                if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Invalid or missing 'DIMENSION' header.Cannot read node coordinates without a valid dimension.\n");}
                 out_code = TSP_INVALID_FORMAT;
                 break;
             }
@@ -103,7 +103,7 @@ int load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
         
         else{
             out_code = TSP_INVALID_FORMAT;
-            if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Unrecognized line format: '%s'. Expected headers like 'NAME', 'TYPE', 'DIMENSION', etc.\n", line);}
+            if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Unrecognized line format: '%s'. Expected headers like 'NAME', 'TYPE', 'DIMENSION', etc.\n", line);}
         }
 
 
@@ -118,7 +118,7 @@ int load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
             for(int i=0; i<instance->n_vertex; i++){
                 char line_copy[512] = {0};
                 if(fgets(line_copy, sizeof(line_copy), file) == NULL){ 
-                    if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Unexpected end of file while reading node coordinates.\n");} 
+                    if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Unexpected end of file while reading node coordinates.\n");} 
                     out_code = TSP_INVALID_FORMAT; break;
                 }
                 strcpy(line, line_copy); // preserve original line for error messages
@@ -128,7 +128,7 @@ int load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
                 char * token_1, * token_2;
 
                 if(idx != i+1){ // TSPLIB95 indices start at 1
-                    if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Node index mismatch. Expected %d but got %d.\n", i+1, idx);}
+                    if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Node index mismatch. Expected %d but got %d.\n", i+1, idx);}
                     out_code = TSP_INVALID_FORMAT; break;
                 }
 
@@ -136,7 +136,7 @@ int load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
                 token_2 = strtok(NULL, " \n");
 
                 if(!token_1 || !token_2){
-                    if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Invalid coordinate format for node %d. Expected 'index x y'. Got '%s'.\n", idx, line_copy);}
+                    if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Invalid coordinate format for node %d. Expected 'index x y'. Got '%s'.\n", idx, line_copy);}
                     out_code = TSP_INVALID_FORMAT; break;
                 }
 
@@ -148,13 +148,13 @@ int load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
 
             char * ress = fgets(line, sizeof(line), file); // read the "EOF" line (optional)
             if(((ress != NULL) && strcmp(line, "EOF\n")) && out_code == TSP_OK){
-                if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Expected 'EOF' at the end of the file, but got '%s'.\n", line);}
+                if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Expected 'EOF' at the end of the file, but got '%s'.\n", line);}
                 out_code = TSP_INVALID_FORMAT;
             }
            
         }
         else{
-            if(VERBOSE >= 5) {printf("Error: Memory allocation failed for points array.\n");}
+            if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Memory allocation failed for points array.\n");}
             out_code = TSP_MEMORY_CORRUPTION;
         }
 
@@ -188,7 +188,7 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
     //problem_name = basename(problem_name); // avoid path traversal
     int res = snprintf(filepath, sizeof(filepath), "%s%s%s", TSP_DATA_FOLDER, problem_name, TSP_SOLUTION_SUFFIX);
     if(res < 0 || (long unsigned int)res >= sizeof(filepath)) {
-        if(VERBOSE >= TSP_LOG_ERROR) {
+        if(DEBUG >= TSP_DEBUG_BASIC) {
             printf("Error: Problem name is too long or encoding error occurred.\n");
         }
         return TSP_FILE_ERROR;
@@ -196,7 +196,7 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
 
     file = fopen(filepath, "r");
     if (!file) {
-        if(VERBOSE >= TSP_LOG_ERROR) {
+        if(DEBUG >= TSP_DEBUG_BASIC) {
             printf("Error: Unable to open file '%s'. Check if the file exists and is readable.\n", filepath);
         }
         return TSP_FILE_ERROR; 
@@ -223,7 +223,7 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
             token = strtok(NULL, ": \n");
             if (do_print) { printf("Problem Type: %s\n", token);}
             if (strcmp(token, "TOUR")) {
-                if (VERBOSE >= TSP_LOG_ERROR) { printf("Error: Unsupported solution type '%s'. Only 'TOUR' is supported.\n", token);}
+                if (DEBUG >= TSP_DEBUG_BASIC) { printf("Error: Unsupported solution type '%s'. Only 'TOUR' is supported.\n", token);}
                 out_code = TSP_TYPE_NOT_SUPPORTED;
                 break;
             }
@@ -251,7 +251,7 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
 
         else {
             out_code = TSP_INVALID_FORMAT;
-            if (VERBOSE >= TSP_LOG_ERROR) { printf("Error: Unrecognized line format: '%s'. Expected headers like 'NAME', 'TYPE', 'DIMENSION', etc.\n", line);}
+            if (DEBUG >= TSP_DEBUG_BASIC) { printf("Error: Unrecognized line format: '%s'. Expected headers like 'NAME', 'TYPE', 'DIMENSION', etc.\n", line);}
         }     
         
     }
@@ -265,7 +265,7 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
             for(int i=0; i<solution->n_vertex; i++){
                 char line_copy[512] = {0};
                 if(fgets(line_copy, sizeof(line_copy), file) == NULL){ 
-                    if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Unexpected end of file while reading tour.\n");} 
+                    if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Unexpected end of file while reading tour.\n");} 
                     out_code = TSP_INVALID_FORMAT; break;
                 }
                 strcpy(line, line_copy); // preserve original line for error messages
@@ -273,7 +273,7 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
                 char* token = strtok(line, " \n");
  
                 if(!token){
-                    if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Invalid tour format for line %d. Expected 'vertex'. Got '%s'.\n",i, line_copy);}
+                    if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Invalid tour format for line %d. Expected 'vertex'. Got '%s'.\n",i, line_copy);}
                     out_code = TSP_INVALID_FORMAT; break;
                 }
 
@@ -284,13 +284,13 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
 
             char * ress = fgets(line, sizeof(line), file); // read the "-1" line
             if((ress == NULL || strcmp(line, "-1\n")) && out_code == TSP_OK){
-                if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Expected '-1' at the end of the tour section, but got '%s'.\n", line);}
+                if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Expected '-1' at the end of the tour section, but got '%s'.\n", line);}
                 out_code = TSP_INVALID_FORMAT;
             }
            
         }
         else{
-            if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Memory allocation failed for tour array.\n");}
+            if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Memory allocation failed for tour array.\n");}
             out_code = TSP_MEMORY_CORRUPTION;
         }
 
@@ -315,17 +315,17 @@ int __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, 
         if(do_print) { printf("Calculated tour cost: %lf\n", solution->cost);}
     }
 
-    if(DEBUG >= TSP_DEBUG_ESSENTIAL && out_code == TSP_OK){
+    if(DEBUG >= TSP_DEBUG_BASIC && out_code == TSP_OK){
         //final consistency check
         if(solution->n_vertex != instance->n_vertex){
-            if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Solution dimension (%d) does not match instance dimension (%d).\n", solution->n_vertex, instance->n_vertex);}
+            if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Solution dimension (%d) does not match instance dimension (%d).\n", solution->n_vertex, instance->n_vertex);}
             out_code = TSP_INVALID_FORMAT;
         }
 
         for(int i=0; i<solution->n_vertex; i++){
             int idx = solution->tour[i];
             if(idx < 0 || idx >= instance->n_vertex){
-                if(VERBOSE >= TSP_LOG_ERROR) {printf("Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);}
+                if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);}
                 out_code = TSP_INVALID_FORMAT;
                 break;
             }
@@ -350,12 +350,12 @@ int load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solutio
 
     int res_ist = load_tsp_instance(instance, problem_name);
     if(res_ist != TSP_OK){
-        if(VERBOSE >= 5) {printf("Error loading TSP instance: %s\n", tsp_strerr(res_ist));}
+        if(DEBUG >= TSP_DEBUG_BASIC) {printf("Error loading TSP instance: %s\n", tsp_strerr(res_ist));}
         return res_ist;
     }
     int res_sol = __int_load_tsp_solution(instance, solution, problem_name);
     if(res_sol != TSP_OK){
-        if(VERBOSE >= 5) {
+        if(DEBUG >= TSP_DEBUG_BASIC) {
             printf("Error loading TSP solution: %s\n", tsp_strerr(res_sol));
             if(res_sol == TSP_FILE_ERROR){
                 printf("Maybe the solution file is missing? Expected at: %s%s%s\n", TSP_DATA_FOLDER, problem_name, TSP_SOLUTION_SUFFIX);
@@ -518,101 +518,60 @@ int is_solution_feasible(tsp_instance_t* instance, tsp_solution_t* solution){
     return out_code;
 }
 
-double* compute_distances_matrix(tsp_instance_t* instance){
+int compute_distances_matrix(tsp_instance_t* instance){
+
+    if(DEBUG>=TSP_DEBUG_BASIC && (!instance||instance->_distances)){
+        return TSP_INVALID_PARAMETERS;
+    }
+
     int n = instance->n_vertex;
+
     instance->_distances=(double*)malloc(n * n * sizeof(double));
-    if(instance->_distances){
-        for(int i =0; i<n; i++){
-            for(int j=0; j<=i; j++){
-                if(i==j) instance->_distances[i*n+j] = 0;
-                else{
-                    double d = euclidian_distance(instance->points[i], instance->points[j]); //since we have a simmetric matrix
-                    instance->_distances[i*n+j]=d;
-                    instance->_distances[j*n+i]=d; 
-                }
+    if(!instance->_distances){
+        return TSP_MEMORY_CORRUPTION;
+    }
+    
+    for(int i =0; i<n; i++){
+        for(int j=0; j<=i; j++){
+            if(i==j) instance->_distances[i*n+j] = 0;
+            else{
+                double d = euclidian_distance(instance->points[i], instance->points[j]); //since we have a simmetric matrix
+                instance->_distances[i*n+j]=d;
+                instance->_distances[j*n+i]=d; 
             }
         }
     }
-
-    return instance->_distances;
+    
+    return TSP_OK;
 }
 
-tsp_instance_t* generate_random_instance(int n_nodes, int board_size, unsigned int seed, double tl){
+int generate_random_instance(tsp_instance_t* instance, int n_nodes, int board_size, unsigned int seed){
     srand(seed);
-    tsp_instance_t* instance= (tsp_instance_t*) malloc(sizeof(tsp_instance_t));
 
-    if(instance){
-        instance->timelimit_sec = tl;
-        instance->n_vertex = n_nodes;
-        instance->_distances = NULL;
-        instance->points = (vertex_t*) malloc(n_nodes * sizeof(vertex_t));
-        if(instance->points){
-            for(int i =0;i<n_nodes; i++){
-                instance->points[i].x = (double) rand()/ RAND_MAX * board_size;
-                instance->points[i].y = (double) rand()/ RAND_MAX * board_size;
-            }
-        }
-        else{
-            free(instance); //handles fail on memory allocation for points
-            return NULL;
-        }
+    if(!instance || instance->points){
+        return TSP_INVALID_PARAMETERS;
+    }
+    
+    instance->points = (vertex_t*) malloc(n_nodes * sizeof(vertex_t));
+    if(instance->points){
+        return TSP_MEMORY_CORRUPTION;
+    }
+    instance->n_vertex = n_nodes;
+    instance->_distances = NULL;
+
+    for(int i =0;i<n_nodes; i++){
+            instance->points[i].x = (double) rand()/ RAND_MAX * board_size;
+            instance->points[i].y = (double) rand()/ RAND_MAX * board_size;
     }
 
-    return instance;
-} //when you use the function you have to manually check if the allocations were successful (instance!=NULL)
+    return TSP_OK;
+} //when you use the function you have to manually check if the allocations was successful (instance!=NULL)
 
 //greedy construction of nearest neighbor
-tsp_solution_t* nearest_neighbor_heuristic(tsp_instance_t* instance){
-    int n = instance->n_vertex;
-    tsp_solution_t* solution = (tsp_solution_t*) malloc(sizeof(tsp_solution_t));
-    int * visited = malloc(n * sizeof(int));
-    int i=0;
-    int counter = 1;
-    
-    if (!solution || !visited) { //if the allocation was not successful
-        if (solution) free(solution);
-        if (visited) free(visited);
-        return NULL;
-    }
-  
-    memset(visited, 0, n * sizeof(int));
-    solution->n_vertex = n;
-    solution->tour = (int*) malloc(n * sizeof(int));
-    solution->cost = 0;
-    if(!solution->tour){
-        free(solution);
-        free(visited);
-        visited = NULL;
-        solution = NULL;
-        return NULL;
-    } //checks correct allocation of tour
-
-    if(!instance->_distances){
-        compute_distances_matrix(instance); //since we have to visit the whole matrix it's useful to having it computed
+int nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution){
+    if(!instance || solution){ //the solution passed has to be created with create_new_solution-f
+        return TSP_INVALID_PARAMETERS;
     }
 
-    visited[0] = 1; //starting node is visited
-    solution->tour[0] = 0;
 
-
-    while(counter<n){ //until i have visited all nodes
-        double min = PLUS_INF;
-        int min_idx = 1;
-        for(int j=0; j<n; j++){
-            if(i!=j && min > instance->_distances[i*n+j] && !visited[j]){ //i can only visit unvisited nodes
-                min = instance->_distances[i*n+j];
-                min_idx = j;
-            }
-        }
-        visited[min_idx] = 1;
-        solution->tour[counter] = min_idx;
-        solution->cost += min;
-        i = min_idx; //next iteration we will look for i's nearest neighbor
-        counter++;
-    }
-    solution->cost+= instance->_distances[solution->tour[n-1]*n + solution->tour[0]];
-       
-    free(visited); //avoid memory leaks
-    visited =NULL; 
-    return solution;
 }

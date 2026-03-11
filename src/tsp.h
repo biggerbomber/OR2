@@ -22,7 +22,7 @@
 
 #define EPSILON 1e-6                // CONSTANT USED FOR NUMERICAL TOLERANCE
 #define STD_TIMELIMIT 3600          // 1 HOUR IN SECONDS IS THE STANDARD TIME LIMIT FOR AN ISTANCE
-#define PLUS_INF INFINITY           // CONSTANT FOR +INFINITY
+#define PLUS_INF INFINITY           // CONSTANT FOR +INFINITY 
 #define MINUS_INF -INFINITY         // CONSTANT FOR -INFINITY
 
 #define TSP_DATA_FOLDER "../tsp_data/"
@@ -65,7 +65,7 @@ void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
 
 //given an istance of a tsp problem it computes its distance matrix and saves it in its field _cost, 
 //it also returns a pointer to the said matrix
-double* compute_distances_matrix(tsp_instance_t* instance);
+int compute_distances_matrix(tsp_instance_t* instance);
 
 //general function for calculating euclidian distance between 2 vertices
 double euclidian_distance(vertex_t a, vertex_t b);
@@ -78,7 +78,7 @@ double dist(int a, int b, tsp_instance_t* instance);
 
 //Returns a tsp_instances_t, the characterstics of the random istances are passed by input:
 //the random positions of the instances are generated in the range [0, problem_size]
-tsp_instance_t* generate_random_instance(int n_nodes, int board_size, unsigned int seed, double tl);
+int generate_random_instance(tsp_instance_t* instance,int n_nodes, int board_size, unsigned int seed);
 
 // Load TSP instance / solution from file knowing the problem name.
 // the file format is expected to be TSPLIB95 compliant.
@@ -93,7 +93,7 @@ void free_tsp_solution(tsp_solution_t* solution);
 //############################################ HEURISTICS #################################################
 
 //greedy construction of nearest_neighbor
-tsp_solution_t* nearest_neighbor_heuristic(tsp_instance_t* instance);
+int nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution);
 
 
 
