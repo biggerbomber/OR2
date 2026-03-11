@@ -20,7 +20,7 @@
 
 
 #define VERBOSE TSP_LOG_INFO         
-#define DEBUG   TSP_DEBUG_PEDANTIC        
+#define DEBUG   TSP_DEBUG_BASIC 
 
 #define EPSILON 1e-6                // CONSTANT USED FOR NUMERICAL TOLERANCE
 #define STD_TIMELIMIT 3600          // 1 HOUR IN SECONDS IS THE STANDARD TIME LIMIT FOR AN ISTANCE
@@ -55,17 +55,15 @@ typedef struct {
 
 //################################### DEBUG&LOGGING FUNCTIONS ########################
 //dies if the boolean condition is true and the debug level is high enough, otherwise does nothing
-inline void tsp_die(enum tsp_debuglevel_t debug_level, int boolean_cond, const char *error_str, ...) {
-    if (DEBUG >= debug_level && boolean_cond) {
-        va_list args;
+#define tsp_die(debug_level,boolean, error_str, ...) do { \
+    if(DEBUG >= debug_level && (boolean)) { \
+        printf(error_str, ##__VA_ARGS__); \
+        assert(0 && error_str); \
+    } \
+} while(0)
 
-        va_start(args, error_str);
-        vprintf(error_str, args);
-        va_end(args);
-        // Trigger the assertion
-        assert(0 && error_str);
-    }
-}
+//FIX DOUBLE PRINTING
+
 //logs the error string if the log level is high enough, otherwise does nothing
 inline void tsp_log(enum tsp_loglevel_t log_level, const char *error_str, ...) {
     if (VERBOSE >= log_level) {
@@ -83,15 +81,15 @@ inline void tsp_log(enum tsp_loglevel_t log_level, const char *error_str, ...) {
 double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution);
 
 // Check whether the solution is a valid tour and whether the cost is correct
-// Returns 0 if the tour is valid and the cost is correct, otherwise returns a non-zero value.
-int is_solution_feasible(tsp_instance_t* instance, tsp_solution_t* solution);
+// Explodes if false
+void check_tour(tsp_instance_t* instance, tsp_solution_t* solution);
 
 // Plot the solution using Gnuplot
 void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
 
 //given an istance of a tsp problem it computes its distance matrix and saves it in its field _cost, 
 //it also returns a pointer to the said matrix
-int compute_distances_matrix(tsp_instance_t* instance);
+void compute_distances_matrix(tsp_instance_t* instance);
 
 //general function for calculating euclidian distance between 2 vertices
 double euclidian_distance(vertex_t a, vertex_t b);
@@ -109,8 +107,8 @@ int generate_random_instance(tsp_instance_t* instance,int n_nodes, int board_siz
 // Load TSP instance / solution from file knowing the problem name.
 // the file format is expected to be TSPLIB95 compliant.
 // Returns 0 on success, non-zero on failure. 
-int load_tsp_instance(tsp_instance_t* instance, const char* problem_name);
-int load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solution, const char* problem_name);
+void load_tsp_instance(tsp_instance_t* instance, const char* problem_name);
+void load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solution, const char* problem_name);
 
 // Free memory allocated for TSP instance / solution
 void free_tsp_instance(tsp_instance_t* instance);
