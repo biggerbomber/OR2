@@ -11,7 +11,7 @@
             - We will also use .bat and .sh file to stream line the execution (TBD)
             - In the case of multiple definition (--file and  -n ) the file has the precedence
 
-    - Swap function for 2 positions
+    - Swap function for 2 positions [DONE]
 
     - Define costants for infinity ( double int ecc...)  [CHECK THE TYPE]
 
@@ -23,7 +23,7 @@
 
     - Change the name of the funcions to reflect the output (eg check_tour --> is_solution_feasible because returns a value) [DONE]
 
-    - Construcive Greedy: Nearest Neignborhood  [NGL NON AVEVO LETTO BENE STA COSA QUINDI HO FATTO QUALCOSA DI DIVERSO ... FIXXERO]
+    - Construcive Greedy: Nearest Neignborhood  [DONE?]
         - Take at each iteration, the Nearest node near the end of the chain
     !   - Single array implementation, visited and unvisited partition
         - 2 functions:
@@ -40,6 +40,6 @@
             - we need to save the start time in the instance
             - also the best solution and the time it took
 
-    - Swap solution if better funcions (instance, new_solution)
+    - Swap solution if better funcions (instance, new_solution) [DONE]
 
 
