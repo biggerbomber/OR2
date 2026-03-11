@@ -267,6 +267,17 @@ void init_solution(tsp_solution_t* solution){
     solution->cost = -1.0; // default to invalid cost
 }
 
+void start_timer(tsp_instance_t* instance){
+    instance->start_time_sec = (double)time(NULL);
+}
+
+int is_time_expired(tsp_instance_t* instance){
+    if(instance->timelimit_sec < 0) return 0; // time is unlimited
+
+    double current_time_sec = (double)time(NULL);
+    return (current_time_sec - instance->start_time_sec) >= instance->timelimit_sec;
+}
+
 
 void free_tsp_instance(tsp_instance_t* instance){
     if(instance){
