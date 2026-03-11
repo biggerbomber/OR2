@@ -103,6 +103,10 @@ double dist(int a, int b, tsp_instance_t* instance);
 //swaps two positions in the tour (pos a with position b)
 void __int_swap_tour_nodes(tsp_solution_t* solution, int a, int b);
 
+
+void start_timer(tsp_instance_t* instance);
+int is_time_expired(tsp_instance_t* instance);
+
 //################################## POPULATING INSTANCES AND SOLUTIONS ##################################
 
 //Returns a tsp_instances_t, the characterstics of the random istances are passed by input:
