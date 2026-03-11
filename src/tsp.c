@@ -5,10 +5,9 @@
 void load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
 
     //default values
-    instance->n_vertex      = 0;
-    instance->points        = NULL;
-    instance->timelimit_sec = STD_TIMELIMIT;
-    instance->_distances        = NULL;
+    tsp_die(TSP_DEBUG_BASIC,(!instance),"Invalid parameters!\n");
+
+    tsp_die(TSP_DEBUG_CAREFULL,instance->points || instance->n_vertex > 0,"Instance already contains points! Free the instance before loading a new one.\n");
 
     char    filepath[512] = {0};
     char    line[512]     = {0};
@@ -130,9 +129,9 @@ void load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
 void __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, const char* problem_name){
 
     //default values
-    solution->n_vertex = 0;
-    solution->tour     = NULL;
-    solution->cost     = 0;
+    tsp_die(TSP_DEBUG_BASIC,(!instance || !solution),"Invalid parameters!\n");
+    tsp_die(TSP_DEBUG_CAREFULL,!instance->points,"Instance must be loaded before loading a solution!\n");
+    tsp_die(TSP_DEBUG_CAREFULL,solution->tour || solution->n_vertex > 0,"Solution already contains a tour! Free the solution before loading a new one.\n");
 
     char    filepath[512] = {0};
     char    line[512]     = {0};
@@ -255,6 +254,19 @@ void load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* soluti
     __int_load_tsp_solution(instance, solution, problem_name);
 }
 
+
+void init_istance(tsp_instance_t* instance){
+    memset(instance, 0, sizeof(tsp_instance_t));
+    instance->timelimit_sec = -1; // default to unlimited time
+    instance->start_time_sec = 0; // default to no start time
+}
+
+void init_solution(tsp_solution_t* solution){
+    memset(solution, 0, sizeof(tsp_solution_t));
+    solution->cost = -1.0; // default to invalid cost
+}
+
+
 void free_tsp_instance(tsp_instance_t* instance){
     if(instance){
         free(instance->points);
@@ -360,7 +372,7 @@ double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution){
         real_cost += dist(curr, next, instance);
     }
 
-    tsp_log(TSP_LOG_RESULTS,"Cost tour: %d!\n", real_cost);
+    tsp_log(TSP_LOG_RESULTS,"Cost tour: %lf!\n", real_cost);
     return real_cost;
 }
 
@@ -369,22 +381,18 @@ void check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
     if(DEBUG==__TSP_NO_DEBUG){return;} //IF DEBUG LEVEL IS TOO LOW SKIP ALL CHECKS
     
     tsp_die(TSP_DEBUG_CAREFULL,!instance || !solution || !instance->points || !solution->tour, "Invalid input to compute_cost_tour\n");
-    
-    int n = solution->n_vertex;
-
     tsp_die(TSP_DEBUG_BASIC,solution->n_vertex != instance->n_vertex, "Incosistent number of vertices between instance and solution\n");
 
     int* visited =malloc(instance->n_vertex * sizeof(int));
-    
     tsp_die(TSP_DEBUG_BASIC,!visited,"Memory allocation failed for visited array.\n");
     
     memset(visited, 0, instance->n_vertex * sizeof(int));
     
-    for(int i=0 ; i< n; i++){
+    for(int i=0 ; i< instance->n_vertex; i++){
         int curr = solution->tour[i];
         
         // checks whether the index is valid to avoid going out of bounds
-        tsp_die(TSP_DEBUG_BASIC,curr < 0 || curr >= n, "Invalid tour vertex index\n");
+        tsp_die(TSP_DEBUG_BASIC,curr < 0 || curr >= instance->n_vertex, "Invalid tour vertex index\n");
 
         // we label the node as visited
         visited[curr]++;
@@ -393,7 +401,7 @@ void check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
 
     tsp_die(TSP_DEBUG_CAREFULL,fabs(compute_cost_tour(instance,solution) - solution->cost) > EPSILON, "Cost mismatch between instance and solution!\n");
 
-    for(int i=0 ; i< n; i++){
+    for(int i=0 ; i< instance->n_vertex; i++){
         tsp_die(TSP_DEBUG_CAREFULL,visited[i]!=1,"Found Unvisited Nodes!\n");
     }
 

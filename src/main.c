@@ -5,8 +5,11 @@
 void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name); 
 
 int main(int argc, char **argv) {
-    tsp_instance_t instance = {0};
-    tsp_solution_t solution = {0};
+    tsp_instance_t instance;
+    tsp_solution_t solution;
+    init_istance(&instance);
+    init_solution(&solution);
+    
     char file_name [100] = {0};
 
     parse_command_line(argc, argv, &instance, file_name);

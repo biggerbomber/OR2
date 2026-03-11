@@ -42,8 +42,11 @@ typedef struct {
     int n_vertex;          
     vertex_t* points;
 
+    double* _distances; // _cost[i*n+j] will be the cost of the arc i->j
+
     double timelimit_sec; // -1 THE TIME IS UNLIMITED
-    double* _distances;        // _cost[i*n+j] will be the cost of the arc i->j
+    double start_time_sec; 
+          
 } tsp_instance_t;
 
 
@@ -109,6 +112,10 @@ void generate_random_instance(tsp_instance_t* instance,int n_nodes, int board_si
 // Returns 0 on success, non-zero on failure. 
 void load_tsp_instance(tsp_instance_t* instance, const char* problem_name);
 void load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solution, const char* problem_name);
+
+//ensure that the istance and solution are correctly initialized
+void init_istance(tsp_instance_t* instance);
+void init_solution(tsp_solution_t* solution);
 
 // Free memory allocated for TSP instance / solution
 void free_tsp_instance(tsp_instance_t* instance);
