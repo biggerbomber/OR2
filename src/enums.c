@@ -16,6 +16,8 @@ char * tsp_strerr(int err_code) {
             return "The TSP instance/solution file format is invalid or not compliant with TSPLIB95.";
         case TSP_TYPE_NOT_SUPPORTED:
             return "The TSP instance/solution type is not supported.";
+        case TSP_INVALID_PARAMETERS:
+            return "Invalid parameters passed to the function.";
         default:
             return "Unknown error code.";
     }

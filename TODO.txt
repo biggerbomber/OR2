@@ -13,7 +13,7 @@
 
     - Swap function for 2 positions
 
-    - Define costants for infinity ( double int ecc...)  [DONE]
+    - Define costants for infinity ( double int ecc...)  [CHECK THE TYPE]
 
     - Implement the matrix distance function option  [DONE??? not sure about point 1,2 so I didn't implement them yet]
         - must be able tho switch using a constant
