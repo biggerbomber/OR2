@@ -37,9 +37,9 @@
         - we must finish the computation before the end of the time
         - from time to time we check using the time limit functions, and stop if needed, returnign the best solution found
         - eg. is_time_exprired(instace)
-            - we need to save the start time in the istance
+            - we need to save the start time in the instance
             - also the best solution and the time it took
 
-    - Swap solution if better funcions (istance, new_solution)
+    - Swap solution if better funcions (instance, new_solution)
 
 

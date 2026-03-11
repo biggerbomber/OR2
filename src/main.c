@@ -19,6 +19,7 @@ int main(int argc, char **argv) {
         load_tsp_instance_solution(&instance, &solution, file_name);
         compute_distances_matrix(&instance);
         check_tour(&instance, &solution);
+
         plot_tsp_solution(&instance, &solution);
         free_tsp_instance(&instance);
         free_tsp_solution(&solution);

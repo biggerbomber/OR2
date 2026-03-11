@@ -259,6 +259,7 @@ void init_istance(tsp_instance_t* instance){
     memset(instance, 0, sizeof(tsp_instance_t));
     instance->timelimit_sec = -1; // default to unlimited time
     instance->start_time_sec = 0; // default to no start time
+    init_solution(&instance->optimal_solution);
 }
 
 void init_solution(tsp_solution_t* solution){
@@ -451,14 +452,28 @@ void generate_random_instance(tsp_instance_t* instance, int n_nodes, int board_s
 } //when you use the function you have to manually check if the allocations was successful (instance!=NULL)
 
 void __int_swap_tour_nodes(tsp_solution_t* solution, int a, int b){ //funny xor gemini solution lol
+    if (a == b) return; //no swap needed (also a^b=0 if a=b)
     solution->tour[a] ^= solution->tour[b];
     solution->tour[b] ^= solution->tour[a];
     solution->tour[a] ^= solution->tour[b];
 }
 
+void __int_swap_optimal_solution(tsp_solution_t* optimal, tsp_solution_t* current) {
+    // frees the memory of the old optimal tour (if it exists)
+    if (optimal->tour != NULL) {
+        free(optimal->tour);
+    }
+
+    optimal->cost = current->cost;
+    optimal->n_vertex = current->n_vertex;
+    optimal->tour = current->tour;
+
+    current->tour = NULL;
+}
+
 //greedy construction of nearest neighbor
-void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int starting_node){
-    tsp_die(TSP_DEBUG_BASIC,!instance || !solution || !instance->points || !solution->tour || solution->cost!=0, "Invalid input to compute_cost_tour\n");
+void __int_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int starting_node){
+    tsp_die(TSP_DEBUG_BASIC,!instance || !solution || !instance->points || !solution->tour, "Invalid input to compute NN Heuristic\n");
 
     __int_swap_tour_nodes(solution, 0, starting_node);
     double minimum_distance;
@@ -481,4 +496,34 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* soluti
     }
 
     solution->cost+=dist(solution->tour[solution->n_vertex-1], solution->tour[0], instance);
+}
+
+void nearest_neighbor_heuristic(tsp_instance_t* instance){
+    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !instance->optimal_solution.tour, "Invalid input to compute NN Heuristic\n");
+    
+    tsp_solution_t current_solution;
+    current_solution.n_vertex = instance->n_vertex;
+    current_solution.tour = (int*)malloc(instance->n_vertex * sizeof(int));
+
+    for(int i=0;i<instance->n_vertex;i++){
+        if(current_solution.tour==NULL){
+            current_solution.tour = (int*)malloc(instance->n_vertex * sizeof(int));
+        }
+        
+        for(int j=0; j<instance->n_vertex; j++){
+            current_solution.tour[j]=j;
+        }
+
+        current_solution.cost=0; //reset cost
+        __int_nearest_neighbor_heuristic(instance, &current_solution, i);
+
+        if(current_solution.cost < instance->optimal_solution.cost || instance->optimal_solution.cost==-1){
+            __int_swap_optimal_solution(&instance->optimal_solution,  &current_solution);
+        }
+        
+    }
+
+    if(current_solution.tour) free(current_solution.tour); //if the pointer isn't used then free the memory to avoid memory leak
+    
+    tsp_die(TSP_DEBUG_CAREFULL,!instance->optimal_solution.tour,"No solution found!\n");
 }

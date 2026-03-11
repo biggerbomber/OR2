@@ -37,7 +37,11 @@ typedef struct {
     double y;
 } vertex_t;
 
-
+typedef struct {
+    int n_vertex;          
+    int* tour;            // tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
+    double cost;
+} tsp_solution_t;
 typedef struct {
     int n_vertex;          
     vertex_t* points;
@@ -45,23 +49,17 @@ typedef struct {
     double* _distances; // _cost[i*n+j] will be the cost of the arc i->j
 
     double timelimit_sec; // -1 THE TIME IS UNLIMITED
-    double start_time_sec; 
+    double start_time_sec;
+    tsp_solution_t optimal_solution; 
           
 } tsp_instance_t;
 
-
-typedef struct {
-    int n_vertex;          
-    int* tour;            // tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
-    double cost;
-} tsp_solution_t;
-
 //################################### DEBUG&LOGGING FUNCTIONS ########################
 //dies if the boolean condition is true and the debug level is high enough, otherwise does nothing
-#define tsp_die(debug_level,boolean, error_str, ...) do { \
+#define tsp_die(debug_level,boolean, ...) do { \
     if(DEBUG >= debug_level && (boolean)) { \
-        printf(error_str, ##__VA_ARGS__); \
-        assert(0 && error_str); \
+        printf(__VA_ARGS__); \
+        assert(0); \
     } \
 } while(0)
 
@@ -100,9 +98,6 @@ double euclidian_distance(vertex_t a, vertex_t b);
 //function for calculating the distance (euclidian in this case) between two points of a particulare an istance (in position a and b)
 double dist(int a, int b, tsp_instance_t* instance);
 
-//swaps two positions in the tour (pos a with position b)
-void __int_swap_tour_nodes(tsp_solution_t* solution, int a, int b);
-
 //################################## POPULATING INSTANCES AND SOLUTIONS ##################################
 
 //Returns a tsp_instances_t, the characterstics of the random istances are passed by input:
@@ -125,8 +120,8 @@ void free_tsp_solution(tsp_solution_t* solution);
 
 //############################################ HEURISTICS #################################################
 
-//greedy construction of nearest_neighbor
-void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution);
+//greedy construction of nearest_neighbor iterating over all starting nodes and finding the best solution
+void nearest_neighbor_heuristic(tsp_instance_t* instance);
 
 
 
