@@ -450,8 +450,35 @@ void generate_random_instance(tsp_instance_t* instance, int n_nodes, int board_s
 
 } //when you use the function you have to manually check if the allocations was successful (instance!=NULL)
 
-//greedy construction of nearest neighbor
-int nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution){
-    
+void __int_swap_tour_nodes(tsp_solution_t* solution, int a, int b){ //funny xor gemini solution lol
+    solution->tour[a] ^= solution->tour[b];
+    solution->tour[b] ^= solution->tour[a];
+    solution->tour[a] ^= solution->tour[b];
+}
 
+//greedy construction of nearest neighbor
+void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int starting_node){
+    tsp_die(TSP_DEBUG_BASIC,!instance || !solution || !instance->points || !solution->tour || solution->cost!=0, "Invalid input to compute_cost_tour\n");
+
+    __int_swap_tour_nodes(solution, 0, starting_node);
+    double minimum_distance;
+    int minimum_index;
+
+    for(int i=0; i<instance->n_vertex-1;i++){
+        minimum_distance=PLUS_INF;
+        minimum_index=-1;
+        for(int j=i+1; j<instance->n_vertex;j++){
+            double d =dist(solution->tour[i],solution->tour[j],instance);
+            if(d < minimum_distance){
+                minimum_distance = d;
+                minimum_index = j; //tour index containing the minimum distance element
+            }
+        }
+        tsp_die(TSP_DEBUG_PEDANTIC, minimum_index==-1,"Minimum vertex wasn't found\n");
+        
+        solution->cost+=minimum_distance;
+        __int_swap_tour_nodes(solution, i+1, minimum_index);
+    }
+
+    solution->cost+=dist(solution->tour[solution->n_vertex-1], solution->tour[0], instance);
 }

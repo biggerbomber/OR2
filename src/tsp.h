@@ -100,6 +100,8 @@ double euclidian_distance(vertex_t a, vertex_t b);
 //function for calculating the distance (euclidian in this case) between two points of a particulare an istance (in position a and b)
 double dist(int a, int b, tsp_instance_t* instance);
 
+//swaps two positions in the tour (pos a with position b)
+void __int_swap_tour_nodes(tsp_solution_t* solution, int a, int b);
 
 //################################## POPULATING INSTANCES AND SOLUTIONS ##################################
 
@@ -124,7 +126,7 @@ void free_tsp_solution(tsp_solution_t* solution);
 //############################################ HEURISTICS #################################################
 
 //greedy construction of nearest_neighbor
-int nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution);
+void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution);
 
 
 
