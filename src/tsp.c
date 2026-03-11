@@ -425,7 +425,7 @@ void compute_distances_matrix(tsp_instance_t* instance){
     }
 }
 
-int generate_random_instance(tsp_instance_t* instance, int n_nodes, int board_size, unsigned int seed){
+void generate_random_instance(tsp_instance_t* instance, int n_nodes, int board_size, unsigned int seed){
     srand(seed);
     tsp_die(TSP_DEBUG_BASIC,(!instance || instance->points),"Invalid parameters!\n"); //if the instance is not empty (point!=null) then throw an error
     

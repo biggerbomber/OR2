@@ -20,7 +20,7 @@
 
 
 #define VERBOSE TSP_LOG_INFO         
-#define DEBUG   TSP_DEBUG_BASIC 
+#define DEBUG   TSP_DEBUG_PEDANTIC 
 
 #define EPSILON 1e-6                // CONSTANT USED FOR NUMERICAL TOLERANCE
 #define STD_TIMELIMIT 3600          // 1 HOUR IN SECONDS IS THE STANDARD TIME LIMIT FOR AN ISTANCE
@@ -65,7 +65,7 @@ typedef struct {
 //FIX DOUBLE PRINTING
 
 //logs the error string if the log level is high enough, otherwise does nothing
-inline void tsp_log(enum tsp_loglevel_t log_level, const char *error_str, ...) {
+static inline void tsp_log(enum tsp_loglevel_t log_level, const char *error_str, ...) {
     if (VERBOSE >= log_level) {
         va_list args;
 
@@ -104,7 +104,7 @@ void __int_swap_tour_nodes(tsp_solution_t* solution, int a, int b);
 
 //Returns a tsp_instances_t, the characterstics of the random istances are passed by input:
 //the random positions of the instances are generated in the range [0, problem_size]
-int generate_random_instance(tsp_instance_t* instance,int n_nodes, int board_size, unsigned int seed);
+void generate_random_instance(tsp_instance_t* instance,int n_nodes, int board_size, unsigned int seed);
 
 // Load TSP instance / solution from file knowing the problem name.
 // the file format is expected to be TSPLIB95 compliant.
