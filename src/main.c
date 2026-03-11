@@ -1,9 +1,7 @@
 #include <stdio.h>
 #include "tsp.h"
 
-void test_plotting();
-void test_check_tour();
-void test_generate_random_instance();
+
 void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name); 
 
 int main(int argc, char **argv) {
@@ -13,15 +11,6 @@ int main(int argc, char **argv) {
 
     parse_command_line(argc, argv, &instance, file_name);
     if(DEBUG>=__TSP_NO_DEBUG){ //EARLY DEBUG ONLY TEST METHODS
-
-        //testing the plotting by genertion a circle of points and a tour that goes through them in order
-        //test_plotting();
-        //testing the check_tour function by exploring its possible behaviour
-        //test_check_tour();
-        //testing the generate_random_instances
-        //test_generate_random_instance();
-        //testing the nearest neighbour heuristic
-        //test_nearest_neighbor_heuristic();
 
         
         load_tsp_instance_solution(&instance, &solution, file_name);
@@ -76,91 +65,3 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
     }
 
 }  
-
-
-void test_plotting() {
-    int n = 314;
-    tsp_instance_t instance;
-    instance.n_vertex = n;
-    instance.points = malloc(n * sizeof(vertex_t));
-    for (int i = 0; i < n; i++) {
-        instance.points[i].x = cos(2 * 3.141592653589793 * i / n);
-        instance.points[i].y = sin(2 * 3.141592653589793 * i / n);
-    }
-    tsp_solution_t solution;
-    solution.n_vertex = n;
-    solution.tour = malloc(n * sizeof(int));
-    for (int i = 0; i < n; i++) {
-        solution.tour[i] = i;
-    }
-    solution.cost = 2 * 3.14; // approssimazione del costo del tour 
-    plot_tsp_solution(&instance, &solution);
-    free(instance.points);
-    free(solution.tour);
-}
-
-void test_generate_random_instance() {
-    printf("--- START TEST: generate_random_instance ---\n");
-
-    // Test parameters
-    int test_nodes = 5;
-    int test_board_size = 1000;
-    unsigned int test_seed = 12345;
-    double test_tl = 3600.0;
-
-    // Function call
-    tsp_instance_t* inst = generate_random_instance(test_nodes, test_board_size, test_seed, test_tl);
-
-    // 1. Allocation Check
-    if (inst == NULL) {
-        printf(" TEST FAILED: Returned instance is NULL (allocation error).\n");
-        return; // Stop the test to avoid a Segmentation Fault
-    }
-    printf(" Instance struct allocation: OK\n");
-
-    // 2. Variable Assignment Check
-    if (inst->n_vertex == test_nodes && inst->timelimit_sec == test_tl) {
-        printf(" Basic parameters (n_vertex, timelimit): OK\n");
-    } else {
-        printf(" TEST FAILED: Wrong basic parameters. Found nodes=%d, tl=%f\n", inst->n_vertex, inst->timelimit_sec);
-    }
-
-    if (inst->_distances == NULL) {
-        printf(" _distances initialized to NULL: OK\n");
-    } else {
-        printf(" TEST FAILED: _distances is not NULL.\n");
-    }
-
-    // 3. Points and Spatial Range Check
-    if (inst->points != NULL) {
-        printf(" Points array allocation: OK\n");
-        printf("   Generated coordinates:\n");
-        
-        int range_ok = 1;
-        for (int i = 0; i < inst->n_vertex; i++) {
-            printf("   - Node %d: x = %8.2f, y = %8.2f\n", i, inst->points[i].x, inst->points[i].y);
-            
-            // Verify they don't exceed the board size or drop below zero
-            if (inst->points[i].x < 0 || inst->points[i].x > test_board_size ||
-                inst->points[i].y < 0 || inst->points[i].y > test_board_size) {
-                range_ok = 0;
-            }
-        }
-        
-        if (range_ok) {
-            printf(" Coordinates range [0, %d]: OK\n", test_board_size);
-        } else {
-            printf(" TEST FAILED: Some coordinates are out of the allowed range!\n");
-        }
-    } else {
-        printf(" TEST FAILED: The points array is NULL.\n");
-    }
-
-    // 4. Memory Cleanup (Test clean-up)
-    free(inst->points);
-    free(inst);
-    printf(" Test memory cleanup: OK\n");
-
-    printf("--- END TEST ---\n\n");
-}
-
