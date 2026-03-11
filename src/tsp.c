@@ -282,15 +282,19 @@ int is_time_expired(tsp_instance_t* instance){
 void free_tsp_instance(tsp_instance_t* instance){
     if(instance){
         free(instance->points);
+        free(instance->_distances);
+        memset(instance, 0, sizeof(tsp_instance_t));
         instance->points = NULL;
         instance->n_vertex = 0;
         instance->timelimit_sec = -1;
+        instance->_distances = NULL;
     }
 }
 
 void free_tsp_solution(tsp_solution_t* solution){
     if(solution){
         free(solution->tour);
+        memset(solution, 0, sizeof(tsp_solution_t));
         solution->tour = NULL;
         solution->n_vertex = 0;
         solution->cost = -1.0;
