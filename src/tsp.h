@@ -13,6 +13,8 @@
 #include <assert.h>
 #include <string.h>
 #include <time.h>
+#include <stdarg.h>
+
 
 #include "enums.h"
 
@@ -50,6 +52,30 @@ typedef struct {
     int* tour;            // tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
     double cost;
 } tsp_solution_t;
+
+//################################### DEBUG&LOGGING FUNCTIONS ########################
+//dies if the boolean condition is true and the debug level is high enough, otherwise does nothing
+inline void tsp_die(enum tsp_debuglevel_t debug_level, int boolean_cond, const char *error_str, ...) {
+    if (DEBUG >= debug_level && boolean_cond) {
+        va_list args;
+
+        va_start(args, error_str);
+        vprintf(error_str, args);
+        va_end(args);
+        // Trigger the assertion
+        assert(0 && error_str);
+    }
+}
+//logs the error string if the log level is high enough, otherwise does nothing
+inline void tsp_log(enum tsp_loglevel_t log_level, const char *error_str, ...) {
+    if (VERBOSE >= log_level) {
+        va_list args;
+
+        va_start(args, error_str);
+        vprintf(error_str, args);
+        va_end(args);
+    }
+}
 
 
 //######################################### HELPER FUNCTIONS #############################################

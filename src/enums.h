@@ -30,18 +30,6 @@ enum tsp_debuglevel_t {
 // Convert error code to human-readable string
 char * tsp_strerr(int err_code);
 
-#define tsp_die(debug_level,boolean, error_str, ...) do { \
-    if(DEBUG >= debug_level && boolean) { \
-        printf(error_str, ##__VA_ARGS__); \
-        assert(0 && error_str); \
-    } \
-} while(0)
-
-#define tsp_log(log_level, error_str, ...) do { \
-    if(VERBOSE >= log_level) { \
-        printf(error_str, ##__VA_ARGS__); \
-    } \
-} while(0)
 
 
 
