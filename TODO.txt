@@ -1,5 +1,5 @@
 06-03-2024
-    - Random istance generator:  [DONE]
+    - Random istance generator:  [DONE? missing seed command line and n]
         - fully random is not realistic because it lack structure
         - in this course random is fine
         - rand() and srand()
@@ -23,7 +23,7 @@
 
     - Change the name of the funcions to reflect the output (eg check_tour --> is_solution_feasible because returns a value) [DONE]
 
-    - Construcive Greedy: Nearest Neignborhood  [DONE?]
+    - Construcive Greedy: Nearest Neignborhood  [DONE 90% missing timelimit+random]
         - Take at each iteration, the Nearest node near the end of the chain
     !   - Single array implementation, visited and unvisited partition
         - 2 functions:
@@ -33,7 +33,7 @@
             - Do not choose clustered point: they have similar solution (Cosideration for real istance, does not apply to random one)
             - random shuffle of the array should be sufficent
     
-    - Time limit functions, (./TSP -tl <max_time>)
+    - Time limit functions, (./TSP -tl <max_time>) [DONE]
         - we must finish the computation before the end of the time
         - from time to time we check using the time limit functions, and stop if needed, returnign the best solution found
         - eg. is_time_exprired(instace)
