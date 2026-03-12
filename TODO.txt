@@ -1,4 +1,4 @@
-06-03-2024
+06-03-2026
     - Random istance generator:  [DONE? missing seed command line and n]
         - fully random is not realistic because it lack structure
         - in this course random is fine
@@ -42,4 +42,25 @@
 
     - Swap solution if better funcions (instance, new_solution) [DONE]
 
+
+12-03-2026
+    -CHECK TOUR HAS TO CHECK FOR DISCONNECTED COMPONENTS:
+        -(maybe change tour DS into a successor DS)
+        -you need to trust on check_tour function, logic has to be as simple as possible
+
+    -FOR EACH MEANINGFUL FUNCTION ADD COMMENTS:
+        -explain the input
+        -explain the output
+        -maybe some of the logic
+
+    -ADD IS_TIME_EXPIRED() CHECK TO EACH FUNCTION:
+        -in such a way that breaking the function doesn't corrupt the state of the instances
+
+    -INCORPORATE OPTIMALITY CHECK IN THE SWAP_OPTIMAL_SOLUTION()
+
+    -REFACTOR INVALID (DEFAULT COSTS) FROM -1 TO PLUS_INF
+
+    -USEFUL KNOWING STOPPING TIME FOR NN AND # OF NODES TRIED BEFORE STOPPING
+
+    -SLOPPARE TUTTO
 
