@@ -44,7 +44,7 @@
 
 
 12-03-2026
-    -CHECK TOUR HAS TO CHECK FOR DISCONNECTED COMPONENTS:
+    -CHECK TOUR HAS TO CHECK FOR DISCONNECTED COMPONENTS: [WE HAVE TO DEFINE BETTER WHAT ARE DISCONNECTED COMPONENTS]: if a number appears twice-> it's detected, if not the tour format might force a different (maybe unwanted) tour
         -(maybe change tour DS into a successor DS)
         -you need to trust on check_tour function, logic has to be as simple as possible
 

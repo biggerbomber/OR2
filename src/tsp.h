@@ -44,6 +44,7 @@ typedef struct {
     int* tour;            // tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
     double cost;
 } tsp_solution_t;
+
 typedef struct {
     int n_vertex;          
     vertex_t* points;
