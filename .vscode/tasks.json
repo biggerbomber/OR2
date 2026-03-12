@@ -1,0 +1,15 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "build_test",
+            "type": "shell",
+            "command": "cmake -S . -B ./build -DCMAKE_BUILD_TYPE=Debug && cmake --build ./build"
+        },
+        {
+            "label": "build_release",
+            "type": "shell",
+            "command": "cmake -S . -B ./build -DCMAKE_BUILD_TYPE=Release && cmake --build ./build"
+        }
+    ]
+}

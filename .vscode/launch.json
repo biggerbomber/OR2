@@ -1,0 +1,23 @@
+
+{
+    "version": "2.0.0",
+    "configurations": [
+        {
+            "name": "Debug_gdb",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/TSP",
+            "args": ["-n", "70","-seed","100"],
+            "cwd": "${workspaceRoot}",
+            "preLaunchTask": "build_test"
+        },
+        {
+            "name": "Release",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/TSP",
+            "cwd": "${workspaceRoot}",
+            "preLaunchTask": "build_release"
+        }
+    ]
+}

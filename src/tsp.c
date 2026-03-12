@@ -301,6 +301,12 @@ void free_tsp_solution(tsp_solution_t* solution){
     }
 }
 
+
+void plot_tsp_optimal_solution(const tsp_instance_t *inst) {
+    plot_tsp_solution(inst, &inst->optimal_solution);
+}
+
+
 // Pass the open pipe into the function!
 void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol) {
     // 1. Safety check on pointers
@@ -374,6 +380,10 @@ double dist(int a, int b, tsp_instance_t* instance){
     
 }
 
+double compute_cost_optimal_tour(tsp_instance_t* instance){
+    return compute_cost_tour(instance, &instance->optimal_solution);
+}
+
 double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution){
     tsp_die(TSP_DEBUG_CAREFULL,!instance || !solution || !instance->points || !solution->tour, "Invalid input to compute_cost_tour\n");
 
@@ -390,6 +400,10 @@ double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution){
 
     tsp_log(TSP_LOG_RESULTS,"Cost tour: %lf!\n", real_cost);
     return real_cost;
+}
+
+void check_optimal_tour(tsp_instance_t* instance){
+    check_tour(instance, &instance->optimal_solution);
 }
 
 //maybe add a way to stop to some errors
@@ -449,19 +463,30 @@ void compute_distances_matrix(tsp_instance_t* instance){
     }
 }
 
-void generate_random_instance(tsp_instance_t* instance, int n_nodes, int board_size, unsigned int seed){
-    srand(seed);
-    tsp_die(TSP_DEBUG_BASIC,(!instance || instance->points),"Invalid parameters!\n"); //if the instance is not empty (point!=null) then throw an error
+double __int_get_random_coord(){
+    return (double) rand()/ RAND_MAX * RANDOM_BOARD_SIZE;
+}
+
+
+void generate_random_instance(tsp_instance_t* instance){
+
+    tsp_die(TSP_DEBUG_BASIC,(!instance),"Invalid parameters!\n");
+    tsp_die(TSP_DEBUG_CAREFULL, instance->points || instance->_distances ,"Instance already contains points! Free the instance before generating a new one.\n");
+    tsp_die(TSP_DEBUG_CAREFULL, instance->n_vertex <= 0 ,"Number of vertices must be greater than 0 to generate a random instance.\n");
+
     
-    instance->points = (vertex_t*) malloc(n_nodes * sizeof(vertex_t));
+
+    srand(instance->seed);
+    
+    instance->points = (vertex_t*) malloc(instance->n_vertex * sizeof(vertex_t));
     tsp_die(TSP_DEBUG_BASIC, !instance->points, "Memory allocation for points failed!\n");
     
-    instance->n_vertex = n_nodes;
+
     instance->_distances = NULL;
 
-    for(int i =0;i<n_nodes; i++){
-            instance->points[i].x = (double) rand()/ RAND_MAX * board_size;
-            instance->points[i].y = (double) rand()/ RAND_MAX * board_size;
+    for(int i =0;i<instance->n_vertex; i++){
+            instance->points[i].x = __int_get_random_coord();
+            instance->points[i].y = __int_get_random_coord();
     }
 
 } //when you use the function you have to manually check if the allocations was successful (instance!=NULL)
@@ -514,7 +539,7 @@ void __int_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* 
 }
 
 void nearest_neighbor_heuristic(tsp_instance_t* instance){
-    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !instance->optimal_solution.tour, "Invalid input to compute NN Heuristic\n");
+    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points, "Invalid input to compute NN Heuristic\n");
     
     tsp_solution_t current_solution;
     current_solution.n_vertex = instance->n_vertex;

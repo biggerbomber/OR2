@@ -16,12 +16,20 @@ int main(int argc, char **argv) {
     if(DEBUG>=__TSP_NO_DEBUG){ //EARLY DEBUG ONLY TEST METHODS
 
         start_timer(&instance);
+        if(strlen(file_name)>0){
+            tsp_log(TSP_LOG_INFO, "Loading instance and solution from file '%s'...\n", file_name);
+            load_tsp_instance(&instance, file_name);
+        } else {
+            tsp_log(TSP_LOG_INFO, "Generating random instance with %d vertices and seed %d...\n", instance.n_vertex, instance.seed);
+            generate_random_instance(&instance);
 
-        load_tsp_instance_solution(&instance, &solution, file_name);
+        }
+
         compute_distances_matrix(&instance);
-        check_tour(&instance, &solution);
+        nearest_neighbor_heuristic(&instance);
+        check_optimal_tour(&instance);
 
-        plot_tsp_solution(&instance, &solution);
+        plot_tsp_optimal_solution(&instance);
         free_tsp_instance(&instance);
         free_tsp_solution(&solution);
 
@@ -32,41 +40,46 @@ int main(int argc, char **argv) {
 
 void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name) 
 { 
-	
-	if ( VERBOSE >= TSP_LOG_INFO ) printf(" running %s with %d parameters \n", argv[0], argc-1); 
-		
-	// default   
-	inst->n_vertex=0;
-    inst->points=NULL;
-    inst->timelimit_sec=STD_TIMELIMIT;
-    
-    // max n. of branching nodes in the final run (-1 unlimited)        
+	for(int i=0; i<argc; i++){
+        tsp_log(TSP_LOG_INFO,"argv[%d]: %s\n", i, argv[i]);
+    }
+  
+    int load_from_file = 0;
+    int generate_random = 0;   
 
     int help = 0; if ( argc < 1 ) help = 1;	
 	for ( int i = 1; i < argc; i++ ) 
 	{ 
-		if ( strcmp(argv[i],"-file") == 0 ) { strcpy(file_name, argv[++i]); continue; } 	        // input file
-		if ( strcmp(argv[i],"-input") == 0 ) { strcpy(file_name, argv[++i]); continue; } 			    // input file
-		if ( strcmp(argv[i],"-f") == 0 ) { strcpy(file_name, argv[++i]); continue; } 				    // input file
+		if ( strcmp(argv[i],"-file") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 	        // input file
+		if ( strcmp(argv[i],"-input") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 			    // input file
+		if ( strcmp(argv[i],"-f") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 				    // input file
 		if ( strcmp(argv[i],"-time_limit") == 0 ) { inst->timelimit_sec = atof(argv[++i]); continue; }	// total time limit (in seconds)
         if ( strcmp(argv[i],"-tl") == 0 ) { inst->timelimit_sec= atof(argv[++i]) ; continue; }         //
+        if ( strcmp(argv[i],"-n") == 0 ) {  inst->n_vertex = atoi(argv[++i]); generate_random = 1;continue; } 						// generate random instance
+        if( strcmp(argv[i],"-seed") == 0 ) {  inst->seed = atoi(argv[++i]); continue; } 						// generate random instance
 		if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									// help
 		if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									// help
 		help = 1;
     }      
 
+    
 	if ( help || (VERBOSE >= TSP_LOG_INFO) )		// print current parameters
 	{
 		printf("\n\navailable parameters (vers. 03-mar-2026) --------------------------------------------------\n");
 		printf("-file|-input|-f %s\n", file_name); 
-		printf("-time_limit|-tl %lf\n", inst->timelimit_sec);  
+		printf("-time_limit|-tl %lf\n", inst->timelimit_sec); 
+        printf("-n %d\n", inst->n_vertex);
+        printf("-seed %d\n", inst->seed); 
 		printf("\nenter -help or --help for help\n");
 		printf("----------------------------------------------------------------------------------------------\n\n");
-	}        
+	}    
+
+    tsp_die(__TSP_NO_DEBUG, !(load_from_file || generate_random), "No valid istance generator specified, either -file or -n must be specified\n");
+
 	
 	if ( help ) {
         printf("Skill issue!!! :)\n");
-        exit(1);
+        tsp_die(__TSP_NO_DEBUG,1,"Exiting... wrong parameters\n");
     }
 
 }  

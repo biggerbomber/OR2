@@ -26,8 +26,9 @@
 #define STD_TIMELIMIT 3600          // 1 HOUR IN SECONDS IS THE STANDARD TIME LIMIT FOR AN ISTANCE
 #define PLUS_INF INFINITY           // CONSTANT FOR +INFINITY 
 #define MINUS_INF -INFINITY         // CONSTANT FOR -INFINITY
+#define RANDOM_BOARD_SIZE 10000
 
-#define TSP_DATA_FOLDER "../tsp_data/"
+#define TSP_DATA_FOLDER "./tsp_data/"
 #define TSP_ISTANCE_SUFFIX ".tsp"
 #define TSP_SOLUTION_SUFFIX ".opt.tour"
 
@@ -51,6 +52,8 @@ typedef struct {
     double timelimit_sec; // -1 THE TIME IS UNLIMITED
     double start_time_sec;
     tsp_solution_t optimal_solution; 
+
+    int seed; // seed used for random instance generation, 0 if not generated randomly
           
 } tsp_instance_t;
 
@@ -79,13 +82,16 @@ static inline void tsp_log(enum tsp_loglevel_t log_level, const char *error_str,
 
 //######################################### HELPER FUNCTIONS #############################################
 //given an istance and its associated tour, computes the cost of the tour
+double compute_cost_optimal_tour(tsp_instance_t* instance);
 double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution);
 
 // Check whether the solution is a valid tour and whether the cost is correct
 // Explodes if false
+void check_optimal_tour(tsp_instance_t* instance);
 void check_tour(tsp_instance_t* instance, tsp_solution_t* solution);
 
 // Plot the solution using Gnuplot
+void plot_tsp_optimal_solution(const tsp_instance_t *inst);
 void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
 
 //given an istance of a tsp problem it computes its distance matrix and saves it in its field _cost, 
@@ -98,9 +104,6 @@ double euclidian_distance(vertex_t a, vertex_t b);
 //function for calculating the distance (euclidian in this case) between two points of a particulare an istance (in position a and b)
 double dist(int a, int b, tsp_instance_t* instance);
 
-//swaps two positions in the tour (pos a with position b)
-void __int_swap_tour_nodes(tsp_solution_t* solution, int a, int b);
-
 
 void start_timer(tsp_instance_t* instance);
 int is_time_expired(tsp_instance_t* instance);
@@ -109,7 +112,7 @@ int is_time_expired(tsp_instance_t* instance);
 
 //Returns a tsp_instances_t, the characterstics of the random istances are passed by input:
 //the random positions of the instances are generated in the range [0, problem_size]
-void generate_random_instance(tsp_instance_t* instance,int n_nodes, int board_size, unsigned int seed);
+void generate_random_instance(tsp_instance_t* instance);
 
 // Load TSP instance / solution from file knowing the problem name.
 // the file format is expected to be TSPLIB95 compliant.
