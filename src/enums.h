@@ -1,7 +1,7 @@
 #ifndef ERRORS_H_
 #define ERRORS_H_
 
-enum tsp_error {
+enum tsp_error { //UNUSED FOR NOW, MAY WANT TO DELETE LATER
     TSP_OK = 0,                     
     TSP_MEMORY_CORRUPTION = 1,      
     TSP_NOT_A_TOUR = 2,

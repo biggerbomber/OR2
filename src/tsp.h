@@ -50,7 +50,7 @@ typedef struct {
 
     double timelimit_sec; // -1 THE TIME IS UNLIMITED
     double start_time_sec;
-    tsp_solution_t optimal_solution; 
+    tsp_solution_t optimal_solution; //incumbent
           
 } tsp_instance_t;
 

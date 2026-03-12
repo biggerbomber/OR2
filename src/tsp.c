@@ -392,7 +392,7 @@ double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution){
     return real_cost;
 }
 
-//maybe add a way to stop to some errors
+//HAS TO CHECK FOR DISCONNECTED COMPONENTS (maybe change tour DS into a successor DS)
 void check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
     if(DEBUG==__TSP_NO_DEBUG){return;} //IF DEBUG LEVEL IS TOO LOW SKIP ALL CHECKS
     
