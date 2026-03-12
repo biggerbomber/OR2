@@ -264,7 +264,7 @@ void init_istance(tsp_instance_t* instance){
 
 void init_solution(tsp_solution_t* solution){
     memset(solution, 0, sizeof(tsp_solution_t));
-    solution->cost = -1.0; // default to invalid cost
+    solution->cost = PLUS_INF; // default to invalid cost
 }
 
 void start_timer(tsp_instance_t* instance){
@@ -297,7 +297,7 @@ void free_tsp_solution(tsp_solution_t* solution){
         memset(solution, 0, sizeof(tsp_solution_t));
         solution->tour = NULL;
         solution->n_vertex = 0;
-        solution->cost = -1.0;
+        solution->cost = PLUS_INF;
     }
 }
 
@@ -371,7 +371,7 @@ double euclidian_distance(vertex_t a, vertex_t b){
 double dist(int a, int b, tsp_instance_t* instance){
     tsp_die(TSP_DEBUG_CAREFULL,!instance || !instance->points , "Instance must be valid to return distance\n");
 
-    if(instance->_distances==NULL){
+    if(instance->_distances==NULL || !IS_DISTANCES_ENABLED){
         return euclidian_distance(instance->points[a], instance->points[b]);
     }
     else{
@@ -499,7 +499,11 @@ void __int_swap_tour_nodes(tsp_solution_t* solution, int a, int b){ //funny xor 
     solution->tour[a] ^= solution->tour[b];
 }
 
-void __int_swap_optimal_solution(tsp_solution_t* optimal, tsp_solution_t* current) {
+void __int_swap_if_new_optimal_found(tsp_solution_t* optimal, tsp_solution_t* current) {
+
+    if (!(current->cost < optimal->cost)){ //if the new solution is not better than the incumbent then return without swapping
+        return;
+    }
     // frees the memory of the old optimal tour (if it exists)
     if (optimal->tour != NULL) {
         free(optimal->tour);
@@ -539,16 +543,42 @@ void __int_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* 
     solution->cost+=dist(solution->tour[solution->n_vertex-1], solution->tour[0], instance);
 }
 
+void __int_shuffle(int *array, int n) {
+    if (n > 1) {
+        for (int i = 0; i < n - 1; i++) {
+        
+            int j = i + rand() / (RAND_MAX / (n - i) + 1);
+            
+            int tmp = array[j];
+            array[j] = array[i];
+            array[i] = tmp;
+        }
+    }
+}
+
 void nearest_neighbor_heuristic(tsp_instance_t* instance){
     tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points, "Invalid input to compute NN Heuristic\n");
+    
+    if(is_time_expired(instance)) {tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\nStopping time: [%lf]\nExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,0); return;}
     
     tsp_solution_t current_solution;
     current_solution.n_vertex = instance->n_vertex;
     current_solution.tour = (int*)malloc(instance->n_vertex * sizeof(int));
 
-    for(int i=0;i<instance->n_vertex;i++){
+    int* shuffled_starting_nodes = (int*)malloc(instance->n_vertex * sizeof(int));
+    tsp_die(TSP_DEBUG_BASIC, !shuffled_starting_nodes || !current_solution.tour, "Memory allocation for shuffled_starting_nodes failed!\n");
+
+    
+    for(int i=0; i<instance->n_vertex; i++){ //fills the array with numbers to be shuffled
+            shuffled_starting_nodes[i]=i;
+    }
+    __int_shuffle(shuffled_starting_nodes, instance->n_vertex);
+
+    int i; //we declare the # cycles outside of the scope to keep the value
+    for(i=0;i<instance->n_vertex;i++){
         if(current_solution.tour==NULL){
             current_solution.tour = (int*)malloc(instance->n_vertex * sizeof(int));
+            tsp_die(TSP_DEBUG_BASIC, !current_solution.tour, "Memory allocation for shuffled_starting_nodes failed!\n");
         }
         
         for(int j=0; j<instance->n_vertex; j++){
@@ -556,14 +586,15 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
         }
 
         current_solution.cost=0; //reset cost
-        __int_nearest_neighbor_heuristic(instance, &current_solution, i);
+        __int_nearest_neighbor_heuristic(instance, &current_solution, shuffled_starting_nodes[i]);
 
-        if(current_solution.cost < instance->optimal_solution.cost || instance->optimal_solution.cost==-1){
-            __int_swap_optimal_solution(&instance->optimal_solution,  &current_solution);
-        }
-        
+        __int_swap_if_new_optimal_found(&instance->optimal_solution,  &current_solution);
+
+        //convenient time to check if we need to stop the computation without causing memory leaks        
+        if(is_time_expired(instance)) {tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\nStopping time: [%lf]\nExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,i); break;} 
     }
 
+    free(shuffled_starting_nodes);
     if(current_solution.tour) free(current_solution.tour); //if the pointer isn't used then free the memory to avoid memory leak
     
     tsp_die(TSP_DEBUG_CAREFULL,!instance->optimal_solution.tour,"No solution found!\n");

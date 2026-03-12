@@ -1,5 +1,5 @@
 06-03-2026
-    - Random istance generator:  [DONE? missing seed command line and n]
+    - Random istance generator:  [DONE (by alberto)]
         - fully random is not realistic because it lack structure
         - in this course random is fine
         - rand() and srand()
@@ -13,17 +13,17 @@
 
     - Swap function for 2 positions [DONE]
 
-    - Define costants for infinity ( double int ecc...)  [CHECK THE TYPE]
+    - Define costants for infinity ( double int ecc...)  [DONE]
 
-    - Implement the matrix distance function option  [DONE??? not sure about point 1,2 so I didn't implement them yet]
+    - Implement the matrix distance function option  [DONE, point 2 is left to do for when we actually need it]
         - must be able tho switch using a constant
         - if the istance is too large, better use the square of the distance, JUST FOR SPECIFIC SITUATION, NOT ALWAYS POSSIBLE
 
     - Compute solution cost helper function [DONE]
 
     - Change the name of the funcions to reflect the output (eg check_tour --> is_solution_feasible because returns a value) [DONE]
-
-    - Construcive Greedy: Nearest Neignborhood  [DONE 90% missing timelimit+random]
+ 
+    - Construcive Greedy: Nearest Neignborhood  [DONE] added tl and randomness
         - Take at each iteration, the Nearest node near the end of the chain
     !   - Single array implementation, visited and unvisited partition
         - 2 functions:
@@ -56,11 +56,11 @@
     -ADD IS_TIME_EXPIRED() CHECK TO EACH FUNCTION:
         -in such a way that breaking the function doesn't corrupt the state of the instances
 
-    -INCORPORATE OPTIMALITY CHECK IN THE SWAP_OPTIMAL_SOLUTION()
+    -INCORPORATE OPTIMALITY CHECK IN THE SWAP_OPTIMAL_SOLUTION() [DONE] -->SWAP_IF_NEW_OPTIMAL_SOLUTION
 
-    -REFACTOR INVALID (DEFAULT COSTS) FROM -1 TO PLUS_INF
+    -REFACTOR INVALID (DEFAULT COSTS) FROM -1 TO PLUS_INF  [DONE]
 
-    -USEFUL KNOWING STOPPING TIME FOR NN AND # OF NODES TRIED BEFORE STOPPING
+    -USEFUL KNOWING STOPPING TIME FOR NN AND # OF NODES TRIED BEFORE STOPPING [DONE]
 
-    -SLOPPARE TUTTO
+    -SLOPPARE TUTTO [ALWAYS HAS BEEN]
 

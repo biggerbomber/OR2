@@ -50,15 +50,15 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
     int help = 0; if ( argc < 1 ) help = 1;	
 	for ( int i = 1; i < argc; i++ ) 
 	{ 
-		if ( strcmp(argv[i],"-file") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 	        // input file
+		if ( strcmp(argv[i],"-file") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 	            // input file
 		if ( strcmp(argv[i],"-input") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 			    // input file
 		if ( strcmp(argv[i],"-f") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 				    // input file
-		if ( strcmp(argv[i],"-time_limit") == 0 ) { inst->timelimit_sec = atof(argv[++i]); continue; }	// total time limit (in seconds)
-        if ( strcmp(argv[i],"-tl") == 0 ) { inst->timelimit_sec= atof(argv[++i]) ; continue; }         //
-        if ( strcmp(argv[i],"-n") == 0 ) {  inst->n_vertex = atoi(argv[++i]); generate_random = 1;continue; } 						// generate random instance
-        if( strcmp(argv[i],"-seed") == 0 ) {  inst->seed = atoi(argv[++i]); continue; } 						// generate random instance
-		if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									// help
-		if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									// help
+		if ( strcmp(argv[i],"-time_limit") == 0 ) { inst->timelimit_sec = atof(argv[++i]); continue; }	                    // total time limit (in seconds)
+        if ( strcmp(argv[i],"-tl") == 0 ) { inst->timelimit_sec= atof(argv[++i]) ; continue; }                              // total time limit (in seconds)
+        if ( strcmp(argv[i],"-n") == 0 ) {  inst->n_vertex = atoi(argv[++i]); generate_random = 1;continue; } 				// generate random instance
+        if( strcmp(argv[i],"-seed") == 0 ) {  inst->seed = atoi(argv[++i]); continue; } 						            // generate random instance
+		if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									                    // help
+		if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									                    // help
 		help = 1;
     }      
 

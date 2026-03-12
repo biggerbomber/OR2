@@ -19,12 +19,13 @@
 #include "enums.h"
 
 
-#define VERBOSE TSP_LOG_INFO         
-#define DEBUG   TSP_DEBUG_PEDANTIC 
+#define VERBOSE TSP_LOG_INFO        // LOG LEVEL USED DURING THE EXECUTION
+#define DEBUG   TSP_DEBUG_PEDANTIC  // DEBUG LEVEL USED DURING THE EXECUTION
+#define IS_DISTANCES_ENABLED 1      // DISABLES THE USE OF _DISTANCES MATRIX IF SET TO 0
 
 #define EPSILON 1e-6                // CONSTANT USED FOR NUMERICAL TOLERANCE
 #define STD_TIMELIMIT 3600          // 1 HOUR IN SECONDS IS THE STANDARD TIME LIMIT FOR AN ISTANCE
-#define PLUS_INF INFINITY           // CONSTANT FOR +INFINITY 
+#define PLUS_INF INFINITY           // CONSTANT FOR +INFINITY (of type float, when assigned to a type double var the compiler performs the type promotion without loss of information)
 #define MINUS_INF -INFINITY         // CONSTANT FOR -INFINITY
 #define RANDOM_BOARD_SIZE 10000
 
@@ -66,7 +67,6 @@ typedef struct {
     } \
 } while(0)
 
-//FIX DOUBLE PRINTING
 
 //logs the error string if the log level is high enough, otherwise does nothing
 static inline void tsp_log(enum tsp_loglevel_t log_level, const char *error_str, ...) {
