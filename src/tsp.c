@@ -283,6 +283,7 @@ void free_tsp_instance(tsp_instance_t* instance){
     if(instance){
         free(instance->points);
         free(instance->_distances);
+        close_plot(instance);
         memset(instance, 0, sizeof(tsp_instance_t));
         instance->points = NULL;
         instance->n_vertex = 0;
@@ -299,64 +300,6 @@ void free_tsp_solution(tsp_solution_t* solution){
         solution->n_vertex = 0;
         solution->cost = PLUS_INF;
     }
-}
-
-
-void plot_tsp_optimal_solution(const tsp_instance_t *inst) {
-    plot_tsp_solution(inst, &inst->optimal_solution);
-}
-
-
-// Pass the open pipe into the function!
-void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol) {
-    // 1. Safety check on pointers
-
-    FILE *gnuplotPipe = popen("gnuplot -persist", "w");
-    if (!gnuplotPipe) {
-        assert(0 && "Error: Unable to open Gnuplot.\n");
-    }
-    if (!inst || !sol || !inst->points || !sol->tour) {
-        assert(0 && "Invalid input to plot_tsp_solution");
-        return;
-    }
-
-    // 2. Write the tour to a temporary file (CRITICAL FOR ZOOMING)
-    FILE *tempData = fopen("tsp_tour.tmp", "w");
-    if (!tempData) {
-        perror("Error: Unable to open temporary data file.");
-        return;
-    }
-
-    // Send points in the order specified by the 'tour' array
-    for (int i = 0; i < sol->n_vertex; i++) {
-        int idx = sol->tour[i];
-        fprintf(tempData, "%lf %lf\n", inst->points[idx].x, inst->points[idx].y);
-    }
-
-    // Close the loop by returning to the starting vertex
-    int first_idx = sol->tour[0];
-    fprintf(tempData, "%lf %lf\n", inst->points[first_idx].x, inst->points[first_idx].y);
-    
-    // Close the file so Gnuplot can read it safely
-    fclose(tempData); 
-
-    // 3. Send configuration commands to Gnuplot
-    fprintf(gnuplotPipe, "set title 'TSP Solution - Cost: %.2f'\n", sol->cost);
-    fprintf(gnuplotPipe, "set xlabel 'X Coordinate'\n");
-    fprintf(gnuplotPipe, "set ylabel 'Y Coordinate'\n");
-    fprintf(gnuplotPipe, "set grid\n");
-    fprintf(gnuplotPipe, "set style line 1 lc rgb 'blue' pt 7 ps 1.5 lw 2\n");
-
-    // 4. Plot from the FILE, not the stream. 
-    fprintf(gnuplotPipe, "plot 'tsp_tour.tmp' with linespoints ls 1 title 'Tour'\n");
-
-    // 5. Force the commands through the pipe
-    fflush(gnuplotPipe);
-    //getchar(); // Wait for user input before closing the plot
-
-    // 6. Clean up
-    pclose(gnuplotPipe);
-    remove("tsp_tour.tmp"); // Delete the temporary file
 }
 
 //computes euclidian distance for points in R^2 (with rounding to the nearest integer as specified by TSPLIB95)
@@ -500,12 +443,11 @@ void __int_swap_tour_nodes(tsp_solution_t* solution, int a, int b){ //funny xor 
     solution->tour[a] ^= solution->tour[b];
 }
 
-void __int_swap_if_new_optimal_found(tsp_solution_t* optimal, tsp_solution_t* current) {
-
-    tsp_die(TSP_DEBUG_BASIC, !optimal || !current || !optimal->tour || !current->tour , "Invalid input to __int_swap_if_new_optimal_found\n");
+int __int_swap_if_new_optimal_found(tsp_solution_t* optimal, tsp_solution_t* current) {
+    tsp_die(TSP_DEBUG_BASIC, !optimal || !current, "Invalid input to __int_swap_if_new_optimal_found\n");
 
     if (!(current->cost < optimal->cost)){ //if the new solution is not better than the incumbent then return without swapping
-        return;
+        return 0;
     }
     free_tsp_solution(optimal); 
 
@@ -514,6 +456,7 @@ void __int_swap_if_new_optimal_found(tsp_solution_t* optimal, tsp_solution_t* cu
     optimal->tour = current->tour;
 
     current->tour = NULL;
+    return 1;
 }
 
 //greedy construction of nearest neighbor
@@ -559,9 +502,10 @@ void __int_shuffle(int *array, int n) {
 void nearest_neighbor_heuristic(tsp_instance_t* instance){
     tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points, "Invalid input to compute NN Heuristic\n");
     
-    if(is_time_expired(instance)) {tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\nStopping time: [%lf]\nExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,0); return;}
+    if(is_time_expired(instance)) {tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,0); return;}
     
     tsp_solution_t current_solution;
+    init_solution(&current_solution);
     current_solution.n_vertex = instance->n_vertex;
     current_solution.tour = (int*)malloc(instance->n_vertex * sizeof(int));
 
@@ -588,14 +532,21 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
         current_solution.cost=0; //reset cost
         __int_nearest_neighbor_heuristic(instance, &current_solution, shuffled_starting_nodes[i]);
 
-        __int_swap_if_new_optimal_found(&instance->optimal_solution,  &current_solution);
+        check_tour(instance, &current_solution);
+        int swap_done = __int_swap_if_new_optimal_found(&instance->optimal_solution,  &current_solution);
+
+        
 
         //convenient time to check if we need to stop the computation without causing memory leaks        
-        if(is_time_expired(instance)) {tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\nStopping time: [%lf]\nExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,i); break;} 
+        if(is_time_expired(instance)) {tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,i); break;} 
+
+        if(swap_done)
+            plot_tsp_optimal_solution(instance);
+        //sleep one second
     }
 
     free(shuffled_starting_nodes);
-    if(current_solution.tour) free(current_solution.tour); //if the pointer isn't used then free the memory to avoid memory leak
+    free_tsp_solution(&current_solution);
     
     tsp_die(TSP_DEBUG_CAREFULL,!instance->optimal_solution.tour,"No solution found!\n");
 }

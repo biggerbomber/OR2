@@ -56,6 +56,10 @@ typedef struct {
     tsp_solution_t optimal_solution; 
 
     int seed; // seed used for random instance generation, 0 if not generated randomly
+
+    //plotting stuff
+    FILE* gnuplotPipe; // pipe used for plotting with gnuplot
+    char plot_filepath[64]; // path of the temporary file used for plotting
           
 } tsp_instance_t;
 
@@ -95,8 +99,15 @@ void check_optimal_tour(tsp_instance_t* instance);
 void check_tour(tsp_instance_t* instance, tsp_solution_t* solution);
 
 // Plot the solution using Gnuplot
+//this initialize the window and the plot settings, it has to be called before plotting any solution
+void init_plot(tsp_instance_t* instance);
+
+//these functions overwrite the current plot with the new one
 void plot_tsp_optimal_solution(const tsp_instance_t *inst);
 void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
+
+//this function removes the temporary file used for plotting. 
+void close_plot(tsp_instance_t* instance);
 
 //given an istance of a tsp problem it computes its distance matrix and saves it in its field _cost, 
 //it also returns a pointer to the said matrix
