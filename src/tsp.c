@@ -501,13 +501,12 @@ void __int_swap_tour_nodes(tsp_solution_t* solution, int a, int b){ //funny xor 
 
 void __int_swap_if_new_optimal_found(tsp_solution_t* optimal, tsp_solution_t* current) {
 
+    tsp_die(TSP_DEBUG_BASIC, !optimal || !current || !optimal->tour || !current->tour , "Invalid input to __int_swap_if_new_optimal_found\n");
+
     if (!(current->cost < optimal->cost)){ //if the new solution is not better than the incumbent then return without swapping
         return;
     }
-    // frees the memory of the old optimal tour (if it exists)
-    if (optimal->tour != NULL) {
-        free(optimal->tour);
-    }
+    free_tsp_solution(optimal); 
 
     optimal->cost = current->cost;
     optimal->n_vertex = current->n_vertex;
