@@ -493,6 +493,7 @@ void generate_random_instance(tsp_instance_t* instance){
 } //when you use the function you have to manually check if the allocations was successful (instance!=NULL)
 
 void __int_swap_tour_nodes(tsp_solution_t* solution, int a, int b){ //funny xor gemini solution lol
+    tsp_die(TSP_DEBUG_BASIC, !solution || !solution->tour, "Invalid input to __int_swap_tour_nodes\n");
     if (a == b) return; //no swap needed (also a^b=0 if a=b)
     solution->tour[a] ^= solution->tour[b];
     solution->tour[b] ^= solution->tour[a];
