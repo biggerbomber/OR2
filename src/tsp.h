@@ -63,8 +63,10 @@ typedef struct {
 //dies if the boolean condition is true and the debug level is high enough, otherwise does nothing
 #define tsp_die(debug_level,boolean, ...) do { \
     if(DEBUG >= debug_level && (boolean)) { \
+        printf(_PAINT(COLOR_BOLD COLOR_RED, "[ERROR]: ")); \
         printf(__VA_ARGS__); \
         assert(0); \
+        exit(1);\
     } \
 } while(0)
 
@@ -72,6 +74,7 @@ typedef struct {
 //logs the error string if the log level is high enough, otherwise does nothing
 static inline void tsp_log(enum tsp_loglevel_t log_level, const char *error_str, ...) {
     if (VERBOSE >= log_level) {
+        tsp_print_header(log_level);
         va_list args;
 
         va_start(args, error_str);

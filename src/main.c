@@ -5,6 +5,10 @@
 void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name); 
 
 int main(int argc, char **argv) {
+//thanks casucci
+#ifdef _WIN32
+    setup_windows_console();
+#endif
     tsp_instance_t instance;
     tsp_solution_t solution;
     init_istance(&instance);
