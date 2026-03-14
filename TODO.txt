@@ -95,7 +95,7 @@
             - Remember to check the timelimit in a sensible place
     !       - Delta >= -EPSILON
             - we also need to change the orientation of one part of the tour
-        - we could use a parameter in input to decide to activate 2 opt or not (./TSP -2opt)
+        - we could use a parameter in input to decide to activate 2 opt or not (./TSP -2opt <time%>)
             - we also need to decide internaly how much tiime to give at each step of the computation
             - the user just gives the total time
         - 2-opt works better with better solution
@@ -104,9 +104,12 @@
             -Maybe animation in gnunplot ot see the improvement in real time 
 
     - Convex-HULL euristic:
-        - Good candidate for the initial cycle of 2opt
+        - Good candidate for the initial cycle of extra mielage
         - Maybe find a library? (LEDA)
         - GREHAM SCAN algorithm
+
+    - mAybe change in rappresentation of solutions?
+        - tbd
 
 
 
