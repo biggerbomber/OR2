@@ -136,7 +136,7 @@ void load_tsp_instance(tsp_instance_t* instance, const char* problem_name);
 void load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solution, const char* problem_name);
 
 //ensure that the istance and solution are correctly initialized
-void init_istance(tsp_instance_t* instance);
+void init_instance(tsp_instance_t* instance);
 void init_solution(tsp_solution_t* solution);
 
 // Free memory allocated for TSP instance / solution

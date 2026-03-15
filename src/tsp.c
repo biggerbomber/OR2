@@ -255,7 +255,7 @@ void load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* soluti
 }
 
 
-void init_istance(tsp_instance_t* instance){
+void init_instance(tsp_instance_t* instance){
     memset(instance, 0, sizeof(tsp_instance_t));
     instance->timelimit_sec = -1; // default to unlimited time
     instance->start_time_sec = 0; // default to no start time
