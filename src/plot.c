@@ -71,4 +71,6 @@ void close_plot(tsp_instance_t* instance){
     if (remove(instance->plot_filepath) != 0) {
         tsp_log(TSP_LOG_WARNING, "Warning: Unable to delete temporary plot data file '%s'.\n", instance->plot_filepath);
     }
+
+    memset(instance->plot_filepath, 0, sizeof(instance->plot_filepath));
 }

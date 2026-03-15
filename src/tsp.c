@@ -250,12 +250,16 @@ void __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution,
 
 
 void load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solution, const char* problem_name){
+    tsp_log(TSP_LOG_INFO, "Loading TSP instance/solution from file '%s'...\n", problem_name);
+
     load_tsp_instance(instance, problem_name);   
     __int_load_tsp_solution(instance, solution, problem_name);
 }
 
 
 void init_instance(tsp_instance_t* instance){
+    tsp_log(TSP_LOG_INFO, "Initializing TSP instance...\n");
+
     memset(instance, 0, sizeof(tsp_instance_t));
     instance->timelimit_sec = -1; // default to unlimited time
     instance->start_time_sec = 0; // default to no start time
@@ -263,11 +267,14 @@ void init_instance(tsp_instance_t* instance){
 }
 
 void init_solution(tsp_solution_t* solution){
+    tsp_log(TSP_LOG_INFO, "Initializing TSP solution...\n");
+
     memset(solution, 0, sizeof(tsp_solution_t));
     solution->cost = PLUS_INF; // default to invalid cost
 }
 
 void start_timer(tsp_instance_t* instance){
+    tsp_log(TSP_LOG_INFO, "Starting timer...\n");
     instance->start_time_sec = (double)time(NULL);
 }
 
@@ -280,25 +287,33 @@ int is_time_expired(tsp_instance_t* instance){
 
 
 void free_tsp_instance(tsp_instance_t* instance){
+    tsp_log(TSP_LOG_INFO, "Freeing TSP instance...\n");
     if(instance){
         free(instance->points);
         free(instance->_distances);
         close_plot(instance);
-        memset(instance, 0, sizeof(tsp_instance_t));
+        free_tsp_solution(&instance->optimal_solution);
+        
         instance->points = NULL;
         instance->n_vertex = 0;
         instance->timelimit_sec = -1;
         instance->_distances = NULL;
+        instance->start_time_sec = 0;
+        instance->seed = 0;
+
+        
     }
 }
 
 void free_tsp_solution(tsp_solution_t* solution){
+    tsp_log(TSP_LOG_INFO, "Freeing TSP solution...\n");
     if(solution){
         free(solution->tour);
-        memset(solution, 0, sizeof(tsp_solution_t));
+
         solution->tour = NULL;
         solution->n_vertex = 0;
         solution->cost = PLUS_INF;
+        
     }
 }
 
@@ -357,10 +372,9 @@ void check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
     tsp_die(TSP_DEBUG_CAREFULL,!instance || !solution || !instance->points || !solution->tour, "Invalid input to compute_cost_tour\n");
     tsp_die(TSP_DEBUG_BASIC,solution->n_vertex != instance->n_vertex, "Incosistent number of vertices between instance and solution\n");
 
-    int* visited =malloc(instance->n_vertex * sizeof(int));
+    int* visited = (int *)calloc(instance->n_vertex, sizeof(int));
     tsp_die(TSP_DEBUG_BASIC,!visited,"Memory allocation failed for visited array.\n");
     
-    memset(visited, 0, instance->n_vertex * sizeof(int));
     
     for(int i=0 ; i< instance->n_vertex; i++){
         int curr = solution->tour[i];
@@ -386,6 +400,7 @@ void check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
 }
 
 void compute_distances_matrix(tsp_instance_t* instance){
+    tsp_log(TSP_LOG_INFO, "Computing distances matrix...\n");
     tsp_die(TSP_DEBUG_BASIC,(!instance),"Invalid parameters!\n");
     if(instance->_distances){tsp_log(TSP_LOG_WARNING,"_distances field is not null: recomputing"); free(instance->_distances);}
     //instance is correctly defined while _distances is null
@@ -413,6 +428,7 @@ double __int_get_random_coord(){
 
 
 void generate_random_instance(tsp_instance_t* instance){
+    tsp_log(TSP_LOG_INFO, "Generating random instance...\n");
 
     tsp_die(TSP_DEBUG_BASIC,(!instance),"Invalid parameters!\n");
     tsp_die(TSP_DEBUG_CAREFULL, instance->points || instance->_distances ,"Instance already contains points! Free the instance before generating a new one.\n");
@@ -433,7 +449,7 @@ void generate_random_instance(tsp_instance_t* instance){
             instance->points[i].y = __int_get_random_coord();
     }
 
-} //when you use the function you have to manually check if the allocations was successful (instance!=NULL)
+}
 
 void __int_swap_tour_nodes(tsp_solution_t* solution, int a, int b){ //funny xor gemini solution lol
     tsp_die(TSP_DEBUG_BASIC, !solution || !solution->tour, "Invalid input to __int_swap_tour_nodes\n");
@@ -458,14 +474,13 @@ void __int_move_solution(tsp_solution_t* dest, tsp_solution_t* src){
     src->cost = PLUS_INF;
 }
 
-
+// return 0 if no swap was done, 1 if the optimal solution was updated
 int __int_swap_if_new_optimal_found(tsp_solution_t* optimal, tsp_solution_t* current) {
     tsp_die(TSP_DEBUG_BASIC, !optimal || !current, "Invalid input to __int_swap_if_new_optimal_found\n");
 
     if (!(current->cost < optimal->cost)){ //if the new solution is not better than the incumbent then return without swapping
         return 0;
     }
-    free_tsp_solution(optimal); 
 
     __int_move_solution(optimal, current); 
     return 1;
@@ -524,6 +539,8 @@ void __int_shuffle(int *array, int n) {
 }
 
 void nearest_neighbor_heuristic(tsp_instance_t* instance){
+    tsp_log(TSP_LOG_INFO, "Starting Nearest Neighbor Heuristic...\n");
+
     tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points, "Invalid input to compute NN Heuristic\n");
     
     if(is_time_expired(instance)) {
@@ -569,4 +586,5 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
     free(shuffled_starting_nodes);
 
     tsp_die(TSP_DEBUG_CAREFULL,!instance->optimal_solution.tour,"No solution found!\n");
+    tsp_log(TSP_LOG_INFO, "Nearest Neighbor Heuristic completed!\n");
 }
