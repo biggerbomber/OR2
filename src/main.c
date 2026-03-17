@@ -7,7 +7,7 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
 int main(int argc, char **argv) {
     tsp_instance_t instance;
     tsp_solution_t solution;
-    init_istance(&instance);
+    init_instance(&instance);
     init_solution(&solution);
     
     char file_name [100] = {0};
@@ -74,7 +74,7 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
 		printf("----------------------------------------------------------------------------------------------\n\n");
 	}    
 
-    tsp_die(__TSP_NO_DEBUG, !(load_from_file || generate_random), "No valid istance generator specified, either -file or -n must be specified\n");
+    tsp_die(__TSP_NO_DEBUG, !(load_from_file || generate_random), "No valid instance generator specified, either -file or -n must be specified\n");
 
 	
 	if ( help ) {
