@@ -476,21 +476,18 @@ void __int_move_solution(tsp_solution_t* dest, tsp_solution_t* src){
 
 // return 0 if no swap was done, 1 if the optimal solution was updated
 int __int_swap_if_new_optimal_found(tsp_solution_t* optimal, tsp_solution_t* current) {
-    tsp_die(TSP_DEBUG_BASIC, !optimal || !current, "Invalid input to __int_swap_if_new_optimal_found\n");
+    if (!(current->cost < optimal->cost)) return 0;
 
-    if (!(current->cost < optimal->cost)){ //if the new solution is not better than the incumbent then return without swapping
-        return;
-    }
-    // frees the memory of the old optimal tour (if it exists)
-    if (optimal->successors != NULL) {
-        free(optimal->successors);
-    }
-
+    free(optimal->successors);
     optimal->cost = current->cost;
     optimal->n_vertex = current->n_vertex;
     optimal->successors = current->successors;
 
-    current->successors = NULL;
+    current->successors = NULL; 
+    current->cost = PLUS_INF;
+    current->n_vertex = 0; 
+
+    return 1; 
 }
 
 //greedy construction of nearest neighbor
@@ -575,6 +572,7 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
     for(i=0;i<instance->n_vertex;i++){
         if(current_solution.successors==NULL){
             current_solution.successors = (int*)malloc(instance->n_vertex * sizeof(int));
+            current_solution.n_vertex=instance->n_vertex;
             tsp_die(TSP_DEBUG_BASIC, !current_solution.successors, "Memory allocation for shuffled_starting_nodes failed!\n");
             memset(current_solution.successors, 0, instance->n_vertex * sizeof(int));
         }
