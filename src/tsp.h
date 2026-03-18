@@ -56,6 +56,10 @@ typedef struct {
     tsp_solution_t optimal_solution; 
 
     int seed; // seed used for random instance generation, 0 if not generated randomly
+
+    //plotting stuff
+    FILE* gnuplotPipe; // pipe used for plotting with gnuplot
+    char plot_filepath[64]; // path of the temporary file used for plotting
           
 } tsp_instance_t;
 
@@ -63,8 +67,10 @@ typedef struct {
 //dies if the boolean condition is true and the debug level is high enough, otherwise does nothing
 #define tsp_die(debug_level,boolean, ...) do { \
     if(DEBUG >= debug_level && (boolean)) { \
+        printf(_PAINT(COLOR_BOLD COLOR_RED, "[ERROR]: ")); \
         printf(__VA_ARGS__); \
         assert(0); \
+        exit(1);\
     } \
 } while(0)
 
@@ -72,6 +78,7 @@ typedef struct {
 //logs the error string if the log level is high enough, otherwise does nothing
 static inline void tsp_log(enum tsp_loglevel_t log_level, const char *error_str, ...) {
     if (VERBOSE >= log_level) {
+        tsp_print_header(log_level);
         va_list args;
 
         va_start(args, error_str);
@@ -92,10 +99,17 @@ void check_optimal_tour(tsp_instance_t* instance);
 void check_tour(tsp_instance_t* instance, tsp_solution_t* solution);
 
 // Plot the solution using Gnuplot
+//this initialize the window and the plot settings, it has to be called before plotting any solution
+void init_plot(tsp_instance_t* instance);
+
+//these functions overwrite the current plot with the new one
 void plot_tsp_optimal_solution(const tsp_instance_t *inst);
 void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
 
-//given an instance of a tsp problem it computes its distance matrix and saves it in its field _cost, 
+//this function removes the temporary file used for plotting. 
+void close_plot(tsp_instance_t* instance);
+
+//given an istance of a tsp problem it computes its distance matrix and saves it in its field _cost, 
 //it also returns a pointer to the said matrix
 void compute_distances_matrix(tsp_instance_t* instance);
 

@@ -7,7 +7,7 @@
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceFolder}/build/TSP",
-            "args": ["-n", "70","-seed","100"],
+            "args": ["-n", "10000","-seed","100","-tl","40"],
             "cwd": "${workspaceRoot}",
             "preLaunchTask": "build_test"
         },

@@ -64,3 +64,55 @@
 
     -SLOPPARE TUTTO [ALWAYS HAS BEEN]
 
+13-03-2026
+    - Extra mielage euristic (Constructive Greedy)
+        -Start with an m-cycle and a number of unvisited nodes
+        -Compute the delta extra mieleage ( by adding a unvisited node in between evey node of the cycle) and apply the transformation to the minimum
+        -augment the cycle by 1 until all nodes are covered
+        -Inizializzation?
+            -2 Node --> antipodal start is best ( max cost edge in graph) Deterministic
+            -3 Node --> Random triple, Differe triple each time, may get different solutions
+                - deterministic?
+        -Not mandatory to implement, but VERY suggested
+    
+    - The feasibility check must be VERY relaiable, it's the only thing saving us from errors
+
+    - 2-OPT (REFINING EURISTIC)
+        - Implement the 2-opt move
+            - Try removing crossing edges
+                - Delta is always negative if the edge are crossing
+            - Delta(a,b) must be negative
+        - Iterate this process by apply the minumum at each iteration
+            - Or as soon as you find a negative delta you apply and restart (ALTERNATIVE)
+            - in the prof experience chosing the minumum every time gets results fasters
+        - Found a localy optimal w.r.t 2-Opt Moves
+        - No guarantee of termination, but this is good --> if not stopping always gaining
+            - if it terminates there are no crossing
+        - Every iteration is O(n^2) to find the minumun 2-opt move
+        - Implement:
+            - find_best_2opt_move(inst,n1_out, n2_out,delta_out)
+            - apply_2opt_move(inst,n1,n2)
+            - Remember to check the timelimit in a sensible place
+    !       - Delta >= -EPSILON
+            - we also need to change the orientation of one part of the tour
+        - we could use a parameter in input to decide to activate 2 opt or not (./TSP -2opt <time%>)
+            - we also need to decide internaly how much tiime to give at each step of the computation
+            - the user just gives the total time
+        - 2-opt works better with better solution
+        - Find a way to apply this eusristic to every solution we get from Construcive euristic
+        - 2-OPT tour to RANDOM TOUR (ANIMATION)
+            -Maybe animation in gnunplot ot see the improvement in real time 
+
+    - Convex-HULL euristic:
+        - Good candidate for the initial cycle of extra mielage
+        - Maybe find a library? (LEDA)
+        - GREHAM SCAN algorithm
+
+    - mAybe change in rappresentation of solutions?
+        - tbd
+
+
+
+
+
+

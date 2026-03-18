@@ -1,6 +1,8 @@
 #ifndef ERRORS_H_
 #define ERRORS_H_
 
+#include "terminal.h"
+
 enum tsp_error { //UNUSED FOR NOW, MAY WANT TO DELETE LATER
     TSP_OK = 0,                     
     TSP_MEMORY_CORRUPTION = 1,      
@@ -28,6 +30,9 @@ enum tsp_debuglevel_t {
 
 // Convert error code to human-readable string
 char * tsp_strerr(int err_code);
+
+void tsp_print_header(enum  tsp_loglevel_t log_level );
+
 
 
 
