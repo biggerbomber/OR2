@@ -402,7 +402,7 @@ void check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
 void compute_distances_matrix(tsp_instance_t* instance){
     tsp_log(TSP_LOG_INFO, "Computing distances matrix...\n");
     tsp_die(TSP_DEBUG_BASIC,(!instance),"Invalid parameters!\n");
-    if(instance->_distances){tsp_log(TSP_LOG_WARNING,"_distances field is not null: recomputing"); free(instance->_distances);}
+    if(instance->_distances){tsp_log(TSP_LOG_WARNING,"_distances field is not null: recomputing\n"); free(instance->_distances);}
     //instance is correctly defined while _distances is null
 
     int n = instance->n_vertex;
@@ -579,7 +579,7 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
              break;
         } 
 
-        if(swap_done)
+        if(swap_done && instance->gnuplotPipe)
             plot_tsp_optimal_solution(instance);
     }
 

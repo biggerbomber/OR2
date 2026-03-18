@@ -64,6 +64,7 @@ void plot_tsp_solution(const tsp_instance_t *instance, const tsp_solution_t *sol
 
 void close_plot(tsp_instance_t* instance){
     // Close the Gnuplot pipe
+    if(!instance->gnuplotPipe){return;} // already closed
     pclose(instance->gnuplotPipe);
     instance->gnuplotPipe = NULL;
 
