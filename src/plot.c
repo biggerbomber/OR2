@@ -5,7 +5,15 @@
 void init_plot(tsp_instance_t* instance){
     tsp_die(TSP_DEBUG_BASIC, !instance || instance->gnuplotPipe, "Invalid input to init_plot or plot already initialized\n");
 
-    instance->gnuplotPipe = popen("gnuplot -persist", "w");
+    #ifdef __linux__
+        // 'env -i' pulisce tutto l'ambiente. Ripristiniamo solo DISPLAY (per la grafica) 
+        // e PATH (per trovare gnuplot), ignorando le librerie rotte di Snap.
+        instance->gnuplotPipe = popen("env -i DISPLAY=$DISPLAY PATH=$PATH gnuplot -persist", "w");
+    #else
+        instance->gnuplotPipe = popen("gnuplot -persist", "w");
+    #endif
+
+
     tsp_die(TSP_DEBUG_BASIC, !instance->gnuplotPipe, "Error: Unable to open Gnuplot.\n");
 
     //try to create a unique temporary file name for the plot data
