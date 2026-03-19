@@ -125,137 +125,145 @@ void load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
     fclose(file);
 }
 
+void __int_permutation_to_successor(tsp_solution_t* solution){
+    tsp_die(TSP_DEBUG_BASIC,solution->type != TSP_IMPL_PERMUTATION,"Error: Solution type must be TSP_IMPL_PERMUTATION to convert to successor representation.\n");
+
+    int* successors = (int*)malloc(solution->n_vertex * sizeof(int));
+    tsp_die(TSP_DEBUG_BASIC,!successors,"Error: Memory allocation failed for successor array.\n");
+
+    for(int i=0; i<solution->n_vertex; i++){
+        int current_node = solution->tour[i];
+        int next_node = solution->tour[(i+1)%solution->n_vertex]; // wrap around to the start of the tour
+        successors[current_node] = next_node;
+    }
+
+    free(solution->tour);
+    solution->successors = successors;
+    solution->type = TSP_IMPL_SUCCESSOR;
+}
+
 
 void __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution, const char* problem_name){
 
-        //default values
-        tsp_die(TSP_DEBUG_BASIC,(!instance || !solution),"Invalid parameters!\n");
-        tsp_die(TSP_DEBUG_CAREFULL,!instance->points,"Instance must be loaded before loading a solution!\n");
-        tsp_die(TSP_DEBUG_CAREFULL,solution->successors || solution->n_vertex > 0,"Solution already contains a tour! Free the solution before loading a new one.\n");
+    //default values
+    tsp_die(TSP_DEBUG_BASIC,(!instance || !solution),"Invalid parameters!\n");
+    tsp_die(TSP_DEBUG_CAREFULL,!instance->points,"Instance must be loaded before loading a solution!\n");
+    tsp_die(TSP_DEBUG_CAREFULL,solution->data || solution->n_vertex > 0,"Solution already contains a tour! Free the solution before loading a new one.\n");
 
-        char    filepath[512] = {0};
-        char    line[512]     = {0};
-        FILE *  file          = NULL;
-        int previous_tour_node = -1; //invalid node since tour indexes are greater or equal to 0
-        int first_tour_node;
-        
-        
-        //problem_name = basename(problem_name); // avoid path traversal
-        int res = snprintf(filepath, sizeof(filepath), "%s%s%s", TSP_DATA_FOLDER, problem_name, TSP_SOLUTION_SUFFIX);
+    char    filepath[512] = {0};
+    char    line[512]     = {0};
+    FILE *  file          = NULL;
+    
+    enum tsp_solution_type_t out_type = solution->type; //save desired output type
+    solution->type = TSP_IMPL_PERMUTATION;
+    
+    
+    //problem_name = basename(problem_name); // avoid path traversal
+    int res = snprintf(filepath, sizeof(filepath), "%s%s%s", TSP_DATA_FOLDER, problem_name, TSP_SOLUTION_SUFFIX);
 
-        tsp_die(__TSP_NO_DEBUG,res < 0 || (long unsigned int)res >= sizeof(filepath),"Error: Problem name is too long or encoding error occurred.\n");
+    tsp_die(__TSP_NO_DEBUG,res < 0 || (long unsigned int)res >= sizeof(filepath),"Error: Problem name is too long or encoding error occurred.\n");
 
-        file = fopen(filepath, "r");
-        tsp_die(__TSP_NO_DEBUG,!file,"Error: Unable to open file '%s'. Check if the file exists and is readable.\n", filepath);
+    file = fopen(filepath, "r");
+    tsp_die(__TSP_NO_DEBUG,!file,"Error: Unable to open file '%s'. Check if the file exists and is readable.\n", filepath);
 
-        // Read the file line by line
-        while (fgets(line, sizeof(line), file)) {
-            tsp_log(TSP_LOG_INFO, "Read line: %s", line);
+    // Read the file line by line
+    while (fgets(line, sizeof(line), file)) {
+        tsp_log(TSP_LOG_INFO, "Read line: %s", line);
 
-            char* token = strtok(line, ": \n");
-            //NAME 
-            if (!strcmp(token, "NAME")) {
-                token = strtok(NULL, ": \n");
-                tsp_log(TSP_LOG_INFO, "Problem Name: %s\n", token);
-            }
-
-            //TYPE
-            else if (!strcmp(token, "TYPE")) {
-                token = strtok(NULL, ": \n");
-                tsp_log(TSP_LOG_INFO, "Problem Type: %s\n", token);
-                tsp_die(__TSP_NO_DEBUG,strcmp(token, "TOUR"),"Error: Unsupported problem type '%s'. Only 'TOUR' is supported.\n", token);
-            }
-
-            //COMMENT
-            else if (!strcmp(token, "COMMENT")) {
-                token = strtok(NULL, ":\n");
-                tsp_log(TSP_LOG_INFO, "Comment: %s\n", token);
-            }
-
-            //DIMENSION
-            else if (!strcmp(token, "DIMENSION")) {
-                token = strtok(NULL, ": \n");
-                solution->n_vertex = atoi(token);
-                tsp_log(TSP_LOG_INFO, "Dimension: %d\n", solution->n_vertex);
-            }
-
-            //TOUR_SECTION
-            else if (!strcmp(token, "TOUR_SECTION")) {
-                //done headers parsing
-                tsp_log(TSP_LOG_INFO, "Start reading tour...\n");
-                break;
-            }
-
-            else {
-                tsp_die(TSP_DEBUG_BASIC,1,"Error: Unrecognized line format: '%s'. Expected headers like 'NAME', 'TYPE', 'DIMENSION', etc.\n", line);
-            }     
-            
+        char* token = strtok(line, ": \n");
+        //NAME 
+        if (!strcmp(token, "NAME")) {
+            token = strtok(NULL, ": \n");
+            tsp_log(TSP_LOG_INFO, "Problem Name: %s\n", token);
         }
 
-        
-        //allocate memory for the tour
-        int* successors = (int*)malloc(solution->n_vertex * sizeof(int));
-        
-        if(!successors){
-            tsp_die(__TSP_NO_DEBUG,1,"Error: Memory allocation failed for tour array.\n");
-        }
-        //read the tour
-
-        
-        for(int i=0; i<solution->n_vertex; i++){
-            int current_node;
-            char line_copy[512] = {0};
-
-            tsp_die(__TSP_NO_DEBUG,fgets(line_copy, sizeof(line_copy), file) == NULL,"Error: Unexpected end of file while reading tour.\n");
-            
-            strcpy(line, line_copy); // preserve original line for error messages
-
-            char* token = strtok(line, " \n");
-
-            tsp_die(__TSP_NO_DEBUG,!token,"Error: Invalid tour format for line %d. Expected 'vertex'. Got '%s'.\n",i, line_copy);
-            
-            current_node=atoi(token)-1;// TSPLIB95 indices start at 1, we convert to 0-based indexing
-
-            if (i == 0) {
-                first_tour_node = current_node;
-            } 
-            else {
-                successors[previous_tour_node] = current_node;
-                tsp_log(TSP_LOG_INFO, "Read tour #%d: %d\n", i, successors[previous_tour_node]+1);
-            }
-            previous_tour_node = current_node;
-
+        //TYPE
+        else if (!strcmp(token, "TYPE")) {
+            token = strtok(NULL, ": \n");
+            tsp_log(TSP_LOG_INFO, "Problem Type: %s\n", token);
+            tsp_die(__TSP_NO_DEBUG,strcmp(token, "TOUR"),"Error: Unsupported problem type '%s'. Only 'TOUR' is supported.\n", token);
         }
 
-        successors[previous_tour_node]=first_tour_node; //close the tour
-
-        char * ress = fgets(line, sizeof(line), file); // read the "-1" line
-        tsp_die(__TSP_NO_DEBUG,(ress == NULL || strcmp(line, "-1\n")),"Error: Expected '-1' at the end of the tour section, but got '%s'.\n", line);
-
-        //if we survived tour contains the correct informations
-        solution->successors = successors;
-        
-
-        //calculate the cost of the tour
-        
-        solution->cost = compute_cost_tour(instance, solution);
-        tsp_log(TSP_LOG_INFO, "Calculated tour cost: %lf\n", solution->cost);
-        
-
-        
-        //final consistency check
-        tsp_die(TSP_DEBUG_BASIC,solution->n_vertex != instance->n_vertex,"Error: Solution dimension (%d) does not match instance dimension (%d).\n", solution->n_vertex, instance->n_vertex);
-
-        for(int i=0; i<solution->n_vertex && DEBUG >= TSP_DEBUG_BASIC; i++){
-            int idx = solution->successors[i];
-            tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
+        //COMMENT
+        else if (!strcmp(token, "COMMENT")) {
+            token = strtok(NULL, ":\n");
+            tsp_log(TSP_LOG_INFO, "Comment: %s\n", token);
         }
 
-        check_tour(instance, solution);
-        tsp_log(TSP_LOG_INFO,"Loading Complete!\n");
+        //DIMENSION
+        else if (!strcmp(token, "DIMENSION")) {
+            token = strtok(NULL, ": \n");
+            solution->n_vertex = atoi(token);
+            tsp_log(TSP_LOG_INFO, "Dimension: %d\n", solution->n_vertex);
+        }
+
+        //TOUR_SECTION
+        else if (!strcmp(token, "TOUR_SECTION")) {
+            //done headers parsing
+            tsp_log(TSP_LOG_INFO, "Start reading tour...\n");
+            break;
+        }
+
+        else {
+            tsp_die(TSP_DEBUG_BASIC,1,"Error: Unrecognized line format: '%s'. Expected headers like 'NAME', 'TYPE', 'DIMENSION', etc.\n", line);
+        }     
         
-        fclose(file);
     }
+
+        
+    //allocate memory for the tour
+    int* tour = (int*)malloc(solution->n_vertex * sizeof(int));
+    
+    if(!tour){
+        tsp_die(__TSP_NO_DEBUG,1,"Error: Memory allocation failed for tour array.\n");
+    }
+
+    //read the tour
+    for(int i=0; i<solution->n_vertex; i++){
+        char line_copy[512] = {0};
+
+        tsp_die(__TSP_NO_DEBUG,fgets(line_copy, sizeof(line_copy), file) == NULL,"Error: Unexpected end of file while reading tour.\n");
+        
+        strcpy(line, line_copy); // preserve original line for error messages
+
+        char* token = strtok(line, " \n");
+
+        tsp_die(__TSP_NO_DEBUG,!token,"Error: Invalid tour format for line %d. Expected 'vertex'. Got '%s'.\n",i, line_copy);
+
+        tour[i] = atoi(token)-1; // TSPLIB95 indices start at 1, we convert to 0-based indexing
+
+        tsp_log(TSP_LOG_INFO, "Read tour #%d: %d\n", i, tour[i]+1);
+    }
+
+    char * ress = fgets(line, sizeof(line), file); // read the "-1" line
+    tsp_die(__TSP_NO_DEBUG,(ress == NULL || strcmp(line, "-1\n")),"Error: Expected '-1' at the end of the tour section, but got '%s'.\n", line);
+
+    //if we survived tour contains the correct informations
+    solution->tour = tour;
+    
+
+    //calculate the cost of the tour
+    
+
+    solution->cost = compute_cost_tour(instance, solution);
+    tsp_log(TSP_LOG_INFO, "Calculated tour cost: %lf\n", solution->cost);
+    
+
+    
+    //final consistency check
+    tsp_die(TSP_DEBUG_BASIC,solution->n_vertex != instance->n_vertex,"Error: Solution dimension (%d) does not match instance dimension (%d).\n", solution->n_vertex, instance->n_vertex);
+
+    //convert of required by the user
+    if(out_type == TSP_IMPL_SUCCESSOR){
+        __int_permutation_to_successor(solution);
+    }
+
+    check_tour(instance, solution);
+    
+    fclose(file);
+    tsp_log(TSP_LOG_INFO,"Loading Complete!\n");
+
+}
 
 
 
@@ -313,20 +321,17 @@ void free_tsp_instance(tsp_instance_t* instance){
         instance->_distances = NULL;
         instance->start_time_sec = 0;
         instance->seed = 0;
-
-        
     }
 }
 
 void free_tsp_solution(tsp_solution_t* solution){
     tsp_log(TSP_LOG_INFO, "Freeing TSP solution...\n");
     if(solution){
-        free(solution->successors);
+        free(solution->data);
         memset(solution, 0, sizeof(tsp_solution_t));
-        solution->successors = NULL;
+        solution->data = NULL;
         solution->n_vertex = 0;
         solution->cost = PLUS_INF;
-        
     }
 }
 
@@ -355,8 +360,24 @@ double compute_cost_optimal_tour(tsp_instance_t* instance){
     return compute_cost_tour(instance, &instance->optimal_solution);
 }
 
-double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution){
-    tsp_die(TSP_DEBUG_CAREFULL,!instance || !solution || !instance->points || !solution->successors, "Invalid input to compute_cost_tour\n");
+double __int_compute_cost_tour_perm(tsp_instance_t* instance, tsp_solution_t* solution){
+    tsp_die(TSP_DEBUG_CAREFULL,!instance || !solution || !instance->points || !solution->data, "Invalid input to __int_compute_cost_tour_perm\n");
+    tsp_die(TSP_DEBUG_BASIC,solution->type != TSP_IMPL_PERMUTATION, "Invalid solution type for __int_compute_cost_tour_perm. Expected TSP_IMPL_PERMUTATION.\n");
+
+    double real_cost = 0;
+    int n = solution->n_vertex;
+
+    for(int i=0 ; i< n; i++){
+        real_cost += dist(solution->tour[i],solution->tour[(i+1)%n], instance);
+    }
+
+    tsp_log(TSP_LOG_RESULTS,"Cost tour: %lf!\n", real_cost);
+    return real_cost;
+}
+
+double __int_compute_cost_tour_succ(tsp_instance_t* instance, tsp_solution_t* solution){
+    tsp_die(TSP_DEBUG_CAREFULL,!instance || !solution || !instance->points || !solution->data, "Invalid input to __int_compute_cost_tour_succ\n");
+    tsp_die(TSP_DEBUG_BASIC,solution->type != TSP_IMPL_SUCCESSOR, "Invalid solution type for __int_compute_cost_tour_succ. Expected TSP_IMPL_SUCCESSOR.\n");
 
     double real_cost = 0;
     int n = solution->n_vertex;
@@ -369,20 +390,73 @@ double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution){
     return real_cost;
 }
 
+
+double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution){
+    tsp_die(TSP_DEBUG_CAREFULL,!instance || !solution || !instance->points || !solution->data, "Invalid input to compute_cost_tour\n");
+
+    switch (solution->type)
+    {
+    case TSP_IMPL_PERMUTATION:
+        return __int_compute_cost_tour_perm(instance, solution);
+    case TSP_IMPL_SUCCESSOR:
+        return __int_compute_cost_tour_succ(instance, solution);
+    default:
+        tsp_die(TSP_DEBUG_BASIC, 1, "Invalid solution type for compute_cost_tour.\n");
+        return PLUS_INF;
+    }
+}
+
+
 void check_optimal_tour(tsp_instance_t* instance){
     check_tour(instance, &instance->optimal_solution);
 }
 
-//maybe add a way to stop to some errors
-//HAS TO CHECK FOR DISCONNECTED COMPONENTS (maybe change tour DS into a successor DS)
-void check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
+
+void __int_check_tour_perm(tsp_instance_t* instance, tsp_solution_t* solution){
+
     if(DEBUG==__TSP_NO_DEBUG){return;} //IF DEBUG LEVEL IS TOO LOW SKIP ALL CHECKS
     
-    tsp_die(TSP_DEBUG_CAREFULL,!instance || !solution || !instance->points || !solution->successors, "Invalid input to compute_cost_tour\n");
-    tsp_die(TSP_DEBUG_BASIC,solution->n_vertex != instance->n_vertex, "Inconsistent number of vertices between instance and solution\n");
+    tsp_die(TSP_DEBUG_BASIC,solution->n_vertex != instance->n_vertex, "Incosistent number of vertices between instance and solution\n");
+    tsp_die(TSP_DEBUG_CAREFULL,!instance || !solution || !instance->points || !solution->data, "Invalid input to __int_check_tour_perm\n");
+    tsp_die(TSP_DEBUG_BASIC,solution->type != TSP_IMPL_PERMUTATION, "Invalid solution type for __int_check_tour_perm. Expected TSP_IMPL_PERMUTATION.\n");
 
     int* visited = (int *)calloc(instance->n_vertex, sizeof(int));
     tsp_die(TSP_DEBUG_BASIC,!visited,"Memory allocation failed for visited array.\n");
+    
+    
+    for(int i=0 ; i< instance->n_vertex; i++){
+        int curr = solution->tour[i];
+        
+        // checks whether the index is valid to avoid going out of bounds
+        tsp_die(TSP_DEBUG_BASIC,curr < 0 || curr >= instance->n_vertex, "Invalid tour vertex index\n");
+
+        // we label the node as visited
+        visited[curr]++;
+        tsp_die(TSP_DEBUG_CAREFULL, visited[curr] > 1, "Visited a Node twice\n");
+    }
+
+    tsp_die(TSP_DEBUG_CAREFULL,fabs(compute_cost_tour(instance,solution) - solution->cost) > EPSILON, "Cost mismatch between instance and solution!\n");
+
+    for(int i=0 ; i< instance->n_vertex; i++){
+        tsp_die(TSP_DEBUG_CAREFULL,visited[i]!=1,"Found Unvisited Nodes!\n");
+    }
+
+    free(visited);
+    visited = NULL;
+
+    tsp_log(TSP_LOG_RESULTS,"Check OK!\n");
+}
+
+
+void __int_check_tour_succ(tsp_instance_t* instance, tsp_solution_t* solution){
+    if(DEBUG==__TSP_NO_DEBUG){return;} //IF DEBUG LEVEL IS TOO LOW SKIP ALL CHECKS
+    
+    tsp_die(TSP_DEBUG_CAREFULL, !instance || !solution || !instance->points || !solution->data, "Invalid input to check_tour\n");
+    tsp_die(TSP_DEBUG_BASIC,    solution->n_vertex != instance->n_vertex,                       "Inconsistent number of vertices between instance and solution\n");
+    tsp_die(TSP_DEBUG_BASIC,    solution->type != TSP_IMPL_SUCCESSOR,                           "Invalid solution type for __int_check_tour_succ. Expected TSP_IMPL_SUCCESSOR.\n");
+
+    int* visited = (int *)calloc(instance->n_vertex, sizeof(int));
+    tsp_die(TSP_DEBUG_BASIC,    !visited,"Memory allocation failed for visited array.\n");
     
     
     int current = 0; //starting node
@@ -390,6 +464,10 @@ void check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
         visited[current]++;
         tsp_die(TSP_DEBUG_CAREFULL,visited[current]!=1,"A node was visited more than once!\n");
         current=solution->successors[current];
+    }
+
+    for(int i=0 ; i< instance->n_vertex; i++){
+        tsp_die(TSP_DEBUG_CAREFULL,visited[i]!=1,"Found Unvisited Nodes!\n");
     }
 
     tsp_die(TSP_DEBUG_CAREFULL,current!=0,"Not a Tour: Last node's successor is not the starting node!\n");
@@ -403,6 +481,25 @@ void check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
     visited = NULL;
 
     tsp_log(TSP_LOG_RESULTS,"Check OK!\n");
+}
+
+//maybe add a way to stop to some errors
+//HAS TO CHECK FOR DISCONNECTED COMPONENTS (maybe change tour DS into a successor DS)
+void check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
+    tsp_die(TSP_DEBUG_CAREFULL, !instance || !solution || !instance->points || !solution->successors, "Invalid input to check_tour\n");
+    
+    switch (solution->type)
+    {    
+    case TSP_IMPL_PERMUTATION:
+        __int_check_tour_perm(instance, solution);
+        break;
+    case TSP_IMPL_SUCCESSOR:
+        __int_check_tour_succ(instance, solution);
+        break;
+    default:
+        tsp_die(TSP_DEBUG_BASIC, 1, "Invalid solution type for check_tour.\n");
+        break; 
+    }
 }
 
 void compute_distances_matrix(tsp_instance_t* instance){
@@ -436,11 +533,9 @@ double __int_get_random_coord(){
 void generate_random_instance(tsp_instance_t* instance){
     tsp_log(TSP_LOG_INFO, "Generating random instance...\n");
 
-    tsp_die(TSP_DEBUG_BASIC,(!instance),"Invalid parameters!\n");
-    tsp_die(TSP_DEBUG_CAREFULL, instance->points || instance->_distances ,"Instance already contains points! Free the instance before generating a new one.\n");
-    tsp_die(TSP_DEBUG_CAREFULL, instance->n_vertex <= 0 ,"Number of vertices must be greater than 0 to generate a random instance.\n");
-
-    
+    tsp_die(TSP_DEBUG_BASIC,    (!instance),                                "Invalid parameters!\n");
+    tsp_die(TSP_DEBUG_CAREFULL, instance->points || instance->_distances,   "Instance already contains points! Free the instance before generating a new one.\n");
+    tsp_die(TSP_DEBUG_CAREFULL, instance->n_vertex <= 0 ,                   "Number of vertices must be greater than 0 to generate a random instance.\n");
 
     srand(instance->seed);
     
@@ -457,11 +552,11 @@ void generate_random_instance(tsp_instance_t* instance){
 
 }
 
-void __int_swap_tour_nodes(int* tour, int a, int b){ //funny xor gemini solution lol
+void __int_swap_array_pos(int* array, int a, int b){ //funny xor gemini solution lol
     if (a == b) return; //no swap needed (also a^b=0 if a=b)
-    tour[a] ^= tour[b];
-    tour[b] ^= tour[a];
-    tour[a] ^= tour[b];
+    array[a] ^= array[b];
+    array[b] ^= array[a];
+    array[a] ^= array[b];
 }
 
 //this moves the solution from src to dest without copying the tour array (to avoid memory leaks and double free) and leaves src in a valid but empty state
@@ -473,6 +568,7 @@ void __int_move_solution(tsp_solution_t* dest, tsp_solution_t* src){
     dest->cost = src->cost;
     dest->n_vertex = src->n_vertex;
     dest->successors = src->successors;
+    dest->type = src->type;
 
     src->n_vertex = 0;
     src->successors = NULL; //avoid double free
@@ -481,41 +577,42 @@ void __int_move_solution(tsp_solution_t* dest, tsp_solution_t* src){
 
 // return 0 if no swap was done, 1 if the optimal solution was updated
 int __int_swap_if_new_optimal_found(tsp_solution_t* optimal, tsp_solution_t* current) {
+    tsp_die(TSP_DEBUG_BASIC, !optimal || !current, "Invalid input to __int_swap_if_new_optimal_found\n");
+
     if (!(current->cost < optimal->cost)) return 0;
 
-    free(optimal->successors);
-    optimal->cost = current->cost;
-    optimal->n_vertex = current->n_vertex;
-    optimal->successors = current->successors;
-
-    current->successors = NULL; 
-    current->cost = PLUS_INF;
-    current->n_vertex = 0; 
-
+    __int_move_solution(optimal, current);
     return 1; 
 }
 
 //greedy construction of nearest neighbor
 void __int_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int starting_node){
-    tsp_die(TSP_DEBUG_BASIC,!instance || !solution || !instance->points || !solution->successors, "Invalid input to compute NN Heuristic\n");
 
-    int n = instance->n_vertex;
-    int* tour_partition = (int*)malloc(n * sizeof(int));
-    tsp_die(TSP_DEBUG_BASIC, !tour_partition, "Memory allocation for tour_partition failed!\n");
-
-    for(int i=0; i<n; i++){
-        tour_partition[i]=i;
-    }
+    tsp_die(TSP_DEBUG_BASIC,    !instance || !solution || !instance->points || solution->data,  "Invalid input to __int_nearest_neighbor_heuristic\n");
+    tsp_die(TSP_DEBUG_BASIC,    solution->type != TSP_IMPL_PERMUTATION,                         "Invalid solution type for __int_nearest_neighbor_heuristic. Expected TSP_IMPL_PERMUTATION.\n");
+    tsp_die(TSP_DEBUG_CAREFULL, starting_node < 0 || starting_node >= instance->n_vertex,       "Invalid starting node index for __int_nearest_neighbor_heuristic\n");
+ 
+    solution->n_vertex = instance->n_vertex;
+    solution->tour = (int*)malloc(instance->n_vertex * sizeof(int));
+    solution->cost = 0.0;
     
-    __int_swap_tour_nodes(tour_partition, 0, starting_node);
-    double minimum_distance;
-    int minimum_index;
+    tsp_die(TSP_DEBUG_BASIC, !solution->tour, "Memory allocation for shuffled_starting_nodes failed!\n");
+    
+    for(int j=0; j<instance->n_vertex; j++){
+        solution->tour[j]=j;
+    }
 
-    for(int i=0; i<n-1;i++){
-        minimum_distance=PLUS_INF;
-        minimum_index=-1;
-        for(int j=i+1; j<n;j++){
-            double d =dist(tour_partition[i],tour_partition[j],instance);
+    __int_swap_array_pos(solution->tour, 0, starting_node);
+    
+
+    for(int i=0; i<instance->n_vertex-1;i++){
+
+        double minimum_distance = PLUS_INF;
+        int minimum_index = -1;
+
+        for(int j=i+1; j<instance->n_vertex;j++){
+
+            double d = dist(solution->tour[i],solution->tour[j],instance);
             if(d < minimum_distance){
                 minimum_distance = d;
                 minimum_index = j; //tour index containing the minimum distance element
@@ -523,16 +620,11 @@ void __int_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* 
         }
         tsp_die(TSP_DEBUG_CAREFULL, minimum_index==-1,"Minimum vertex wasn't found\n");
         
-        solution->successors[tour_partition[i]]=tour_partition[minimum_index];
         solution->cost+=minimum_distance;
-        __int_swap_tour_nodes(tour_partition, i+1, minimum_index);
+        __int_swap_array_pos(solution->tour, i+1, minimum_index);
     }
 
-    //closes tour
-    solution->successors[tour_partition[n-1]] = starting_node;
-    solution->cost += dist(tour_partition[n-1], starting_node, instance);
-
-    free(tour_partition);
+    solution->cost+=dist(solution->tour[solution->n_vertex-1], solution->tour[0], instance);
 }
 
 void __int_shuffle(int *array, int n) {
@@ -548,39 +640,29 @@ void __int_shuffle(int *array, int n) {
     }
 }
 
+void __int_make_random_permutation(int * array, int n){
+    for(int i=0; i<n; i++){ array[i]=i;}
+    __int_shuffle(array,n);
+}
+
 void nearest_neighbor_heuristic(tsp_instance_t* instance){
     tsp_log(TSP_LOG_INFO, "Starting Nearest Neighbor Heuristic...\n");
 
-    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points, "Invalid input to compute NN Heuristic\n");
+    tsp_die(TSP_DEBUG_BASIC,    !instance || !instance->points,                          "Invalid input to compute NN Heuristic\n");
+    tsp_die(TSP_DEBUG_CAREFULL, instance->optimal_solution.type != TSP_IMPL_PERMUTATION, "Invalid solution type for nearest_neighbor_heuristic. Expected TSP_IMPL_PERMUTATION.\n");
     
     if(is_time_expired(instance)) {
         tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,0); 
         return;
     }
     
-    
-    tsp_solution_t current_solution;
-    current_solution.n_vertex = instance->n_vertex;
-    current_solution.successors = (int*)malloc(instance->n_vertex * sizeof(int));
-
     int* shuffled_starting_nodes = (int*)malloc(instance->n_vertex * sizeof(int));
-    tsp_die(TSP_DEBUG_BASIC, !shuffled_starting_nodes || !current_solution.successors, "Memory allocation for shuffled_starting_nodes failed!\n");
-
-    for(int i=0; i<instance->n_vertex; i++){ //fills the array with numbers to be shuffled
-            shuffled_starting_nodes[i]=i;
-    }
-
-    __int_shuffle(shuffled_starting_nodes, instance->n_vertex);
+    tsp_die(TSP_DEBUG_BASIC,    !shuffled_starting_nodes, "Memory allocation for shuffled_starting_nodes failed!\n");
 
 
-    int i; //we declare the # cycles outside of the scope to keep the value
-    for(i=0;i<instance->n_vertex;i++){
-        if(current_solution.successors==NULL){
-            current_solution.successors = (int*)malloc(instance->n_vertex * sizeof(int));
-            current_solution.n_vertex=instance->n_vertex;
-            tsp_die(TSP_DEBUG_BASIC, !current_solution.successors, "Memory allocation for shuffled_starting_nodes failed!\n");
-            memset(current_solution.successors, 0, instance->n_vertex * sizeof(int));
-        }
+    __int_make_random_permutation(shuffled_starting_nodes, instance->n_vertex);
+ 
+    for(int i=0;i<instance->n_vertex;i++){
 
         tsp_solution_t current_solution;
         init_solution(&current_solution, instance->optimal_solution.type); 
@@ -595,15 +677,15 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
         //convenient time to check if we need to stop the computation without causing memory leaks        
         if(is_time_expired(instance)) {
             tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,i);
-             break;
+            break;
         } 
 
-        if(swap_done && instance->gnuplotPipe)
+        if(swap_done && is_plot_open(instance))
             plot_tsp_optimal_solution(instance);
     }
 
     free(shuffled_starting_nodes);
-    if(current_solution.successors) free(current_solution.successors); //if the pointer isn't used then free the memory to avoid memory leak
-    
-    tsp_die(TSP_DEBUG_CAREFULL,!instance->optimal_solution.successors,"No solution found!\n");
+
+    tsp_die(TSP_DEBUG_CAREFULL,!instance->optimal_solution.tour,"No solution found!\n");
+    tsp_log(TSP_LOG_INFO, "Nearest Neighbor Heuristic completed!\n");
 }

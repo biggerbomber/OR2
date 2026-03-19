@@ -46,10 +46,12 @@ typedef struct {
     enum tsp_solution_type_t type; // the way the solution is represented (tour or successor)
     union {
         int* tour; // tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
-        int* successor; // successor[i] = j MEANS THE SUCCESSOR OF i IN THE TOUR IS j
+        int* successors; // successor[i] = j MEANS THE SUCCESSOR OF i IN THE TOUR IS j
+        int * data; // raw access to the data, for generic checks and operations (like free)
     };
 
 } tsp_solution_t;
+
 
 typedef struct {
     int n_vertex;          
@@ -66,6 +68,7 @@ typedef struct {
     //plotting stuff
     FILE* gnuplotPipe; // pipe used for plotting with gnuplot
     char plot_filepath[64]; // path of the temporary file used for plotting
+    enum tsp_plot_type_t pt;
           
 } tsp_instance_t;
 
@@ -106,7 +109,7 @@ void check_tour(tsp_instance_t* instance, tsp_solution_t* solution);
 
 // Plot the solution using Gnuplot
 //this initialize the window and the plot settings, it has to be called before plotting any solution
-void init_plot(tsp_instance_t* instance);
+void init_plot(tsp_instance_t* instance, enum tsp_plot_type_t pt);
 
 //these functions overwrite the current plot with the new one
 void plot_tsp_optimal_solution(const tsp_instance_t *inst);
@@ -114,6 +117,8 @@ void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
 
 //this function removes the temporary file used for plotting. 
 void close_plot(tsp_instance_t* instance);
+
+int is_plot_open(tsp_instance_t* instance);
 
 //given an istance of a tsp problem it computes its distance matrix and saves it in its field _cost, 
 //it also returns a pointer to the said matrix

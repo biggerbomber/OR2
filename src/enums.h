@@ -2,9 +2,10 @@
 #define ERRORS_H_
 
 #include "terminal.h"
+#include <stdio.h>
 
 enum tsp_solution_type_t {
-    TSP_IMPL_TOUR = 0,          // TOUR REPRESENTATION: tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
+    TSP_IMPL_PERMUTATION = 0,          // TOUR REPRESENTATION: tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
     TSP_IMPL_SUCCESSOR = 1      // SUCCESSOR REPRESENTATION : successor[i] = j MEANS THE SUCCESSOR OF i IN THE TOUR IS j
 };
 
@@ -22,8 +23,10 @@ enum tsp_debuglevel_t {
     TSP_DEBUG_PEDANTIC = 2      // I LOVE DEBUGGING
 };
 
-// Convert error code to human-readable string
-char * tsp_strerr(int err_code);
+enum tsp_plot_type_t{
+    TSP_PLOT_STATIC, // just plot the solution, no intecartivity
+    TSP_PLOT_INTERACTIVE //this will be zoomable and resizable on close_plot(), the program will halt in the meantime
+};
 
 void tsp_print_header(enum  tsp_loglevel_t log_level );
 
