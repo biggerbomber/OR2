@@ -72,7 +72,72 @@ typedef struct {
           
 } tsp_instance_t;
 
-//################################### DEBUG&LOGGING FUNCTIONS ########################
+
+//Life Cycle functions of instance/solution
+void init_instance(tsp_instance_t* instance, enum tsp_solution_type_t solution_type);
+void init_solution(tsp_solution_t* solution, enum tsp_solution_type_t solution_type);
+void free_tsp_instance(tsp_instance_t* instance);
+void free_tsp_solution(tsp_solution_t* solution);
+
+// Load TSP instance / solution from file knowing the problem name.
+// the file format is expected to be TSPLIB95 compliant.
+void load_tsp_instance(tsp_instance_t* instance, const char* problem_name);
+void load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solution, const char* problem_name);
+
+//Fills the istance with random vertexs
+//the random positions of the instances are generated in the range [0, RANDOM_BOARD_SIZE]
+void generate_random_instance(tsp_instance_t* instance);
+
+//given an istance of a tsp problem it computes its distance matrix and saves it in its field _distances.
+void compute_distances_matrix(tsp_instance_t* instance);
+
+
+//################ Helper functions ###################################
+
+
+//starts a timer on the istance, the timelimit is set on the istance initialization
+void start_timer(tsp_instance_t* instance);
+int  is_time_expired(tsp_instance_t* instance);
+
+//general function for calculating euclidean distance between 2 vertices
+double euclidean_distance(vertex_t a, vertex_t b);
+
+//function for calculating the distance (euclidian in this case) between two points of a particulare an istance (in position a and b)
+double dist(int a, int b, tsp_instance_t* instance);
+
+//given an instance and its associated tour, computes the cost of the tour
+double compute_cost_optimal_tour(tsp_instance_t* instance);
+double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution);
+
+//######################### PLotting functions ############################
+
+// Plot the solution using Gnuplot
+//this initialize the window and the plot settings, it has to be called before plotting any solution
+void init_plot(tsp_instance_t* instance, enum tsp_plot_type_t pt);
+//this function removes the temporary file used for plotting. 
+void close_plot(tsp_instance_t* instance);
+
+int is_plot_open(tsp_instance_t* instance);
+
+//these functions overwrite the current plot with the new one
+void plot_tsp_optimal_solution(const tsp_instance_t *inst);
+void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
+
+
+//############################################ HEURISTICS #################################################
+
+//greedy construction of nearest_neighbor iterating over all starting nodes and finding the best solution
+void nearest_neighbor_heuristic(tsp_instance_t* instance);
+
+
+//############################ Debugging functions #################################
+
+// Check whether the solution is a valid tour and whether the cost is correct
+// Explodes if false
+void check_optimal_tour(tsp_instance_t* instance);
+void check_tour(tsp_instance_t* instance, tsp_solution_t* solution);
+
+
 //dies if the boolean condition is true and the debug level is high enough, otherwise does nothing
 #define tsp_die(debug_level,boolean, ...) do { \
     if(DEBUG >= debug_level && (boolean)) { \
@@ -95,70 +160,6 @@ static inline void tsp_log(enum tsp_loglevel_t log_level, const char *error_str,
         va_end(args);
     }
 }
-
-
-//######################################### HELPER FUNCTIONS #############################################
-//given an instance and its associated tour, computes the cost of the tour
-double compute_cost_optimal_tour(tsp_instance_t* instance);
-double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution);
-
-// Check whether the solution is a valid tour and whether the cost is correct
-// Explodes if false
-void check_optimal_tour(tsp_instance_t* instance);
-void check_tour(tsp_instance_t* instance, tsp_solution_t* solution);
-
-// Plot the solution using Gnuplot
-//this initialize the window and the plot settings, it has to be called before plotting any solution
-void init_plot(tsp_instance_t* instance, enum tsp_plot_type_t pt);
-
-//these functions overwrite the current plot with the new one
-void plot_tsp_optimal_solution(const tsp_instance_t *inst);
-void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
-
-//this function removes the temporary file used for plotting. 
-void close_plot(tsp_instance_t* instance);
-
-int is_plot_open(tsp_instance_t* instance);
-
-//given an istance of a tsp problem it computes its distance matrix and saves it in its field _cost, 
-//it also returns a pointer to the said matrix
-void compute_distances_matrix(tsp_instance_t* instance);
-
-//general function for calculating euclidean distance between 2 vertices
-double euclidean_distance(vertex_t a, vertex_t b);
-
-//function for calculating the distance (euclidian in this case) between two points of a particulare an istance (in position a and b)
-double dist(int a, int b, tsp_instance_t* instance);
-
-
-void start_timer(tsp_instance_t* instance);
-int is_time_expired(tsp_instance_t* instance);
-
-//################################## POPULATING INSTANCES AND SOLUTIONS ##################################
-
-//Returns a tsp_instances_t, the characteristics of the random instances are passed by input:
-//the random positions of the instances are generated in the range [0, problem_size]
-void generate_random_instance(tsp_instance_t* instance);
-
-// Load TSP instance / solution from file knowing the problem name.
-// the file format is expected to be TSPLIB95 compliant.
-// Returns 0 on success, non-zero on failure. 
-void load_tsp_instance(tsp_instance_t* instance, const char* problem_name);
-void load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solution, const char* problem_name);
-
-//ensure that the istance and solution are correctly initialized
-void init_instance(tsp_instance_t* instance, enum tsp_solution_type_t solution_type);
-void init_solution(tsp_solution_t* solution, enum tsp_solution_type_t solution_type);
-
-// Free memory allocated for TSP instance / solution
-void free_tsp_instance(tsp_instance_t* instance);
-void free_tsp_solution(tsp_solution_t* solution);
-
-//############################################ HEURISTICS #################################################
-
-//greedy construction of nearest_neighbor iterating over all starting nodes and finding the best solution
-void nearest_neighbor_heuristic(tsp_instance_t* instance);
-
 
 
 #endif  /* TSP_H_ */
