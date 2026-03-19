@@ -257,20 +257,21 @@ void load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* soluti
 }
 
 
-void init_instance(tsp_instance_t* instance){
+void init_instance(tsp_instance_t* instance, enum tsp_solution_type_t solution_type){
     tsp_log(TSP_LOG_INFO, "Initializing TSP instance...\n");
 
     memset(instance, 0, sizeof(tsp_instance_t));
     instance->timelimit_sec = -1; // default to unlimited time
     instance->start_time_sec = 0; // default to no start time
-    init_solution(&instance->optimal_solution);
+    init_solution(&instance->optimal_solution, solution_type);
 }
 
-void init_solution(tsp_solution_t* solution){
+void init_solution(tsp_solution_t* solution, enum tsp_solution_type_t solution_type){
     tsp_log(TSP_LOG_INFO, "Initializing TSP solution...\n");
 
     memset(solution, 0, sizeof(tsp_solution_t));
     solution->cost = PLUS_INF; // default to invalid cost
+    solution->type = solution_type;
 }
 
 void start_timer(tsp_instance_t* instance){
@@ -566,7 +567,7 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
     for(i=0;i<instance->n_vertex;i++){
 
         tsp_solution_t current_solution;
-        init_solution(&current_solution);
+        init_solution(&current_solution, instance->optimal_solution.type); 
         
         __int_nearest_neighbor_heuristic(instance, &current_solution, shuffled_starting_nodes[i]);
         check_tour(instance, &current_solution);

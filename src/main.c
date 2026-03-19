@@ -11,8 +11,8 @@ int main(int argc, char **argv) {
 #endif
     tsp_instance_t instance;
     tsp_solution_t solution;
-    init_instance(&instance);
-    init_solution(&solution);
+    init_instance(&instance, TSP_IMPL_TOUR);
+    init_solution(&solution, TSP_IMPL_TOUR);
     
     char file_name [100] = {0};
 
