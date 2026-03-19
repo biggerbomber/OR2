@@ -3,15 +3,9 @@
 
 #include "terminal.h"
 
-enum tsp_error { //UNUSED FOR NOW, MAY WANT TO DELETE LATER
-    TSP_OK = 0,                     
-    TSP_MEMORY_CORRUPTION = 1,      
-    TSP_NOT_A_TOUR = 2,
-    TSP_TOUR_COST_MISMATCH = 3,
-    TSP_FILE_ERROR = 4,
-    TSP_INVALID_FORMAT = 5,
-    TSP_TYPE_NOT_SUPPORTED = 6,
-    TSP_INVALID_PARAMETERS = 7
+enum tsp_solution_type_t {
+    TSP_IMPL_TOUR = 0,          // TOUR REPRESENTATION: tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
+    TSP_IMPL_SUCCESSOR = 1      // SUCCESSOR REPRESENTATION : successor[i] = j MEANS THE SUCCESSOR OF i IN THE TOUR IS j
 };
 
 enum tsp_loglevel_t {           // ERRORS ARE LOGGED INDEPENDENTLY OF LOGLEVEL BECAUSE THEY DEPEND ON DEBUG LEVEL
