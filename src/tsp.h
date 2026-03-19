@@ -41,8 +41,14 @@ typedef struct {
 
 typedef struct {
     int n_vertex;          
-    int* tour;            // tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
     double cost;
+
+    enum tsp_solution_type_t type; // the way the solution is represented (tour or successor)
+    union {
+        int* tour; // tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
+        int* successor; // successor[i] = j MEANS THE SUCCESSOR OF i IN THE TOUR IS j
+    };
+
 } tsp_solution_t;
 
 typedef struct {
