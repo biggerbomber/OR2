@@ -110,6 +110,8 @@
 
     - mAybe change in rappresentation of solutions?
         - tbd
+    
+    -Fix compute distant matrix define, now it does not deactivate the computation of the matrix
 
 
 

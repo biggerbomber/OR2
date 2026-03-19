@@ -2,16 +2,24 @@
 #include <time.h>
 
 
-void init_plot(tsp_instance_t* instance){
-    tsp_die(TSP_DEBUG_BASIC, !instance || instance->gnuplotPipe, "Invalid input to init_plot or plot already initialized\n");
+void init_plot(tsp_instance_t* instance, enum tsp_plot_type_t pt){
+    tsp_die(TSP_DEBUG_BASIC, !instance || is_plot_open(instance), "Invalid input to init_plot or plot already initialized\n");
 
-    #ifdef __linux__
-        // 'env -i' pulisce tutto l'ambiente. Ripristiniamo solo DISPLAY (per la grafica) 
-        // e PATH (per trovare gnuplot), ignorando le librerie rotte di Snap.
-        instance->gnuplotPipe = popen("env -i DISPLAY=$DISPLAY PATH=$PATH gnuplot -persist", "w");
-    #else
-        instance->gnuplotPipe = popen("gnuplot -persist", "w");
-    #endif
+
+    char command_f[] = "env -i DISPLAY=$DISPLAY PATH=$PATH gnuplot %s";
+    char command[2* sizeof(command_f)] = {};
+    char * flag = "";
+
+    if(pt != TSP_PLOT_INTERACTIVE){
+        flag = "-persist";
+    }
+
+    int res_1 = snprintf(command,sizeof(command),command_f,flag);
+
+    // 'env -i' pulisce tutto l'ambiente. Ripristiniamo solo DISPLAY (per la grafica) 
+    // e PATH (per trovare gnuplot), ignorando le librerie rotte di Snap.
+    instance->gnuplotPipe = popen(command, "w");
+  
 
 
     tsp_die(TSP_DEBUG_BASIC, !instance->gnuplotPipe, "Error: Unable to open Gnuplot.\n");
@@ -26,6 +34,7 @@ void init_plot(tsp_instance_t* instance){
     tsp_die(TSP_DEBUG_BASIC, !tempData, "Error: Unable to open temporary data file for plotting.\n");
     fclose(tempData); // just to create the file, it will be overwritten later with the actual data to plot
 
+    instance->pt = pt;
 }
 
 
@@ -34,24 +43,52 @@ void plot_tsp_optimal_solution(const tsp_instance_t *inst) {
 }
 
 
+void __int_write_tour_perm(FILE *file, const tsp_instance_t *instance, const tsp_solution_t *solution){
+    for(int i=0; i<solution->n_vertex; i++){
+        int idx = solution->tour[i];
+        tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
+
+        fprintf(file, "%lf %lf\n", instance->points[idx].x, instance->points[idx].y);
+    }
+    int first = solution->tour[0];
+    fprintf(file, "%lf %lf\n", instance->points[first].x, instance->points[first].y); //last line
+}
+
+void __int_write_tour_succ(FILE *file, const tsp_instance_t *instance, const tsp_solution_t *solution){
+    int current_node = 0; // We can safely start from node 0
+    for (int i = 0; i < solution->n_vertex + 1; i++) {
+        int idx = current_node;
+        tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
+
+        fprintf(file, "%lf %lf\n", instance->points[idx].x, instance->points[idx].y);
+        
+        current_node = solution->successors[current_node];
+    }
+}
+
+
 // Pass the open pipe into the function!
 void plot_tsp_solution(const tsp_instance_t *instance, const tsp_solution_t *sol) {
-    tsp_die(TSP_DEBUG_BASIC, !instance || !sol || !instance->gnuplotPipe, "Invalid input to plot_tsp_solution\n");
+    // Aggiunto il controllo per sol->successors al posto di sol->tour
+    tsp_die(TSP_DEBUG_BASIC, !instance || !sol || !is_plot_open(instance) || !sol->data, "Invalid input to plot_tsp_solution\n");
 
     // 2. Write the tour to a temporary file (CRITICAL FOR ZOOMING)
     FILE *tempData = fopen(instance->plot_filepath, "w");
     tsp_die(TSP_DEBUG_BASIC, !tempData, "Error: Unable to open temporary data file for plotting.\n");
 
-    // Send points in the order specified by the 'tour' array
-    for (int i = 0; i < sol->n_vertex; i++) {
-        int idx = sol->tour[i];
-        fprintf(tempData, "%lf %lf\n", instance->points[idx].x, instance->points[idx].y);
+    switch (sol->type)
+    {
+    case TSP_IMPL_PERMUTATION:
+        __int_write_tour_perm(tempData, instance, sol);
+        break;
+    case TSP_IMPL_SUCCESSOR:
+        __int_write_tour_succ(tempData, instance, sol);
+        break;
+    default:
+        tsp_die(TSP_DEBUG_BASIC, 1, "Invalid solution type for plot_tsp_solution.\n");
+        break;
     }
 
-    // Close the loop by returning to the starting vertex
-    int first_idx = sol->tour[0];
-    fprintf(tempData, "%lf %lf\n", instance->points[first_idx].x, instance->points[first_idx].y);
-    
     // Close the file so Gnuplot can read it safely
     fclose(tempData); 
 
@@ -61,7 +98,10 @@ void plot_tsp_solution(const tsp_instance_t *instance, const tsp_solution_t *sol
     fprintf(instance->gnuplotPipe, "set xlabel 'X Coordinate'\n");
     fprintf(instance->gnuplotPipe, "set ylabel 'Y Coordinate'\n");
     fprintf(instance->gnuplotPipe, "set grid\n");
+    fprintf(instance->gnuplotPipe, "set mouse\n");
+
     fprintf(instance->gnuplotPipe, "set style line 1 lc rgb 'blue' pt 7 ps 0.5 lw 2\n");
+
 
     // 4. Plot from the FILE, not the stream. 
     fprintf(instance->gnuplotPipe, "plot '%s' with linespoints ls 1 title 'Tour'\n", instance->plot_filepath);
@@ -70,9 +110,18 @@ void plot_tsp_solution(const tsp_instance_t *instance, const tsp_solution_t *sol
     fflush(instance->gnuplotPipe);
 }
 
+int __halt_until_input(){
+    return getchar();
+}
+
 void close_plot(tsp_instance_t* instance){
     // Close the Gnuplot pipe
-    if(!instance->gnuplotPipe){return;} // already closed
+    if(!is_plot_open(instance)){return;} // already closed
+
+    if(instance->pt == TSP_PLOT_INTERACTIVE){
+        printf("resuming ... %c", __halt_until_input());
+    }
+
     pclose(instance->gnuplotPipe);
     instance->gnuplotPipe = NULL;
 
@@ -82,4 +131,9 @@ void close_plot(tsp_instance_t* instance){
     }
 
     memset(instance->plot_filepath, 0, sizeof(instance->plot_filepath));
+}
+
+
+int is_plot_open(tsp_instance_t* instance){
+    return (int)(long)instance->gnuplotPipe;
 }

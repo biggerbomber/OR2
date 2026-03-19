@@ -5,14 +5,15 @@
 void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name); 
 
 int main(int argc, char **argv) {
+
 //thanks casucci
 #ifdef _WIN32
     setup_windows_console();
 #endif
     tsp_instance_t instance;
     tsp_solution_t solution;
-    init_instance(&instance, TSP_IMPL_TOUR);
-    init_solution(&solution, TSP_IMPL_TOUR);
+    init_instance(&instance, TSP_IMPL_PERMUTATION);
+    init_solution(&solution, TSP_IMPL_PERMUTATION);
     
     char file_name [100] = {0};
 
@@ -21,7 +22,6 @@ int main(int argc, char **argv) {
 
         start_timer(&instance);
         
-
         if(strlen(file_name)>0){
             tsp_log(TSP_LOG_INFO, "Loading instance and solution from file '%s'...\n", file_name);
             load_tsp_instance(&instance, file_name);
@@ -30,7 +30,7 @@ int main(int argc, char **argv) {
             generate_random_instance(&instance);
         }
 
-        init_plot(&instance);
+        init_plot(&instance, TSP_PLOT_INTERACTIVE);
 
         compute_distances_matrix(&instance);
         nearest_neighbor_heuristic(&instance);
@@ -79,7 +79,7 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
 		printf("----------------------------------------------------------------------------------------------\n\n");
 	}    
 
-    tsp_die(__TSP_NO_DEBUG, !(load_from_file || generate_random), "No valid istance generator specified, either -file or -n must be specified\n");
+    tsp_die(__TSP_NO_DEBUG, !(load_from_file || generate_random), "No valid instance generator specified, either -file or -n must be specified\n");
 
 	
 	if ( help ) {
