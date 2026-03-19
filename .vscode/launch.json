@@ -1,4 +1,3 @@
-
 {
     "version": "2.0.0",
     "configurations": [
@@ -9,7 +8,13 @@
             "program": "${workspaceFolder}/build/TSP",
             "args": ["-n", "10000","-seed","100","-tl","40"],
             "cwd": "${workspaceRoot}",
-            "preLaunchTask": "build_test"
+            "preLaunchTask": "build_test",
+            "externalConsole": false,
+            "environment": [
+                { "name": "DISPLAY", "value": ":0" },
+                { "name": "XAUTHORITY", "value": "${env:HOME}/.Xauthority" },
+                { "name": "QT_QPA_PLATFORM", "value": "xcb" }
+            ]
         },
         {
             "name": "Release",

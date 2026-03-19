@@ -41,8 +41,14 @@ typedef struct {
 
 typedef struct {
     int n_vertex;          
-    int* successors;        //successors[i] contains the index of the node that succeeds i in the tour    
     double cost;
+
+    enum tsp_solution_type_t type; // the way the solution is represented (tour or successor)
+    union {
+        int* tour; // tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
+        int* successor; // successor[i] = j MEANS THE SUCCESSOR OF i IN THE TOUR IS j
+    };
+
 } tsp_solution_t;
 
 typedef struct {
@@ -135,9 +141,9 @@ void generate_random_instance(tsp_instance_t* instance);
 void load_tsp_instance(tsp_instance_t* instance, const char* problem_name);
 void load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* solution, const char* problem_name);
 
-//ensure that the instance and solution are correctly initialized
-void init_instance(tsp_instance_t* instance);
-void init_solution(tsp_solution_t* solution);
+//ensure that the istance and solution are correctly initialized
+void init_instance(tsp_instance_t* instance, enum tsp_solution_type_t solution_type);
+void init_solution(tsp_solution_t* solution, enum tsp_solution_type_t solution_type);
 
 // Free memory allocated for TSP instance / solution
 void free_tsp_instance(tsp_instance_t* instance);
