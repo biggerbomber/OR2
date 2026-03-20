@@ -576,12 +576,12 @@ void __int_move_solution(tsp_solution_t* dest, tsp_solution_t* src){
 }
 
 // return 0 if no swap was done, 1 if the optimal solution was updated
-int __int_swap_if_new_optimal_found(tsp_solution_t* optimal, tsp_solution_t* current) {
-    tsp_die(TSP_DEBUG_BASIC, !optimal || !current, "Invalid input to __int_swap_if_new_optimal_found\n");
+int __int_swap_if_new_optimal_found(tsp_solution_t* optimal, tsp_solution_t* candidate) {
+    tsp_die(TSP_DEBUG_BASIC, !optimal || !candidate, "Invalid input to __int_swap_if_new_optimal_found\n");
 
-    if (!(current->cost < optimal->cost)) return 0;
+    if (!(candidate->cost < optimal->cost)) return 0;
 
-    __int_move_solution(optimal, current);
+    __int_move_solution(optimal, candidate);
     return 1; 
 }
 
@@ -688,4 +688,22 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
 
     tsp_die(TSP_DEBUG_CAREFULL,!instance->optimal_solution.tour,"No solution found!\n");
     tsp_log(TSP_LOG_INFO, "Nearest Neighbor Heuristic completed!\n");
+}
+
+//finds the convex hull initialization of the problem, the solution is of the type successors
+void __int_convex_hull(tsp_solution_t* solution){ //placeholder
+
+} 
+
+void extra_mileage_heuristic(tsp_instance_t* instance){
+    tsp_log(TSP_LOG_INFO, "Starting Extra Mileage Heuristic...");
+
+    tsp_die(TSP_DEBUG_BASIC, !instance|| !instance->points, "Invalid arguments for extra mileage: null instance or uninitialized points");
+
+    tsp_solution_t solution;
+    init_solution(&solution, TSP_IMPL_SUCCESSOR);
+
+    __int_convex_hull(&solution); //good initialization of the m-cycle
+
+    free_tsp_solution(&solution);
 }
