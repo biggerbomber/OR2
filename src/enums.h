@@ -5,8 +5,13 @@
 #include <stdio.h>
 
 enum tsp_solution_type_t {
-    TSP_IMPL_PERMUTATION = 0,          // TOUR REPRESENTATION: tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
+    TSP_IMPL_PERMUTATION = 0,   // TOUR REPRESENTATION: tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
     TSP_IMPL_SUCCESSOR = 1      // SUCCESSOR REPRESENTATION : successor[i] = j MEANS THE SUCCESSOR OF i IN THE TOUR IS j
+};
+
+enum tsp_extra_mileage_init_type_t{
+    TSP_LONGEST_EDGE = 0,       // NAIVE INITIALIZATION OF THE M-CYCLE
+    TSP_CONVEX_HULL = 1         // SMARTER INITIALIZATION OF THE M-CYCLE
 };
 
 enum tsp_loglevel_t {           // ERRORS ARE LOGGED INDEPENDENTLY OF LOGLEVEL BECAUSE THEY DEPEND ON DEBUG LEVEL

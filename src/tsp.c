@@ -725,6 +725,9 @@ int __cmp_points(const void* a, const void* b) {
 // Computes the Convex Hull and returns 'm' (number of vertices in the hull)
 int __int_convex_hull(tsp_instance_t* instance, tsp_solution_t* solution) {
     int n = instance->n_vertex;
+    solution->n_vertex = n;
+    solution->successors = (int*)malloc(n * sizeof(int));
+    solution->cost=0;
 
     // A. INITIALIZATION
     // Strictly set ALL successors to -1 (nodes not in the cycle) and reset the cost
@@ -804,8 +807,62 @@ void __int_insert_successors_node(int a, int b,tsp_solution_t * solution){
 
 //END GEMINI-SLOP
 
+int __int_longest_edge(tsp_instance_t* instance, tsp_solution_t* solution){
+    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || solution->type!=TSP_IMPL_SUCCESSOR, "Invalid input to __int_longest_edge\n");
+    tsp_die(TSP_DEBUG_BASIC,instance->n_vertex<2,"No cycle is possible!\n");
+
+    int n = instance->n_vertex;
+    solution->n_vertex = n;
+    solution->successors = (int*)malloc(n * sizeof(int));
+    solution->cost=0;
+
+    double max_distance= 0;
+    int a =-1, b=-1, c=-1; //3-cycle vertexes
+
+    for(int i =0; i<n; i++){
+        for(int j =0; j<n; j++){
+            if(i!=j && dist(i,j,instance) > max_distance){
+                max_distance = dist(i,j,instance);
+                a=i;
+                b=j;
+            }
+        }
+    }
+
+    solution->cost=max_distance;
+
+    tsp_die(TSP_DEBUG_PEDANTIC, a==-1 || b==-1, "No longest edge found!\n");
+
+    if(n>2){
+        max_distance=0;
+        for(int i =0; i<n; i++){
+            if(i!=a && i!=b && dist(a,i,instance)+dist(i,b,instance) > max_distance){
+                max_distance = dist(a,i,instance)+dist(i,b,instance);
+                c=i;
+            }
+        }
+    }
+
+    for(int i=0; i<n; i++){
+        solution->successors[i]=-1;
+    }
+
+    if(n>2){
+        solution->successors[c]=a;
+        solution->successors[a]=b;
+        solution->successors[b]=c;
+        solution->cost+=max_distance;
+    }
+    else{
+        solution->successors[a]=b;
+        solution->successors[b]=a;
+    } 
+
+    return n>2? 3:2;
+}
+
 //greedy construction of the extra mileage heuristic using successors representation
-void extra_mileage_heuristic(tsp_instance_t* instance){
+void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_init_type_t init_type){
     tsp_log(TSP_LOG_INFO, "Starting Extra Mileage Heuristic...");
     tsp_die(TSP_DEBUG_BASIC, !instance|| !instance->points, "Invalid arguments for extra mileage: null instance or uninitialized points\n");
 
@@ -815,12 +872,19 @@ void extra_mileage_heuristic(tsp_instance_t* instance){
     int n = instance->n_vertex;
     int * partition = (int*)malloc(n * sizeof(int));
 
-    //init data space of solution that will be released in any case in free solution
-    solution.n_vertex = n;
-    solution.successors = (int*)malloc(n * sizeof(int));
-    solution.cost=0;
+    int m; //good initialization of the m-cycle
+    switch(init_type){
+        case TSP_CONVEX_HULL:
+            m = __int_convex_hull(instance, &solution);
+            break;
+        case TSP_LONGEST_EDGE:
+            m = __int_longest_edge(instance, &solution);
+            break;
+        default:
+            tsp_die(TSP_DEBUG_BASIC,1,"INVALID INIT TYPE\n");
 
-    int m= __int_convex_hull(instance, &solution); //good initialization of the m-cycle
+    } 
+    
     int curr_m = 0;
 
     //We create a partition of nodes [A,B], A contains the m cycle nodes given by the convex_hull heuristic, while B contains all the other nodes
