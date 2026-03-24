@@ -133,6 +133,8 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance);
 void extra_mileage_heuristic(tsp_instance_t* instance);
 
 
+void refining_heuristic_2opt(tsp_instance_t* instance);
+
 //############################ Debugging functions #################################
 
 // Check whether the solution is a valid tour and whether the cost is correct
