@@ -88,9 +88,6 @@ void load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* soluti
 //the random positions of the instances are generated in the range [0, RANDOM_BOARD_SIZE]
 void generate_random_instance(tsp_instance_t* instance);
 
-//given an istance of a tsp problem it computes its distance matrix and saves it in its field _distances.
-void compute_distances_matrix(tsp_instance_t* instance);
-
 
 //################ Helper functions ###################################
 
@@ -108,6 +105,10 @@ double dist(int a, int b, tsp_instance_t* instance);
 //given an instance and its associated tour, computes the cost of the tour
 double compute_cost_optimal_tour(tsp_instance_t* instance);
 double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution);
+
+//given an istance of a tsp problem it computes its distance matrix and saves it in its field _distances.
+void compute_distances_matrix(tsp_instance_t* instance);
+
 
 //######################### Plotting functions ############################
 
