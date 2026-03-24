@@ -33,7 +33,8 @@ int main(int argc, char **argv) {
         init_plot(&instance, TSP_PLOT_INTERACTIVE);
 
         compute_distances_matrix(&instance);
-        nearest_neighbor_heuristic(&instance);
+        //nearest_neighbor_heuristic(&instance);
+        extra_mileage_heuristic(&instance);
         check_optimal_tour(&instance);
 
         plot_tsp_optimal_solution(&instance);

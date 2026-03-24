@@ -126,8 +126,11 @@ void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
 
 //############################################ HEURISTICS #################################################
 
-//greedy construction of nearest_neighbor iterating over all starting nodes and finding the best solution
+//greedy construction: nearest_neighbor iterating over all starting nodes and finding the best solution
 void nearest_neighbor_heuristic(tsp_instance_t* instance);
+
+//greedy construction: takes as input an istance and calculates the extra mileage solution for that istance, the initial m-cycle is calculated internally
+void extra_mileage_heuristic(tsp_instance_t* instance);
 
 
 void refining_heuristic_2opt(tsp_instance_t* instance);

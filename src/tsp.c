@@ -451,7 +451,7 @@ void __int_check_tour_perm(tsp_instance_t* instance, tsp_solution_t* solution){
 void __int_check_tour_succ(tsp_instance_t* instance, tsp_solution_t* solution){
     if(DEBUG==__TSP_NO_DEBUG){return;} //IF DEBUG LEVEL IS TOO LOW SKIP ALL CHECKS
     
-    tsp_die(TSP_DEBUG_CAREFULL, !instance || !solution || !instance->points || !solution->data, "Invalid input to check_tour\n");
+    tsp_die(TSP_DEBUG_CAREFULL, !instance || !solution || !instance->optimal_solution.successors || !instance->points || !solution->data, "Invalid input to check_tour\n");
     tsp_die(TSP_DEBUG_BASIC,    solution->n_vertex != instance->n_vertex,                       "Inconsistent number of vertices between instance and solution\n");
     tsp_die(TSP_DEBUG_BASIC,    solution->type != TSP_IMPL_SUCCESSOR,                           "Invalid solution type for __int_check_tour_succ. Expected TSP_IMPL_SUCCESSOR.\n");
 
@@ -606,12 +606,12 @@ void __int_move_solution(tsp_solution_t* dest, tsp_solution_t* src){
 }
 
 // return 0 if no swap was done, 1 if the optimal solution was updated
-int __int_swap_if_new_optimal_found(tsp_solution_t* optimal, tsp_solution_t* current) {
-    tsp_die(TSP_DEBUG_BASIC, !optimal || !current, "Invalid input to __int_swap_if_new_optimal_found\n");
+int __int_swap_if_new_optimal_found(tsp_solution_t* optimal, tsp_solution_t* candidate) {
+    tsp_die(TSP_DEBUG_BASIC, !optimal || !candidate, "Invalid input to __int_swap_if_new_optimal_found\n");
 
-    if (!(current->cost < optimal->cost)) return 0;
+    if (!(candidate->cost < optimal->cost)) return 0;
 
-    __int_move_solution(optimal, current);
+    __int_move_solution(optimal, candidate);
     return 1; 
 }
 
@@ -620,7 +620,7 @@ void __int_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* 
 
     tsp_die(TSP_DEBUG_BASIC,    !instance || !solution || !instance->points || solution->data,  "Invalid input to __int_nearest_neighbor_heuristic\n");
     tsp_die(TSP_DEBUG_BASIC,    solution->type != TSP_IMPL_PERMUTATION,                         "Invalid solution type for __int_nearest_neighbor_heuristic. Expected TSP_IMPL_PERMUTATION.\n");
-    tsp_die(TSP_DEBUG_CAREFULL, starting_node < 0 || starting_node >= instance->n_vertex,       "Invalid starting node index for __int_nearest_neighbor_heuristic\n");
+    tsp_die(TSP_DEBUG_BASIC, starting_node < 0 || starting_node >= instance->n_vertex,       "Invalid starting node index for __int_nearest_neighbor_heuristic\n");
  
     solution->n_vertex = instance->n_vertex;
     solution->tour = (int*)malloc(instance->n_vertex * sizeof(int));
@@ -648,7 +648,7 @@ void __int_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* 
                 minimum_index = j; //tour index containing the minimum distance element
             }
         }
-        tsp_die(TSP_DEBUG_CAREFULL, minimum_index==-1,"Minimum vertex wasn't found\n");
+        tsp_die(TSP_DEBUG_BASIC, minimum_index==-1,"Minimum vertex wasn't found\n");
         
         solution->cost+=minimum_distance;
         __int_swap_array_pos(solution->tour, i+1, minimum_index);
@@ -657,6 +657,7 @@ void __int_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* 
     solution->cost+=dist(solution->tour[solution->n_vertex-1], solution->tour[0], instance);
 }
 
+//shuffles a an array long n
 void __int_shuffle(int *array, int n) {
     if (n > 1) {
         for (int i = 0; i < n - 1; i++) {
@@ -670,11 +671,13 @@ void __int_shuffle(int *array, int n) {
     }
 }
 
+//initilizes an array and shuffles it (random permutation)
 void __int_make_random_permutation(int * array, int n){
     for(int i=0; i<n; i++){ array[i]=i;}
     __int_shuffle(array,n);
 }
 
+//greedy construction of nearest neighbor
 void nearest_neighbor_heuristic(tsp_instance_t* instance){
     tsp_log(TSP_LOG_INFO, "Starting Nearest Neighbor Heuristic...\n");
 
@@ -718,4 +721,191 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
 
     tsp_die(TSP_DEBUG_CAREFULL,!instance->optimal_solution.tour,"No solution found!\n");
     tsp_log(TSP_LOG_INFO, "Nearest Neighbor Heuristic completed!\n");
+}
+
+//START GEMINI-SLOP
+
+// 1. Cross product using your vertex_t struct
+// Returns > 0 if O-A-B make a left turn (counter-clockwise)
+// Returns < 0 if they make a right turn (clockwise)
+// Returns 0 if they are collinear
+double __cross_product(vertex_t O, vertex_t A, vertex_t B) {
+    return (A.x - O.x) * (B.y - O.y) - (A.y - O.y) * (B.x - O.x);
+}
+
+// 2. Helper struct: used to keep track of the original node ID during qsort
+typedef struct {
+    int id;
+    vertex_t v;
+} hull_point_t;
+
+// Comparator for qsort (sorts by X, then by Y)
+int __cmp_points(const void* a, const void* b) {
+    hull_point_t* p1 = (hull_point_t*)a;
+    hull_point_t* p2 = (hull_point_t*)b;
+    
+    if (p1->v.x < p2->v.x) return -1;
+    if (p1->v.x > p2->v.x) return 1;
+    if (p1->v.y < p2->v.y) return -1;
+    if (p1->v.y > p2->v.y) return 1;
+    return 0;
+}
+
+// 3. MAIN FUNCTION
+// Computes the Convex Hull and returns 'm' (number of vertices in the hull)
+int __int_convex_hull(tsp_instance_t* instance, tsp_solution_t* solution) {
+    int n = instance->n_vertex;
+
+    // A. INITIALIZATION
+    // Strictly set ALL successors to -1 (nodes not in the cycle) and reset the cost
+    for (int i = 0; i < n; i++) {
+        solution->successors[i] = -1;
+    }
+    solution->cost = 0.0;
+
+    if (n < 3) return 0; // Return m=0 if there are not enough points for a cycle
+
+    // B. COPY POINTS FOR SORTING
+    hull_point_t* pts = (hull_point_t*)malloc(n * sizeof(hull_point_t));
+    for (int i = 0; i < n; i++) {
+        pts[i].id = i;
+        // Assign values directly to your vertex_t struct
+        pts[i].v.x = instance->points[i].x; 
+        pts[i].v.y = instance->points[i].y;
+    }
+
+    // C. SORTING (O(n log n))
+    qsort(pts, n, sizeof(hull_point_t), __cmp_points);
+
+    // D. MONOTONE CHAIN ALGORITHM
+    int* hull = (int*)malloc(2 * n * sizeof(int));
+    int k = 0;
+
+    // Build Lower Hull
+    for (int i = 0; i < n; i++) {
+        while (k >= 2 && __cross_product(pts[hull[k-2]].v, pts[hull[k-1]].v, pts[i].v) <= 0) {
+            k--;
+        }
+        hull[k++] = i;
+    }
+
+    // Build Upper Hull
+    for (int i = n - 2, t = k + 1; i >= 0; i--) {
+        while (k >= t && __cross_product(pts[hull[k-2]].v, pts[hull[k-1]].v, pts[i].v) <= 0) {
+            k--;
+        }
+        hull[k++] = i;
+    }
+
+    k--; // Remove duplicate (the last node coincides with the first)
+
+    // E. CYCLE CREATION AND COST CALCULATION
+    int m = k; // k is exactly the number 'm' of vertices in the Convex Hull
+    
+    for (int i = 0; i < m; i++) {
+        int current_node = pts[hull[i]].id;
+        int next_node = pts[hull[(i + 1) % m]].id;
+        
+        solution->successors[current_node] = next_node;
+        solution->cost += dist(current_node, next_node, instance); 
+    }
+
+    // F. CLEANUP AND RETURN
+    free(pts);
+    free(hull);
+    
+    return m;
+}
+
+//inserts node b after node a in solution that supports successors representation
+void __int_insert_successors_node(int a, int b,tsp_solution_t * solution){
+    tsp_die(TSP_DEBUG_BASIC, !solution || !solution->successors || solution->type != TSP_IMPL_SUCCESSOR, "Invalid input to __int_insert_\n");
+    
+    int n = solution->n_vertex;
+
+    tsp_die(TSP_DEBUG_BASIC, a>=n || a<0 || b>=n || b<0, "Invalid indexes!\n");
+    tsp_die(TSP_DEBUG_BASIC, solution->successors[a]==-1, "Wrong insertion index!\n");
+
+    //a->c => a->b->c
+    int c = solution->successors[a];
+    solution->successors[a] = b;
+    solution->successors[b] = c;
+}
+
+//END GEMINI-SLOP
+
+//greedy construction of the extra mileage heuristic using successors representation
+void extra_mileage_heuristic(tsp_instance_t* instance){
+    tsp_log(TSP_LOG_INFO, "Starting Extra Mileage Heuristic...");
+    tsp_die(TSP_DEBUG_BASIC, !instance|| !instance->points, "Invalid arguments for extra mileage: null instance or uninitialized points\n");
+
+    tsp_solution_t solution;
+    init_solution(&solution, TSP_IMPL_SUCCESSOR);
+
+    int n = instance->n_vertex;
+    int * partition = (int*)malloc(n * sizeof(int));
+
+    //init data space of solution that will be released in any case in free solution
+    solution.n_vertex = n;
+    solution.successors = (int*)malloc(n * sizeof(int));
+    solution.cost=0;
+
+    int m= __int_convex_hull(instance, &solution); //good initialization of the m-cycle
+    int curr_m = 0;
+
+    //We create a partition of nodes [A,B], A contains the m cycle nodes given by the convex_hull heuristic, while B contains all the other nodes
+    int back = n-1;
+    for(int i=0; i<n; i++){ 
+        if(solution.successors[i] !=-1){ //as a convention if the node i is not included in the m-cycle its successor value is -1
+            partition[curr_m++]=i; 
+        }
+        else{
+            partition[back--]=i; 
+        }
+    }
+
+    tsp_die(TSP_DEBUG_CAREFULL, m!=curr_m, "Inconsistency between returned value m, and observed value m\n");
+
+    int nodes_to_insert = n-m;
+    double minimum_mileage = PLUS_INF;
+    int entering_node = -1;
+    int insertion_node = -1;
+    int swap_partition_index =-1;
+
+    for(int k=0;k<nodes_to_insert;k++){
+        for(int i=0; i<n-m; i++){
+            for(int j=0; j<m;j++){
+                double extra_mileage = dist(partition[j], partition[m+i], instance) + dist(partition[m+i], solution.successors[partition[j]], instance) - dist(partition[j], solution.successors[partition[j]], instance);
+                if(extra_mileage<minimum_mileage){
+                    minimum_mileage=extra_mileage;
+                    entering_node=partition[m+i];
+                    insertion_node=partition[j];
+                    swap_partition_index=m+i;
+                }
+            }
+        }
+
+        tsp_die(TSP_DEBUG_BASIC, entering_node==-1 || insertion_node==-1 || minimum_mileage==PLUS_INF||swap_partition_index==-1, "No node found for the extra mileage algorithm!\n");
+        //tsp_die(TSP_DEBUG_CAREFULL,minimum_mileage<0,"Negative Extra Mileage found!\n"); VERY INTERESTING FACT ABOUT TSPLIB GEOMETRY
+        
+        __int_insert_successors_node(insertion_node, entering_node, &solution);
+        solution.cost+=minimum_mileage;
+        __int_swap_array_pos(partition, swap_partition_index, m++);
+
+        //resetting values to default
+        minimum_mileage=PLUS_INF;
+        entering_node=-1;
+        insertion_node=-1; 
+        swap_partition_index = -1;   
+    }
+
+    if(__int_swap_if_new_optimal_found(&instance->optimal_solution, &solution)){
+        tsp_log(TSP_LOG_RESULTS, "New optimal solution found with extra mileage heuristic!\nCost of new solution: [%lf]\n",instance->optimal_solution.cost);
+    }
+    else{
+        tsp_log(TSP_LOG_RESULTS, "Old optimal has better cost!\nOld cost: [%lf], New cost: [%lf]\n",instance->optimal_solution.cost, solution.cost);
+        free(solution.successors);
+    }
+    
+    free(partition);
 }
