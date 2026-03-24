@@ -78,7 +78,12 @@ void __int_write_tour_succ(FILE *file, const tsp_instance_t *instance, const tsp
 // Pass the open pipe into the function!
 void plot_tsp_solution(const tsp_instance_t *instance, const tsp_solution_t *sol) {
     // Aggiunto il controllo per sol->successors al posto di sol->tour
-    tsp_die(TSP_DEBUG_BASIC, !instance || !sol || !is_plot_open(instance) || !sol->data, "Invalid input to plot_tsp_solution\n");
+    if(!is_plot_open(instance)){
+        tsp_log(TSP_LOG_WARNING, "Warning: Plot is not initialized. Call init_plot() before plotting.\n");
+        return;
+    }
+
+    tsp_die(TSP_DEBUG_BASIC, !instance || !sol  || !sol->data, "Invalid input to plot_tsp_solution\n");
 
     // 2. Write the tour to a temporary file (CRITICAL FOR ZOOMING)
     FILE *tempData = fopen(instance->plot_filepath, "w");
