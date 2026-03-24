@@ -723,6 +723,7 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
     tsp_log(TSP_LOG_INFO, "Nearest Neighbor Heuristic completed!\n");
 }
 
+
 //START GEMINI-SLOP
 
 // 1. Cross product using your vertex_t struct
@@ -833,79 +834,174 @@ void __int_insert_successors_node(int a, int b,tsp_solution_t * solution){
 }
 
 //END GEMINI-SLOP
+typedef struct {
+    //partion of nodes inserted in the cycle [0,curr_m] are nodes in the cycle the others aren't
+    int* partition;
+    //best_insertion_node[i] holds at the iteration j the best position in the partial cycle to insert the node i
+    int* best_insertion_node;
+    //for each best_inserition[i], best_extra_mileage[i] hold the cost of inserting node i after best_insertion_node[i]
+    double* best_extra_mileage;
+    //current size of the partial cycle
+    int curr_m;
+} tsp_em_cache_t;
 
-//greedy construction of the extra mileage heuristic using successors representation
+//internal helper function for updating the cache
+void __int_calculate_best_inserting_arc(tsp_instance_t* instance, tsp_solution_t* solution, int node_to_insert, tsp_em_cache_t* cache) {
+    
+    double min_val = PLUS_INF;
+    int best_node = -1;
+    
+    // Usa cache->partition e cache->curr_m
+    for (int j = 0; j < cache->curr_m; j++) {
+        int iter_node = cache->partition[j];
+        int next_node = solution->successors[iter_node]; 
+        
+        double val = dist(iter_node, node_to_insert, instance) + 
+                     dist(node_to_insert, next_node, instance) - 
+                     dist(iter_node, next_node, instance);
+                     
+        if (val < min_val) {
+            min_val = val;
+            best_node = iter_node;
+        }
+    }
+    
+    cache->best_extra_mileage[node_to_insert] = min_val;
+    cache->best_insertion_node[node_to_insert] = best_node;
+}
+
+void __int_update_cache(tsp_instance_t* instance, tsp_solution_t* solution, int insertion_node, int entering_node, int old_successor, tsp_em_cache_t* cache){
+    int n = instance->n_vertex;
+    
+    //for each node outside the partition there are 2 new position to be inserted between insertion_node and entering_node, between entering_node and old_successor
+    //if one of the two has lower cost than the old best you need to update the ds
+    for(int j=cache->curr_m; j<n;j++){
+        int curr_node = cache->partition[j]; 
+        if(cache->best_insertion_node[curr_node] == insertion_node) {
+            __int_calculate_best_inserting_arc(instance, solution, curr_node, cache);
+        }
+        else{
+            double extra_mileage = dist(insertion_node, curr_node, instance)+dist(curr_node, entering_node, instance)-dist(insertion_node,entering_node,instance);
+
+            if(extra_mileage<cache->best_extra_mileage[curr_node]){
+                cache->best_extra_mileage[curr_node]=extra_mileage;
+                cache->best_insertion_node[curr_node]=insertion_node;
+            }
+
+            extra_mileage = dist(entering_node, curr_node, instance)+dist(curr_node, old_successor, instance)-dist(entering_node,old_successor,instance);
+
+            if(extra_mileage<cache->best_extra_mileage[curr_node]){
+                cache->best_extra_mileage[curr_node]=extra_mileage;
+                cache->best_insertion_node[curr_node]=entering_node;
+            }
+        }
+        
+    }
+}
+
+void __int_insert_node_in_cycle(tsp_solution_t* solution, int insertion_node, int entering_node, double extra_mileage) {
+    
+    int old_successor = solution->successors[insertion_node];
+    
+    solution->successors[insertion_node] = entering_node;
+    solution->successors[entering_node] = old_successor;
+
+    solution->cost += extra_mileage;
+}
+
+void __int_init_cache(tsp_instance_t* instance, tsp_solution_t* solution, tsp_em_cache_t* cache, int m){
+    int n =solution->n_vertex;
+    cache->partition = (int*)malloc(n * sizeof(int));
+    cache->best_insertion_node = (int*)malloc(n * sizeof(int));
+    cache->best_extra_mileage = (double*)malloc(n*sizeof(double));
+
+    //We create a partition of nodes [A,B], A contains the m cycle nodes given by the convex_hull heuristic, while B contains all the other nodes
+    int back = n-1;
+    int init_m = 0;
+    for(int i=0; i<n; i++){ 
+        if(solution->successors[i] !=-1){ //as a convention if the node i is not included in the m-cycle its successor value is -1
+            cache->partition[init_m++]=i; 
+        }
+        else{
+            cache->partition[back--]=i; 
+        }
+    }
+
+    cache->curr_m=init_m;
+
+    //Initialize the data structures after the m cycle is given
+    //already inserted nodes (m-cycle) have non invalid values in the ds
+    for(int i=0; i<m;i++){
+        int curr_node = cache->partition[i];
+        cache->best_insertion_node[curr_node]=-1;
+        cache->best_extra_mileage[curr_node]=PLUS_INF;
+    }
+
+    for(int i=m; i<n;i++){
+        int curr_node = cache->partition[i]; //current node to evaluate (in the set of nodes outside the cycle)
+        __int_calculate_best_inserting_arc(instance, solution, curr_node, cache);
+    }
+}
+
+void free_cache(tsp_em_cache_t* cache){
+    free(cache->best_insertion_node);
+    free(cache->best_extra_mileage);
+    free(cache->partition);
+}
+
+
 void extra_mileage_heuristic(tsp_instance_t* instance){
-    tsp_log(TSP_LOG_INFO, "Starting Extra Mileage Heuristic...");
+    tsp_log(TSP_LOG_INFO, "Starting Extra Mileage Heuristic...\n");
     tsp_die(TSP_DEBUG_BASIC, !instance|| !instance->points, "Invalid arguments for extra mileage: null instance or uninitialized points\n");
 
     tsp_solution_t solution;
     init_solution(&solution, TSP_IMPL_SUCCESSOR);
 
-    int n = instance->n_vertex;
-    int * partition = (int*)malloc(n * sizeof(int));
-
     //init data space of solution that will be released in any case in free solution
+    int n = instance->n_vertex;
     solution.n_vertex = n;
     solution.successors = (int*)malloc(n * sizeof(int));
     solution.cost=0;
 
     int m= __int_convex_hull(instance, &solution); //good initialization of the m-cycle
-    int curr_m = 0;
 
-    //We create a partition of nodes [A,B], A contains the m cycle nodes given by the convex_hull heuristic, while B contains all the other nodes
-    int back = n-1;
-    for(int i=0; i<n; i++){ 
-        if(solution.successors[i] !=-1){ //as a convention if the node i is not included in the m-cycle its successor value is -1
-            partition[curr_m++]=i; 
-        }
-        else{
-            partition[back--]=i; 
-        }
-    }
+    tsp_em_cache_t cache;
+    __int_init_cache(instance, &solution, &cache, m);
 
-    tsp_die(TSP_DEBUG_CAREFULL, m!=curr_m, "Inconsistency between returned value m, and observed value m\n");
+    //Insert nodes outside of the m-cycle
+    for(int i=m; i<n;i++){
+        int insertion_node=-1;
+        int entering_node=-1;
+        int best_j = -1; //keep track of the swap position for the partition
+        double extra_mileage=PLUS_INF;
 
-    int nodes_to_insert = n-m;
-    double minimum_mileage = PLUS_INF;
-    int entering_node = -1;
-    int insertion_node = -1;
-    int swap_partition_index =-1;
-
-    for(int k=0;k<nodes_to_insert;k++){
-        for(int i=0; i<n-m; i++){
-            for(int j=0; j<m;j++){
-                double extra_mileage = dist(partition[j], partition[m+i], instance) + dist(partition[m+i], solution.successors[partition[j]], instance) - dist(partition[j], solution.successors[partition[j]], instance);
-                if(extra_mileage<minimum_mileage){
-                    minimum_mileage=extra_mileage;
-                    entering_node=partition[m+i];
-                    insertion_node=partition[j];
-                    swap_partition_index=m+i;
-                }
+        //find best extra mileage
+        for(int j=cache.curr_m;j<n;j++){
+            if(extra_mileage>cache.best_extra_mileage[cache.partition[j]]){
+                extra_mileage = cache.best_extra_mileage[cache.partition[j]];
+                insertion_node = cache.best_insertion_node[cache.partition[j]];
+                entering_node = cache.partition[j];
+                best_j=j;
             }
         }
-
-        tsp_die(TSP_DEBUG_BASIC, entering_node==-1 || insertion_node==-1 || minimum_mileage==PLUS_INF||swap_partition_index==-1, "No node found for the extra mileage algorithm!\n");
-        //tsp_die(TSP_DEBUG_CAREFULL,minimum_mileage<0,"Negative Extra Mileage found!\n"); VERY INTERESTING FACT ABOUT TSPLIB GEOMETRY
         
-        __int_insert_successors_node(insertion_node, entering_node, &solution);
-        solution.cost+=minimum_mileage;
-        __int_swap_array_pos(partition, swap_partition_index, m++);
+        tsp_die(TSP_DEBUG_BASIC, insertion_node==-1 || entering_node==-1 || best_j==-1 || extra_mileage==PLUS_INF,"No insertion node found for node: %i, at iteration %i\n",cache.partition[i],i);
+        
+        //add entering node in the cycle
+        int old_successor = solution.successors[insertion_node]; 
+        
+        __int_insert_node_in_cycle(&solution, insertion_node, entering_node, extra_mileage);
 
-        //resetting values to default
-        minimum_mileage=PLUS_INF;
-        entering_node=-1;
-        insertion_node=-1; 
-        swap_partition_index = -1;   
+        cache.best_insertion_node[entering_node]=-1;
+        cache.best_extra_mileage[entering_node]=PLUS_INF;
+
+        //swap in the partition and update curr_m
+        __int_swap_array_pos(cache.partition, best_j, cache.curr_m++);
+
+        __int_update_cache(instance, &solution, insertion_node, entering_node, old_successor, &cache);
     }
 
-    if(__int_swap_if_new_optimal_found(&instance->optimal_solution, &solution)){
-        tsp_log(TSP_LOG_RESULTS, "New optimal solution found with extra mileage heuristic!\nCost of new solution: [%lf]\n",instance->optimal_solution.cost);
-    }
-    else{
-        tsp_log(TSP_LOG_RESULTS, "Old optimal has better cost!\nOld cost: [%lf], New cost: [%lf]\n",instance->optimal_solution.cost, solution.cost);
-        free(solution.successors);
-    }
-    
-    free(partition);
+    __int_swap_if_new_optimal_found(&instance->optimal_solution,&solution);
+
+    free_cache(&cache);
 }
