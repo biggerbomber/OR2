@@ -8,10 +8,28 @@ void __int_swap_array_pos(int* array, int a, int b){ //funny xor gemini solution
     array[a] ^= array[b];
 }
 
+double  __int_compute_delta_2opt(tsp_instance_t* instance, int idx_a, int idx_b){
+    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !instance->optimal_solution.data,    "Invalid input to __int_compute_delta_2opt\n");
+    tsp_die(TSP_DEBUG_BASIC, instance->optimal_solution.type != TSP_IMPL_PERMUTATION,               "Invalid solution type for __int_compute_delta_2opt. Expected TSP_IMPL_PERMUTATION.\n");
+    tsp_die(TSP_DEBUG_BASIC, idx_a < 0 || idx_b < 0 || idx_a >= instance->optimal_solution.n_vertex || idx_b >= instance->optimal_solution.n_vertex, "Invalid indices for __int_compute_delta_2opt\n");
+
+    int n = instance->optimal_solution.n_vertex;
+
+    int a      = instance->optimal_solution.tour[idx_a];
+    int b      = instance->optimal_solution.tour[idx_b%n]; //wrap around to the start of the tour
+    int a_next = instance->optimal_solution.tour[(idx_a+1)%n];
+    int b_next = instance->optimal_solution.tour[(idx_b+1)%n];
+
+    return    dist(a, b, instance) 
+            + dist(a_next, b_next, instance) 
+            - dist(a, a_next, instance) 
+            - dist(b, b_next, instance);
+}
+
 void __int_find_best_2opt_move(tsp_instance_t* instance,int* idx_a_out, int * idx_b_out, double* delta_out){
-    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !instance->optimal_solution.data, "Invalid input to __int_find_best_2opt_move\n");
-    tsp_die(TSP_DEBUG_BASIC, instance->optimal_solution.type != TSP_IMPL_PERMUTATION, "Invalid solution type for __int_find_best_2opt_move. Expected TSP_IMPL_PERMUTATION.\n");
-    tsp_die(TSP_DEBUG_BASIC, !idx_a_out || !idx_b_out || !delta_out, "Output parameters cannot be null in __int_find_best_2opt_move\n");
+    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !instance->optimal_solution.data,    "Invalid input to __int_find_best_2opt_move\n");
+    tsp_die(TSP_DEBUG_BASIC, instance->optimal_solution.type != TSP_IMPL_PERMUTATION,               "Invalid solution type for __int_find_best_2opt_move. Expected TSP_IMPL_PERMUTATION.\n");
+    tsp_die(TSP_DEBUG_BASIC, !idx_a_out || !idx_b_out || !delta_out,                                "Output parameters cannot be null in __int_find_best_2opt_move\n");
 
     double best_delta = PLUS_INF;
     int best_a_idx = -1;
@@ -21,28 +39,29 @@ void __int_find_best_2opt_move(tsp_instance_t* instance,int* idx_a_out, int * id
 
     for(int idx_a=0; idx_a<n-1; idx_a++){
         for(int idx_b=idx_a+2; idx_b<n+(idx_a>0); idx_b++){ 
-            int a = instance->optimal_solution.tour[idx_a];
-            int b = instance->optimal_solution.tour[idx_b%n]; //wrap around to the start of the tour
-            int a_next = instance->optimal_solution.tour[(idx_a+1)%n];
-            int b_next = instance->optimal_solution.tour[(idx_b+1)%n];
+            int a       = instance->optimal_solution.tour[idx_a];
+            int b       = instance->optimal_solution.tour[idx_b%n]; //wrap around to the start of the tour
+            int a_next  = instance->optimal_solution.tour[(idx_a+1)%n];
+            int b_next  = instance->optimal_solution.tour[(idx_b+1)%n];
 
-            double delta = dist(a, b, instance) + dist(a_next, b_next, instance) - dist(a, a_next, instance) - dist(b, b_next, instance);
+            double delta = __int_compute_delta_2opt(instance, idx_a, idx_b%n);
           
             if(delta < best_delta){
                 best_delta = delta;
                 best_a_idx = idx_a;
-                best_b_idx = idx_b;
+                best_b_idx = idx_b%n;
             }
         }
     }
 
+    //output the best move found
     *idx_a_out = best_a_idx;
     *idx_b_out = best_b_idx;
     *delta_out = best_delta;
 }
 void __int_apply_2opt_move(tsp_instance_t* instance,int idx_a, int idx_b, double delta){
-    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !instance->optimal_solution.data, "Invalid input to __int_apply_2opt_move\n");
-    tsp_die(TSP_DEBUG_BASIC, instance->optimal_solution.type != TSP_IMPL_PERMUTATION, "Invalid solution type for __int_apply_2opt_move. Expected TSP_IMPL_PERMUTATION.\n");
+    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !instance->optimal_solution.data,    "Invalid input to __int_apply_2opt_move\n");
+    tsp_die(TSP_DEBUG_BASIC, instance->optimal_solution.type != TSP_IMPL_PERMUTATION,               "Invalid solution type for __int_apply_2opt_move. Expected TSP_IMPL_PERMUTATION.\n");
     tsp_die(TSP_DEBUG_BASIC, idx_a < 0 || idx_b < 0 || idx_a >= instance->optimal_solution.n_vertex || idx_b >= instance->optimal_solution.n_vertex, "Invalid indices for __int_apply_2opt_move\n");
 
     int n = instance->optimal_solution.n_vertex;
@@ -65,6 +84,9 @@ void refining_heuristic_2opt(tsp_instance_t* instance){
     tsp_die(TSP_DEBUG_BASIC,    !instance || !instance->points || !instance->optimal_solution.data, "Invalid input to refining_heuristic_2opt\n");
     tsp_die(TSP_DEBUG_BASIC,    instance->optimal_solution.type != TSP_IMPL_PERMUTATION,            "Invalid solution type for refining_heuristic_2opt. Expected TSP_IMPL_PERMUTATION.\n");
     
+    double  delta   = PLUS_INF;
+    int     counter = 0; // used to limit the number of plots 1/10 will be submitted
+
     if(is_time_expired(instance)) {
         tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,0); 
         return;
@@ -72,19 +94,20 @@ void refining_heuristic_2opt(tsp_instance_t* instance){
 
     check_optimal_tour(instance); //check that the current solution is valid before trying to refine it
 
-    double delta = PLUS_INF;
-    
     do{
+        int idx_a, idx_b;
+
         if(is_time_expired(instance)) {
             tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,0); 
             return;
         }
 
-        int idx_a, idx_b;
         __int_find_best_2opt_move(instance, &idx_a, &idx_b, &delta);
 
         if(delta < -EPSILON){
+
             __int_apply_2opt_move(instance, idx_a, idx_b, delta);
+
             tsp_log(TSP_LOG_RESULTS, "Applied 2-opt move: swapped edges (%d, %d) and (%d, %d) with cost improvement of %lf\n", 
                 instance->optimal_solution.tour[idx_a], instance->optimal_solution.tour[(idx_a+1)%instance->optimal_solution.n_vertex],
                 instance->optimal_solution.tour[idx_b%instance->optimal_solution.n_vertex], instance->optimal_solution.tour[(idx_b+1)%instance->optimal_solution.n_vertex],
@@ -92,11 +115,15 @@ void refining_heuristic_2opt(tsp_instance_t* instance){
         }
 
         check_optimal_tour(instance); //check that the new solution is valid after applying the move
-        if(rand()%10==0){
+
+        if(counter%10 == 0){
+            //tsp_log(TSP_LOG_WARNING, "Plotting intermediate solution after %d improving 2-opt moves...\n", counter);
             plot_tsp_optimal_solution(instance); 
         }
+        counter++; 
+
         tsp_log(TSP_LOG_INFO, "Current optimal solution cost: %lf\n", instance->optimal_solution.cost);
-        ///sleep(1); //slow down the execution to make it easier to see the improvements in the plot and logs
+
     }while (delta < 0);
 
     tsp_log(TSP_LOG_RESULTS, "No improving 2-opt move found! Local optimum reached.\n");
@@ -135,7 +162,7 @@ void __int_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* 
 
     tsp_die(TSP_DEBUG_BASIC,    !instance || !solution || !instance->points || solution->data,  "Invalid input to __int_nearest_neighbor_heuristic\n");
     tsp_die(TSP_DEBUG_BASIC,    solution->type != TSP_IMPL_PERMUTATION,                         "Invalid solution type for __int_nearest_neighbor_heuristic. Expected TSP_IMPL_PERMUTATION.\n");
-    tsp_die(TSP_DEBUG_BASIC, starting_node < 0 || starting_node >= instance->n_vertex,       "Invalid starting node index for __int_nearest_neighbor_heuristic\n");
+    tsp_die(TSP_DEBUG_BASIC,    starting_node < 0 || starting_node >= instance->n_vertex,       "Invalid starting node index for __int_nearest_neighbor_heuristic\n");
  
     solution->n_vertex = instance->n_vertex;
     solution->tour = (int*)malloc(instance->n_vertex * sizeof(int));
@@ -228,8 +255,7 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
             break;
         } 
 
-        if(swap_done && is_plot_open(instance))
-            plot_tsp_optimal_solution(instance);
+        if(swap_done) plot_tsp_optimal_solution(instance);
     }
 
     free(shuffled_starting_nodes);
