@@ -33,8 +33,11 @@ int main(int argc, char **argv) {
         init_plot(&instance, TSP_PLOT_INTERACTIVE);
 
         compute_distances_matrix(&instance);
-        //nearest_neighbor_heuristic(&instance);
-        extra_mileage_heuristic(&instance);
+        nearest_neighbor_heuristic(&instance);
+        //extra_mileage_heuristic(&instance);
+        start_timer(&instance); //restart timer before the local search, so the time limit is not affected by the construction phase
+        instance.timelimit_sec = 40; // set a time limit for the local search, so it does not run indefinitely on large instances. This is just for testing purposes, it can be set from command line with -tl or -time_limit
+        refining_heuristic_2opt(&instance);
         check_optimal_tour(&instance);
 
         plot_tsp_optimal_solution(&instance);
