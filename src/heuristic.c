@@ -373,7 +373,7 @@ void __int_longest_edge(tsp_instance_t* instance, tsp_solution_t* solution){
         }
     }
 
-    solution->cost=max_distance;
+    solution->cost=2*max_distance;
 
     tsp_die(TSP_DEBUG_PEDANTIC, a==-1 || b==-1, "No longest edge found!\n");
 
@@ -493,7 +493,7 @@ void __int_init_cache(tsp_instance_t* instance, tsp_solution_t* solution, tsp_em
     }
 }
 
-void free_cache(tsp_em_cache_t* cache){
+void __int_free_cache(tsp_em_cache_t* cache){
     free(cache->best_insertion_node);
     free(cache->best_extra_mileage);
     free(cache->partition);
@@ -519,14 +519,8 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
 
     } 
     
-    int curr_m = 0;
     //init data space of solution that will be released in any case in free solution
     int n = instance->n_vertex;
-    solution.n_vertex = n;
-    solution.successors = (int*)malloc(n * sizeof(int));
-    solution.cost=0;
-
-    __int_convex_hull(instance, &solution); //good initialization of the m-cycle
 
     tsp_em_cache_t cache;
     __int_init_cache(instance, &solution, &cache);
@@ -566,5 +560,5 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
 
     __int_swap_if_new_optimal_found(&instance->optimal_solution,&solution);
 
-    free_cache(&cache);
+    __int_free_cache(&cache);
 }
