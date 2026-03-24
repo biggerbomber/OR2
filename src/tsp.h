@@ -20,7 +20,7 @@
 
 
 #define VERBOSE TSP_LOG_INFO        // LOG LEVEL USED DURING THE EXECUTION
-#define DEBUG   TSP_DEBUG_PEDANTIC  // DEBUG LEVEL USED DURING THE EXECUTION
+#define DEBUG   TSP_DEBUG_PEDANTIC // DEBUG LEVEL USED DURING THE EXECUTION
 #define IS_DISTANCES_ENABLED 1      // DISABLES THE USE OF _DISTANCES MATRIX IF SET TO 0
 
 #define EPSILON 1e-6                // CONSTANT USED FOR NUMERICAL TOLERANCE
@@ -109,7 +109,7 @@ double dist(int a, int b, tsp_instance_t* instance);
 double compute_cost_optimal_tour(tsp_instance_t* instance);
 double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution);
 
-//######################### PLotting functions ############################
+//######################### Plotting functions ############################
 
 // Plot the solution using Gnuplot
 //this initialize the window and the plot settings, it has to be called before plotting any solution
@@ -132,6 +132,8 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance);
 //greedy construction: takes as input an istance and calculates the extra mileage solution for that istance, the initial m-cycle is calculated internally
 void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_init_type_t init_type);
 
+
+void refining_heuristic_2opt(tsp_instance_t* instance);
 
 //############################ Debugging functions #################################
 

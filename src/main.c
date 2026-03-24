@@ -4,31 +4,31 @@
 
 void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name);
 
-void test_init_in_extra_mileage(tsp_instance_t *instance){
+void test_init_in_extra_mileage(int n){
 
     tsp_log(TSP_LOG_INFO, "Starting test_init_in_extra_mileage...\n");
-
-    int n = instance->n_vertex;
     
     double cost;
     int counter = 0;
+    tsp_instance_t instance;
+
     for(int i =0; i<100; i++){
-        init_instance(instance, TSP_IMPL_PERMUTATION);
-        instance->n_vertex = n;
-        instance->seed = rand();
+        init_instance(&instance, TSP_IMPL_PERMUTATION);
+        instance.n_vertex = n;
+        instance.seed = rand();
 
-        generate_random_instance(instance);
-        compute_distances_matrix(instance);
+        generate_random_instance(&instance);
+        compute_distances_matrix(&instance);
 
-        extra_mileage_heuristic(instance, TSP_LONGEST_EDGE); //is the init actually better?
-        check_optimal_tour(instance);
+        extra_mileage_heuristic(&instance, TSP_LONGEST_EDGE); //is the init actually better?
+        check_optimal_tour(&instance);
 
-        cost = instance->optimal_solution.cost;
+        cost = instance.optimal_solution.cost;
 
-        extra_mileage_heuristic(instance, TSP_CONVEX_HULL); 
-        check_optimal_tour(instance);
+        extra_mileage_heuristic(&instance, TSP_CONVEX_HULL); 
+        check_optimal_tour(&instance);
 
-        if(cost>instance->optimal_solution.cost){ //better solution is found
+        if(cost>instance.optimal_solution.cost){ //better solution is found
             counter++;
             tsp_log(TSP_LOG_RESULTS, "Convex hull is Better! [%i]\n", i);
         }
@@ -37,7 +37,7 @@ void test_init_in_extra_mileage(tsp_instance_t *instance){
         }
 
 
-        free_tsp_instance(instance);
+        free_tsp_instance(&instance);
     }
 
     tsp_log(TSP_LOG_RESULTS, "Convex hull is better than longest edge in %i %% of the times\n", counter);
@@ -76,7 +76,13 @@ int main(int argc, char **argv) {
         //check_optimal_tour(&instance);
         //plot_tsp_optimal_solution(&instance);
 
-        test_init_in_extra_mileage(&instance);
+        test_init_in_extra_mileage(instance.n_vertex);
+        nearest_neighbor_heuristic(&instance);
+        //extra_mileage_heuristic(&instance);
+        start_timer(&instance); //restart timer before the local search, so the time limit is not affected by the construction phase
+        instance.timelimit_sec = 40; // set a time limit for the local search, so it does not run indefinitely on large instances. This is just for testing purposes, it can be set from command line with -tl or -time_limit
+        refining_heuristic_2opt(&instance);
+        check_optimal_tour(&instance);
 
         free_tsp_instance(&instance);
         free_tsp_solution(&solution);

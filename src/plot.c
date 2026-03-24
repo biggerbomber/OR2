@@ -56,7 +56,15 @@ void __int_write_tour_perm(FILE *file, const tsp_instance_t *instance, const tsp
 
 void __int_write_tour_succ(FILE *file, const tsp_instance_t *instance, const tsp_solution_t *solution){
     int current_node = 0; // We can safely start from node 0
-    for (int i = 0; i < solution->n_vertex + 1; i++) {
+    int start_node = current_node;
+
+    for (int i= 0; i< solution->n_vertex; i++){
+        if(solution->successors[i] > 0 && solution->successors[i] < instance->n_vertex){
+           current_node = start_node = i;
+           break;
+        }
+    }
+    for (int i = 0; i < solution->n_vertex + 1 && current_node != start_node ||i==0; i++) {
         int idx = current_node;
         tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
 
