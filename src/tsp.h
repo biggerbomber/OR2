@@ -109,7 +109,7 @@ double dist(int a, int b, tsp_instance_t* instance);
 double compute_cost_optimal_tour(tsp_instance_t* instance);
 double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution);
 
-//######################### PLotting functions ############################
+//######################### Plotting functions ############################
 
 // Plot the solution using Gnuplot
 //this initialize the window and the plot settings, it has to be called before plotting any solution
