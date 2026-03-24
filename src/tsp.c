@@ -559,6 +559,36 @@ void __int_swap_array_pos(int* array, int a, int b){ //funny xor gemini solution
     array[a] ^= array[b];
 }
 
+void __int_find_best_2opt_move(tsp_instance_t* instance,int* a_out, int * b_out, double* delta_out);
+void __int_apply_2opt_move(tsp_instance_t* instance,int a, int b_out);
+
+
+void refining_heuristic_2opt(tsp_instance_t* instance){
+    tsp_log(TSP_LOG_INFO, "Starting 2-opt Refining Heuristic...\n");
+
+    tsp_die(TSP_DEBUG_BASIC,    !instance || !instance->points || !instance->optimal_solution.data, "Invalid input to refining_heuristic_2opt\n");
+    tsp_die(TSP_DEBUG_BASIC,    instance->optimal_solution.type != TSP_IMPL_PERMUTATION,            "Invalid solution type for refining_heuristic_2opt. Expected TSP_IMPL_PERMUTATION.\n");
+    
+    if(is_time_expired(instance)) {
+        tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,0); 
+        return;
+    }
+
+    check_optimal_tour(instance); //check that the current solution is valid before trying to refine it
+
+    double delta = -1;
+    while (delta < 0)
+    {
+        /* code */
+    }
+    
+
+
+
+}
+
+
+
 //this moves the solution from src to dest without copying the tour array (to avoid memory leaks and double free) and leaves src in a valid but empty state
 void __int_move_solution(tsp_solution_t* dest, tsp_solution_t* src){
     tsp_die(TSP_DEBUG_BASIC, !dest || !src, "Invalid input to __int_move_solution\n");
