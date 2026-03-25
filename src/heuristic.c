@@ -95,8 +95,13 @@ void refining_heuristic_2opt(tsp_instance_t* instance){
     tsp_log(TSP_LOG_INFO, "Starting 2-opt Refining Heuristic...\n");
 
     tsp_die(TSP_DEBUG_BASIC,    !instance || !instance->points || !instance->optimal_solution.data, "Invalid input to refining_heuristic_2opt\n");
-    tsp_die(TSP_DEBUG_BASIC,    instance->optimal_solution.type != TSP_IMPL_PERMUTATION,            "Invalid solution type for refining_heuristic_2opt. Expected TSP_IMPL_PERMUTATION.\n");
-    
+    if(instance->optimal_solution.type == TSP_IMPL_SUCCESSOR){
+        successor_to_permutation(&instance->optimal_solution);
+    }
+    else {
+       tsp_die(TSP_DEBUG_BASIC,    instance->optimal_solution.type != TSP_IMPL_PERMUTATION,         "Invalid solution type for refining_heuristic_2opt. Expected TSP_IMPL_PERMUTATION or TSP_IMPL_SUCCESSOR.\n");
+    }
+
     double  delta   = PLUS_INF;
     int     counter = 0; // used to limit the number of plots 1/10 will be submitted
 
@@ -574,6 +579,7 @@ void __int_compute_next_step(tsp_instance_t* instance, tsp_em_step_t* vars, tsp_
 
 //greedy construction of the extra mileage heuristic using successors representation
 void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_init_type_t init_type){
+    
     if(is_time_expired(instance)){
         tsp_log(TSP_LOG_WARNING, "Time has Expired skipping Extra Mileage Heuristic\n");
         return;
@@ -624,7 +630,11 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
         __int_update_cache(instance, &solution, vars.insertion_node, vars.entering_node, old_successor, &cache);
     }
 
-    __int_swap_if_new_optimal_found(&instance->optimal_solution,&solution);
+    int swap_done = __int_swap_if_new_optimal_found(&instance->optimal_solution,&solution);
+    if(swap_done) plot_tsp_optimal_solution(instance);
+    //sleep(5); to observe solution before refinement
+
+    tsp_log(TSP_LOG_INFO, "Extra Mileage Heuristic completed! Elapsed time for the computation: %lf\n", (double)time(NULL)-instance->start_time_sec);
 
     __int_free_cache(&cache);
 }

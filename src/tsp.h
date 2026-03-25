@@ -14,6 +14,7 @@
 #include <string.h>
 #include <time.h>
 #include <stdarg.h>
+#include <unistd.h>
 
 
 #include "enums.h"
@@ -98,6 +99,9 @@ void load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* soluti
 //Fills the istance with random vertexs
 //the random positions of the instances are generated in the range [0, RANDOM_BOARD_SIZE]
 void generate_random_instance(tsp_instance_t* instance);
+
+void permutation_to_successor(tsp_solution_t* solution);
+void successor_to_permutation(tsp_solution_t* solution);
 
 
 //################ Helper functions ###################################

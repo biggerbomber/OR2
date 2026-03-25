@@ -112,7 +112,7 @@ double compute_cost_partial_tour(tsp_instance_t* instance, tsp_solution_t* solut
         }
     }
 
-    for (int i = 0; i < (solution->n_vertex + 1 && current_node != start_node) ||(i==0); i++) {
+    for (int i = 0; (i < solution->n_vertex + 1 && current_node != start_node) ||(i==0); i++) {
         int idx = current_node;
         tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
 
@@ -120,6 +120,8 @@ double compute_cost_partial_tour(tsp_instance_t* instance, tsp_solution_t* solut
         
         current_node = solution->successors[current_node];
     }
+
+    tsp_die(TSP_DEBUG_BASIC, fabs(cost-solution->cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",cost,solution->cost );
     
     return cost;
 }

@@ -124,7 +124,7 @@ void load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
     fclose(file);
 }
 
-void __int_permutation_to_successor(tsp_solution_t* solution){
+void permutation_to_successor(tsp_solution_t* solution){
     tsp_die(TSP_DEBUG_BASIC,solution->type != TSP_IMPL_PERMUTATION,"Error: Solution type must be TSP_IMPL_PERMUTATION to convert to successor representation.\n");
 
     int* successors = (int*)malloc(solution->n_vertex * sizeof(int));
@@ -141,7 +141,7 @@ void __int_permutation_to_successor(tsp_solution_t* solution){
     solution->type = TSP_IMPL_SUCCESSOR;
 }
 
-void __int_successor_to_permutation(tsp_solution_t* solution){
+void successor_to_permutation(tsp_solution_t* solution){
     tsp_die(TSP_DEBUG_BASIC,solution->type != TSP_IMPL_SUCCESSOR,"Error: Solution type must be TSP_IMPL_SUCCESSOR to convert to permutation representation.\n");
 
     int* tour = (int*)malloc(solution->n_vertex * sizeof(int));
@@ -273,7 +273,7 @@ void __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution,
 
     //convert of required by the user
     if(out_type == TSP_IMPL_SUCCESSOR){
-        __int_permutation_to_successor(solution);
+        permutation_to_successor(solution);
     }
 
     check_tour(instance, solution);
