@@ -137,8 +137,27 @@ void __int_permutation_to_successor(tsp_solution_t* solution){
     }
 
     free(solution->tour);
-    solution->successors = successors;
+    solution->data = successors;
     solution->type = TSP_IMPL_SUCCESSOR;
+}
+
+void __int_successor_to_permutation(tsp_solution_t* solution){
+    tsp_die(TSP_DEBUG_BASIC,solution->type != TSP_IMPL_SUCCESSOR,"Error: Solution type must be TSP_IMPL_SUCCESSOR to convert to permutation representation.\n");
+
+    int* tour = (int*)malloc(solution->n_vertex * sizeof(int));
+    tsp_die(TSP_DEBUG_BASIC,!tour,"Error: Memory allocation failed for successor array.\n");
+
+    int current_node = 0;
+    tour[0] = current_node;
+    
+    for(int i = 1; i < solution->n_vertex; i++){
+        current_node = solution->successors[current_node];
+        tour[i] = current_node;
+    }
+
+    free(solution->successors);
+    solution->data = tour;
+    solution->type = TSP_IMPL_PERMUTATION;
 }
 
 
@@ -351,5 +370,4 @@ void generate_random_instance(tsp_instance_t* instance){
             instance->points[i].x = __int_get_random_coord();
             instance->points[i].y = __int_get_random_coord();
     }
-
 }

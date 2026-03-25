@@ -154,6 +154,7 @@ void refining_heuristic_2opt(tsp_instance_t* instance);
 // Explodes if false
 void check_optimal_tour(tsp_instance_t* instance);
 void check_tour(tsp_instance_t* instance, tsp_solution_t* solution);
+double compute_cost_partial_tour(tsp_instance_t* instance, tsp_solution_t* solution);
 
 
 //dies if the boolean condition is true and the debug level is high enough, otherwise does nothing
