@@ -48,10 +48,12 @@ void __int_write_tour_perm(FILE *file, const tsp_instance_t *instance, const tsp
         int idx = solution->tour[i];
         tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
 
-        fprintf(file, "%lf %lf\n", instance->points[idx].x, instance->points[idx].y);
+        // Added %d to write the node index as the third column
+        fprintf(file, "%lf %lf %d\n", instance->points[idx].x, instance->points[idx].y, idx);
     }
     int first = solution->tour[0];
-    fprintf(file, "%lf %lf\n", instance->points[first].x, instance->points[first].y); //last line
+    // Write the first node again to close the loop, including its index
+    fprintf(file, "%lf %lf %d\n", instance->points[first].x, instance->points[first].y, first); //last line
 }
 
 void __int_write_tour_succ(FILE *file, const tsp_instance_t *instance, const tsp_solution_t *solution){
@@ -78,7 +80,6 @@ void __int_write_tour_succ(FILE *file, const tsp_instance_t *instance, const tsp
 
 // Pass the open pipe into the function!
 void plot_tsp_solution(const tsp_instance_t *instance, const tsp_solution_t *sol) {
-    // Aggiunto il controllo per sol->successors al posto di sol->tour
     if(!is_plot_open(instance)){
         tsp_log(TSP_LOG_WARNING, "Warning: Plot is not initialized. Call init_plot() before plotting.\n");
         return;
@@ -106,8 +107,6 @@ void plot_tsp_solution(const tsp_instance_t *instance, const tsp_solution_t *sol
     // Close the file so Gnuplot can read it safely
     fclose(tempData); 
 
-    //fprintf(instance->gnuplotPipe, "clear\n"); // Clear previous plot
-
     fprintf(instance->gnuplotPipe, "set title 'TSP Solution - Cost: %.2f'\n", sol->cost);
     fprintf(instance->gnuplotPipe, "set xlabel 'X Coordinate'\n");
     fprintf(instance->gnuplotPipe, "set ylabel 'Y Coordinate'\n");
@@ -116,10 +115,18 @@ void plot_tsp_solution(const tsp_instance_t *instance, const tsp_solution_t *sol
 
     fprintf(instance->gnuplotPipe, "set style line 1 lc rgb 'blue' pt 7 ps 0.5 lw 2\n");
 
-
-    // 4. Plot from the FILE, not the stream. 
+    // 4. Plot from the FILE.
+    // We use two plot commands separated by a comma: 
+    // - 'using 1:2' draws the lines and points.
+    // - 'using 1:2:3' draws the labels from the 3rd column, offset slightly so they don't cover the point.
+#if PLOT_PRINT_LABELS
+    fprintf(instance->gnuplotPipe, 
+            "plot '%s' using 1:2 with linespoints ls 1 title 'Tour', "
+            "'%s' using 1:2:3 with labels font \",8\" offset char 0.5,0.5 notitle\n", 
+            instance->plot_filepath, instance->plot_filepath);
+#else
     fprintf(instance->gnuplotPipe, "plot '%s' with linespoints ls 1 title 'Tour'\n", instance->plot_filepath);
-
+#endif
     // 5. Force the commands through the pipe
     fflush(instance->gnuplotPipe);
 }
