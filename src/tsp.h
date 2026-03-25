@@ -127,7 +127,7 @@ void init_plot(tsp_instance_t* instance, enum tsp_plot_type_t pt);
 //this function removes the temporary file used for plotting. 
 void close_plot(tsp_instance_t* instance);
 
-int is_plot_open(tsp_instance_t* instance);
+int is_plot_open(const tsp_instance_t* instance);
 
 //these functions overwrite the current plot with the new one
 void plot_tsp_optimal_solution(const tsp_instance_t *inst);

@@ -7,14 +7,14 @@ void init_plot(tsp_instance_t* instance, enum tsp_plot_type_t pt){
 
 
     char command_f[] = "env -i DISPLAY=$DISPLAY PATH=$PATH gnuplot %s";
-    char command[2* sizeof(command_f)] = {};
+    char command[2* sizeof(command_f)] = { 0};
     char * flag = "";
 
     if(pt != TSP_PLOT_INTERACTIVE){
         flag = "-persist";
     }
 
-    int res_1 = snprintf(command,sizeof(command),command_f,flag);
+    snprintf(command,sizeof(command),command_f,flag);
 
     // 'env -i' pulisce tutto l'ambiente. Ripristiniamo solo DISPLAY (per la grafica) 
     // e PATH (per trovare gnuplot), ignorando le librerie rotte di Snap.
@@ -64,7 +64,7 @@ void __int_write_tour_succ(FILE *file, const tsp_instance_t *instance, const tsp
            break;
         }
     }
-    for (int i = 0; i < solution->n_vertex + 1 && current_node != start_node ||i==0; i++) {
+    for (int i = 0; (i < solution->n_vertex + 1 && current_node != start_node) || (i == 0); i++) {
         int idx = current_node;
         tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
 
@@ -148,6 +148,6 @@ void close_plot(tsp_instance_t* instance){
 }
 
 
-int is_plot_open(tsp_instance_t* instance){
+int is_plot_open(const tsp_instance_t* instance){
     return (int)(long)instance->gnuplotPipe;
 }

@@ -86,8 +86,8 @@ int main(int argc, char **argv) {
     case TSP_EXTRA_MILEAGE:
 
         instance.optimal_solution.type  = TSP_IMPL_SUCCESSOR;
-        
-        extra_mileage_heuristic(&instance, TSP_EXTRA_MILEAGE);
+
+        extra_mileage_heuristic(&instance, TSP_CONVEX_HULL);
         break;
     default:
         tsp_die(TSP_DEBUG_BASIC, 1, "Invalid greedy solution type specified in instance\n");
