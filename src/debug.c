@@ -62,7 +62,9 @@ void __int_check_tour_succ(tsp_instance_t* instance, tsp_solution_t* solution){
     }
 
     tsp_die(TSP_DEBUG_CAREFULL,current!=0,"Not a Tour: Last node's successor is not the starting node!\n");
-    tsp_die(TSP_DEBUG_CAREFULL,fabs(compute_cost_tour(instance,solution) - solution->cost) > EPSILON, "Cost mismatch between instance and solution!\n");
+    
+    double a =compute_cost_tour(instance,solution);
+    tsp_die(TSP_DEBUG_CAREFULL,fabs(a - solution->cost) > EPSILON, "Cost mismatch between instance and solution!\n");
 
     for(int i=0 ; i< instance->n_vertex; i++){
         tsp_die(TSP_DEBUG_CAREFULL,visited[i]!=1,"Found Unvisited Nodes!\n");
