@@ -497,7 +497,7 @@ double debug_compute_cost_partial_tour(tsp_instance_t* instance, tsp_solution_t*
         }
     }
 
-    for (int i = 0; i < solution->n_vertex + 1 && current_node != start_node ||i==0; i++) {
+    for (int i = 0; i < (solution->n_vertex + 1 && current_node != start_node) ||(i==0); i++) {
         int idx = current_node;
         tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
 
