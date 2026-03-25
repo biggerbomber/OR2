@@ -59,8 +59,16 @@ typedef struct {
 
     double* _distances; // _cost[i*n+j] will be the cost of the arc i->j
 
+    int generate_randomly; // flag to indicate if the instance is generated randomly
+    enum tsp_instance_greedy_sol_type_t greedy_sol_type; 
+    enum tsp_instance_refining_sol_type_t refining_sol_type;
+
+
     double timelimit_sec; // -1 THE TIME IS UNLIMITED
     double start_time_sec;
+    double fraction_time_for_greedy_sol; // fraction of the time limit to be used for the greedy solution, the remaining will be used for the refining heuristic
+
+
     tsp_solution_t optimal_solution; 
 
     int seed; // seed used for random instance generation, 0 if not generated randomly
@@ -94,6 +102,7 @@ void generate_random_instance(tsp_instance_t* instance);
 
 //starts a timer on the istance, the timelimit is set on the istance initialization
 void start_timer(tsp_instance_t* instance);
+void reset_timer(tsp_instance_t* instance);
 int  is_time_expired(tsp_instance_t* instance);
 
 //general function for calculating euclidean distance between 2 vertices

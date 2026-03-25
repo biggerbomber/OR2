@@ -4,6 +4,16 @@
 #include "terminal.h"
 #include <stdio.h>
 
+enum tsp_instance_greedy_sol_type_t{
+    TSP_NEAREST_NEIGHBOR = 0,   //greedy solution obtained with nearest neighbor heuristic
+    TSP_EXTRA_MILEAGE = 1            //greedy solution obtained with extra mileage heuristic
+};
+
+enum tsp_instance_refining_sol_type_t{
+    TSP_NO_REFINING = -1,        //no refining heuristic is applied after the greedy solution
+    TSP_2OPT = 0              //refining heuristic based on 2-opt moves
+};
+
 enum tsp_solution_type_t {
     TSP_IMPL_PERMUTATION = 0,   // TOUR REPRESENTATION: tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
     TSP_IMPL_SUCCESSOR = 1      // SUCCESSOR REPRESENTATION : successor[i] = j MEANS THE SUCCESSOR OF i IN THE TOUR IS j
@@ -50,5 +60,7 @@ static inline void tsp_print_header(enum  tsp_loglevel_t log_level ) {
     }
 }
 
+
+enum tsp_instance_greedy_sol_type_t parse_greedy_sol_type(const char* str);
 
 #endif  /* ERRORS_H_ */

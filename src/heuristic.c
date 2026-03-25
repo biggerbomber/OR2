@@ -98,7 +98,7 @@ void refining_heuristic_2opt(tsp_instance_t* instance){
         int idx_a, idx_b;
 
         if(is_time_expired(instance)) {
-            tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,0); 
+            tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]",(double)time(NULL)-instance->start_time_sec); 
             return;
         }
 
