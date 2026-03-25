@@ -1,8 +1,5 @@
 #include "tsp.h"
 
-
-
-
 void start_timer(tsp_instance_t* instance){
     tsp_log(TSP_LOG_INFO, "Starting timer...\n");
     if(instance->start_time_sec != 0){tsp_log(TSP_LOG_WARNING, "Timer already started! Restarting timer...\n");}
@@ -25,9 +22,6 @@ int is_time_expired(tsp_instance_t* instance){
 
 
 //computes euclidian distance for points in R^2 (with rounding to the nearest integer as specified by TSPLIB95)
-//this is slow
-//this will be the bottle neck
-//maybe use a matrix of distances to speed up
 // _cost[i*n+j] will be the cost of the arc i->j
 double euclidean_distance(vertex_t a, vertex_t b){
     return (int)(sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y))+0.5)+0.0;

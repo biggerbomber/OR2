@@ -7,3 +7,20 @@ enum tsp_instance_greedy_sol_type_t parse_greedy_sol_type(const char* str){
     tsp_die(__TSP_NO_DEBUG, 1, "Invalid greedy solution type: %s\n", str);
     return -1; // to silence compiler warning
 }
+
+void tsp_print_header(enum  tsp_loglevel_t log_level ) {
+    switch (log_level)
+    {
+    case TSP_LOG_WARNING:
+        printf(_PAINT(COLOR_BOLD COLOR_YELLOW, "[WARNING]: "));
+        break;
+    case TSP_LOG_RESULTS:
+        printf(_PAINT(COLOR_BOLD COLOR_GREEN, "[RESULT]: "));
+        break;
+    case TSP_LOG_INFO:
+        printf(_PAINT(COLOR_BOLD COLOR_WHITE, "[INFO]: "));
+        break;
+    default:
+        break;
+    }
+}

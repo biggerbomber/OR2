@@ -1,8 +1,5 @@
 #include "tsp.h"
 
-
-
-
 void __int_check_tour_perm(tsp_instance_t* instance, tsp_solution_t* solution){
 
     if(DEBUG==__TSP_NO_DEBUG){return;} //IF DEBUG LEVEL IS TOO LOW SKIP ALL CHECKS
@@ -98,3 +95,32 @@ void check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
 void check_optimal_tour(tsp_instance_t* instance){
     check_tour(instance, &instance->optimal_solution);
 }
+
+double compute_cost_partial_tour(tsp_instance_t* instance, tsp_solution_t* solution){
+    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || !solution->data,    "Invalid arguments for compute cost partial tour function!\n");
+    tsp_die(TSP_DEBUG_CAREFULL, !instance->n_vertex || !solution->n_vertex,                     "Instance or solution is empty!\n");
+    
+    int current_node = 0; // We can safely start from node 0
+    int start_node = current_node;
+
+    double cost=0;
+
+    for (int i= 0; i< solution->n_vertex; i++){
+        if(solution->successors[i] > 0 && solution->successors[i] < instance->n_vertex){
+           current_node = start_node = i;
+           break;
+        }
+    }
+
+    for (int i = 0; i < (solution->n_vertex + 1 && current_node != start_node) ||(i==0); i++) {
+        int idx = current_node;
+        tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
+
+        cost+=dist(current_node,solution->successors[current_node], instance);
+        
+        current_node = solution->successors[current_node];
+    }
+    
+    return cost;
+}
+

@@ -43,24 +43,8 @@ enum tsp_plot_type_t{
     TSP_PLOT_INTERACTIVE //this will be zoomable and resizable on close_plot(), the program will halt in the meantime
 };
 
-static inline void tsp_print_header(enum  tsp_loglevel_t log_level ) {
-    switch (log_level)
-    {
-    case TSP_LOG_WARNING:
-        printf(_PAINT(COLOR_BOLD COLOR_YELLOW, "[WARNING]: "));
-        break;
-    case TSP_LOG_RESULTS:
-        printf(_PAINT(COLOR_BOLD COLOR_GREEN, "[RESULT]: "));
-        break;
-    case TSP_LOG_INFO:
-        printf(_PAINT(COLOR_BOLD COLOR_WHITE, "[INFO]: "));
-        break;
-    default:
-        break;
-    }
-}
-
 
 enum tsp_instance_greedy_sol_type_t parse_greedy_sol_type(const char* str);
+void tsp_print_header(enum  tsp_loglevel_t log_level );
 
 #endif  /* ERRORS_H_ */

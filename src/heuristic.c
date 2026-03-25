@@ -1,6 +1,7 @@
 #include "tsp.h"
 
 
+
 void __int_swap_array_pos(int* array, int a, int b){ //funny xor gemini solution lol
     if (a == b) return; //no swap needed (also a^b=0 if a=b)
     array[a] ^= array[b];
@@ -199,30 +200,30 @@ void __int_shuffle(int *array, int n) {
     if (n > 1) {
         for (int i = 0; i < n - 1; i++) {
         
-            int j = i + rand() / (RAND_MAX / (n - i) + 1);
+            int j    =  i + rand() / (RAND_MAX / (n - i) + 1);
             
-            int tmp = array[j];
-            array[j] = array[i];
-            array[i] = tmp;
+            int tmp  =  array[j];
+            array[j] =  array[i];
+            array[i] =  tmp;
         }
     }
 }
 
 //initilizes an array and shuffles it (random permutation)
 void __int_make_random_permutation(int * array, int n){
-    for(int i=0; i<n; i++){ array[i]=i;}
+    for(int i=0; i<n; i++){array[i]=i;}
     __int_shuffle(array,n);
 }
 
 //greedy construction of nearest neighbor
 void nearest_neighbor_heuristic(tsp_instance_t* instance){
-    tsp_log(TSP_LOG_INFO, "Starting Nearest Neighbor Heuristic...\n");
+    tsp_log(TSP_LOG_INFO,           "Starting Nearest Neighbor Heuristic...\n");
 
     tsp_die(TSP_DEBUG_BASIC,    !instance || !instance->points,                          "Invalid input to compute NN Heuristic\n");
     tsp_die(TSP_DEBUG_CAREFULL, instance->optimal_solution.type != TSP_IMPL_PERMUTATION, "Invalid solution type for nearest_neighbor_heuristic. Expected TSP_IMPL_PERMUTATION.\n");
     
     if(is_time_expired(instance)) {
-        tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,0); 
+        tsp_log(TSP_LOG_RESULTS,    "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,0); 
         return;
     }
     
@@ -266,7 +267,7 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
 // Returns > 0 if O-A-B make a left turn (counter-clockwise)
 // Returns < 0 if they make a right turn (clockwise)
 // Returns 0 if they are collinear
-double __cross_product(vertex_t O, vertex_t A, vertex_t B) {
+double __int_cross_product(vertex_t O, vertex_t A, vertex_t B) {
     return (A.x - O.x) * (B.y - O.y) - (A.y - O.y) * (B.x - O.x);
 }
 
@@ -277,7 +278,7 @@ typedef struct {
 } hull_point_t;
 
 // Comparator for qsort (sorts by X, then by Y)
-int __cmp_points(const void* a, const void* b) {
+int __int_cmp_points(const void* a, const void* b) {
     hull_point_t* p1 = (hull_point_t*)a;
     hull_point_t* p2 = (hull_point_t*)b;
     
@@ -315,7 +316,7 @@ void __int_convex_hull(tsp_instance_t* instance, tsp_solution_t* solution) {
     }
 
     // C. SORTING (O(n log n))
-    qsort(pts, n, sizeof(hull_point_t), __cmp_points);
+    qsort(pts, n, sizeof(hull_point_t), __int_cmp_points);
 
     // D. MONOTONE CHAIN ALGORITHM
     int* hull = (int*)malloc(2 * n * sizeof(int));
@@ -323,7 +324,7 @@ void __int_convex_hull(tsp_instance_t* instance, tsp_solution_t* solution) {
 
     // Build Lower Hull
     for (int i = 0; i < n; i++) {
-        while (k >= 2 && __cross_product(pts[hull[k-2]].v, pts[hull[k-1]].v, pts[i].v) <= 0) {
+        while (k >= 2 && __int_cross_product(pts[hull[k-2]].v, pts[hull[k-1]].v, pts[i].v) <= 0) {
             k--;
         }
         hull[k++] = i;
@@ -331,7 +332,7 @@ void __int_convex_hull(tsp_instance_t* instance, tsp_solution_t* solution) {
 
     // Build Upper Hull
     for (int i = n - 2, t = k + 1; i >= 0; i--) {
-        while (k >= t && __cross_product(pts[hull[k-2]].v, pts[hull[k-1]].v, pts[i].v) <= 0) {
+        while (k >= t && __int_cross_product(pts[hull[k-2]].v, pts[hull[k-1]].v, pts[i].v) <= 0) {
             k--;
         }
         hull[k++] = i;
@@ -417,9 +418,9 @@ typedef struct {
 } tsp_em_cache_t;
 
 double __int_compute_delta_em_(tsp_instance_t* instance, int a , int b, int c){
-    return dist(a, c, instance) + 
-                     dist(c, b, instance) - 
-                     dist(a, b, instance);             
+    return    dist(a, c, instance) 
+            + dist(c, b, instance) 
+            - dist(a, b, instance) ;             
 }
 
 //internal helper function for updating the cache
@@ -451,7 +452,7 @@ void __int_init_cache(tsp_instance_t* instance, tsp_solution_t* solution, tsp_em
     cache->best_insertion_node = (int*)malloc(n * sizeof(int));
     cache->best_extra_mileage = (double*)malloc(n*sizeof(double));
 
-    //We creatint n = instance->n_vertex;e a partition of nodes [A,B], A contains the m cycle nodes given by the convex_hull heuristic, while B contains all the other nodes
+    //We create a partition of nodes [A,B], A contains the m cycle nodes given by the convex_hull heuristic, while B contains all the other nodes
     int back = n-1;
     int init_m = 0;
     for(int i=0; i<n; i++){ 
@@ -477,35 +478,6 @@ void __int_init_cache(tsp_instance_t* instance, tsp_solution_t* solution, tsp_em
         int curr_node = cache->partition[i]; //current node to evaluate (in the set of nodes outside the cycle)
         __int_compute_best_inserting_arc(instance, solution, curr_node, cache);
     }
-}
-
-double debug_compute_cost_partial_tour(tsp_instance_t* instance, tsp_solution_t* solution){
-    int current_node = 0; // We can safely start from node 0
-    int start_node = current_node;
-
-    double cost=0;
-
-    for (int i= 0; i< solution->n_vertex; i++){
-        if(solution->successors[i] > 0 && solution->successors[i] < instance->n_vertex){
-           current_node = start_node = i;
-           break;
-        }
-    }
-
-    for (int i = 0; i < (solution->n_vertex + 1 && current_node != start_node) ||(i==0); i++) {
-        int idx = current_node;
-        tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
-
-        cost+=dist(current_node,solution->successors[current_node], instance);
-        
-        current_node = solution->successors[current_node];
-    }
-
-    tsp_die(TSP_DEBUG_BASIC, fabs(solution->cost-cost) >EPSILON,"VALORI DI COSTO NON COMPATIBILI: %f, %f \n", cost,solution->cost );
-
-    return cost;
-
-
 }
 
 void __int_insert_node_in_cycle(tsp_solution_t* solution, int insertion_node, int entering_node, double extra_mileage) {
@@ -547,8 +519,6 @@ void __int_update_cache(tsp_instance_t* instance, tsp_solution_t* solution, int 
     }
 }
 
-
-
 void __int_free_cache(tsp_em_cache_t* cache){
     free(cache->best_insertion_node);
     free(cache->best_extra_mileage);
@@ -585,6 +555,10 @@ void __int_compute_next_step(tsp_instance_t* instance, tsp_em_step_t* vars, tsp_
 
 //greedy construction of the extra mileage heuristic using successors representation
 void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_init_type_t init_type){
+    if(is_time_expired(instance)){
+        tsp_log(TSP_LOG_WARNING, "Time has Expired skipping Extra Mileage Heuristic\n");
+        return;
+    }
     tsp_log(TSP_LOG_INFO, "Starting Extra Mileage Heuristic...\n");
     tsp_die(TSP_DEBUG_BASIC, !instance|| !instance->points, "Invalid arguments for extra mileage: null instance or uninitialized points\n");
 
@@ -603,7 +577,7 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
 
     } 
 
-    tsp_die(TSP_DEBUG_BASIC, fabs(debug_compute_cost_partial_tour(instance, &solution)-solution.cost)>EPSILON,"VALORI DI COSTO NON COMPATIBILI: %f, %f \n",debug_compute_cost_partial_tour(instance, &solution),solution.cost );
+    tsp_die(TSP_DEBUG_BASIC, fabs(compute_cost_partial_tour(instance, &solution)-solution.cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",compute_cost_partial_tour(instance, &solution),solution.cost );
 
     //init data space of solution that will be released in any case in free solution
     int n = instance->n_vertex;
@@ -620,7 +594,7 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
         
         __int_insert_node_in_cycle(&solution, vars.insertion_node, vars.entering_node, vars.extra_mileage);
 
-        tsp_die(TSP_DEBUG_BASIC, fabs(debug_compute_cost_partial_tour(instance, &solution)-solution.cost)>EPSILON,"VALORI DI COSTO NON COMPATIBILI: %f, %f \n",debug_compute_cost_partial_tour(instance, &solution),solution.cost );
+        tsp_die(TSP_DEBUG_BASIC, fabs(compute_cost_partial_tour(instance, &solution)-solution.cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",compute_cost_partial_tour(instance, &solution),solution.cost );
 
         cache.best_insertion_node[vars.entering_node]=-1;
         cache.best_extra_mileage[vars.entering_node]=PLUS_INF;
