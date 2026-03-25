@@ -72,6 +72,7 @@ void __int_write_tour_succ(FILE *file, const tsp_instance_t *instance, const tsp
         
         current_node = solution->successors[current_node];
     }
+    fprintf(file, "%lf %lf\n", instance->points[start_node].x, instance->points[start_node].y); //last line
 }
 
 

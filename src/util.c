@@ -10,6 +10,11 @@ void start_timer(tsp_instance_t* instance){
     instance->start_time_sec = (double)time(NULL);
 }
 
+void reset_timer(tsp_instance_t* instance){
+    tsp_log(TSP_LOG_INFO, "Resetting timer...\n");
+    instance->start_time_sec = 0;
+}
+
 int is_time_expired(tsp_instance_t* instance){
     if(instance->timelimit_sec < 0) return 0; // time is unlimited
 

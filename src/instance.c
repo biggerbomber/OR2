@@ -280,6 +280,10 @@ void init_instance(tsp_instance_t* instance, enum tsp_solution_type_t solution_t
     memset(instance, 0, sizeof(tsp_instance_t));
     instance->timelimit_sec = -1; // default to unlimited time
     instance->start_time_sec = 0; // default to no start time
+    instance->fraction_time_for_greedy_sol = 1; // default to using all of the time for the greedy solution
+    instance->greedy_sol_type = TSP_NEAREST_NEIGHBOR; // default greedy solution type
+    instance->refining_sol_type = TSP_NO_REFINING; // default refining solution type
+    instance->generate_randomly = 1; // default to generate random instance
     init_solution(&instance->optimal_solution, solution_type);
 }
 

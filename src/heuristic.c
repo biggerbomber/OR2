@@ -98,7 +98,7 @@ void refining_heuristic_2opt(tsp_instance_t* instance){
         int idx_a, idx_b;
 
         if(is_time_expired(instance)) {
-            tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,0); 
+            tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]",(double)time(NULL)-instance->start_time_sec); 
             return;
         }
 
@@ -582,6 +582,9 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
         __int_swap_array_pos(cache.partition, best_j, cache.curr_m++);
 
         __int_update_cache(instance, &solution, insertion_node, entering_node, old_successor, &cache);
+
+        plot_tsp_solution(instance, &solution);
+        //sleep(0.05); //sleep for a while to make the plot visible
     }
 
     __int_swap_if_new_optimal_found(&instance->optimal_solution,&solution);
