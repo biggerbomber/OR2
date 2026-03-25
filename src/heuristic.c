@@ -39,11 +39,6 @@ void __int_find_best_2opt_move(tsp_instance_t* instance,int* idx_a_out, int * id
 
     for(int idx_a=0; idx_a<n-1; idx_a++){
         for(int idx_b=idx_a+2; idx_b<n+(idx_a>0); idx_b++){ 
-            int a       = instance->optimal_solution.tour[idx_a];
-            int b       = instance->optimal_solution.tour[idx_b%n]; //wrap around to the start of the tour
-            int a_next  = instance->optimal_solution.tour[(idx_a+1)%n];
-            int b_next  = instance->optimal_solution.tour[(idx_b+1)%n];
-
             double delta = __int_compute_delta_2opt(instance, idx_a, idx_b%n);
           
             if(delta < best_delta){
