@@ -178,7 +178,7 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
         if ( strcmp(argv[i],"-n") == 0 ) {  inst->n_vertex = atoi(argv[++i]); generate_random = 1;continue; } 				// generate random instance
         if( strcmp(argv[i],"-seed") == 0 ) {  inst->seed = atoi(argv[++i]); continue; } 
         if ( strcmp(argv[i],"-2opt") == 0 ) {inst->refining_sol_type = TSP_2OPT; do_refining = 1; continue; }	
-        if( strcmp(argv[i], "-fract_gen_time") == 0 ) { inst->fraction_time_for_greedy_sol = atof(argv[++i]); continue; }
+        if( strcmp(argv[i], "-gen_time") == 0 ) { inst->fraction_time_for_greedy_sol = atof(argv[++i]); continue; }
         if( strcmp(argv[i], "-cnstr") == 0 ) { inst->greedy_sol_type = parse_greedy_sol_type(argv[++i]); continue; }
 		if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									                    // help
 		if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									                    // help
@@ -193,7 +193,7 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
 		printf("-time_limit|-tl %lf\n", inst->timelimit_sec); 
         printf("-n %d\n", inst->n_vertex);
         printf("-seed %d\n", inst->seed); 
-        printf("-fract_gen_time %lf\n", inst->fraction_time_for_greedy_sol);
+        printf("-gen_time %lf\n", inst->fraction_time_for_greedy_sol);
         printf("-cnstr %s\n", inst->greedy_sol_type == TSP_NEAREST_NEIGHBOR ? "nn" : "em");
 		printf("\nenter -help or --help for help\n");
 		printf("----------------------------------------------------------------------------------------------\n\n");
