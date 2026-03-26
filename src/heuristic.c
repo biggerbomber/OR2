@@ -380,6 +380,8 @@ void __int_convex_hull(tsp_instance_t* instance, tsp_solution_t* solution) {
     free(hull);
 }
 
+//END GEMINI-SLOP
+
 //inserts node b after node a in solution that supports successors representation
 void __int_insert_successors_node(int a, int b,tsp_solution_t * solution){
     tsp_die(TSP_DEBUG_BASIC, !solution || !solution->successors || solution->type != TSP_IMPL_SUCCESSOR, "Invalid input to __int_insert_\n");
@@ -395,7 +397,6 @@ void __int_insert_successors_node(int a, int b,tsp_solution_t * solution){
     solution->successors[b] = c;
 }
 
-//END GEMINI-SLOP
 
 void __int_longest_edge(tsp_instance_t* instance, tsp_solution_t* solution){
     tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || solution->type!=TSP_IMPL_SUCCESSOR, "Invalid input to __int_longest_edge\n");
