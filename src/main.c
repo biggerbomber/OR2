@@ -188,9 +188,6 @@ int main(int argc, char **argv) {
         nearest_neighbor_heuristic(&instance);
         break;
     case TSP_EXTRA_MILEAGE:
-
-        instance.optimal_solution.type  = TSP_IMPL_SUCCESSOR;
-
         extra_mileage_heuristic(&instance, TSP_LONGEST_EDGE);
         break;
     default:

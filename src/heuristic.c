@@ -603,10 +603,14 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
 
     } 
 
+    plot_tsp_solution(instance, &solution);
+    sleep(2);
+
     tsp_die(TSP_DEBUG_BASIC, fabs(compute_cost_partial_tour(instance, &solution)-solution.cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",compute_cost_partial_tour(instance, &solution),solution.cost );
 
     //init data space of solution that will be released in any case in free solution
     int n = instance->n_vertex;
+    int counter = 0; // used to limit the number of plots 1/10 will be submitted
 
     tsp_em_cache_t cache;
     __int_init_cache(instance, &solution, &cache);
@@ -629,11 +633,16 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
         __int_swap_array_pos(cache.partition, vars.best_j, cache.curr_m++);
 
         __int_update_cache(instance, &solution, vars.insertion_node, vars.entering_node, old_successor, &cache);
+        
+        if(counter % 5 == 0) {
+            plot_tsp_solution(instance, &solution);
+        }
+        counter++;
     }
 
     int swap_done = __int_swap_if_new_optimal_found(&instance->optimal_solution,&solution);
     if(swap_done) plot_tsp_optimal_solution(instance);
-    //sleep(5); to observe solution before refinement
+    sleep(5);
 
     tsp_log(TSP_LOG_INFO, "Extra Mileage Heuristic completed! Elapsed time for the computation: %lf\n", (double)time(NULL)-instance->start_time_sec);
 
