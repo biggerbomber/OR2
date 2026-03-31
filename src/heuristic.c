@@ -689,7 +689,7 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
         counter++;
     }
 
-    int swap_done = __int_swap_if_new_optimal_found(&instance->optimal_solution,&solution);
+    int swap_done = _swap_if_new_optimal_found(&instance->optimal_solution,&solution);
     if(swap_done) plot_tsp_optimal_solution(instance);
     sleep(5);
 
