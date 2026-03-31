@@ -42,7 +42,6 @@ void plot_tsp_optimal_solution(const tsp_instance_t *inst) {
     plot_tsp_solution(inst, &inst->optimal_solution);
 }
 
-
 void __int_write_tour_perm(FILE *file, const tsp_instance_t *instance, const tsp_solution_t *solution){
     for(int i=0; i<solution->n_vertex; i++){
         int idx = solution->tour[i];
@@ -56,28 +55,6 @@ void __int_write_tour_perm(FILE *file, const tsp_instance_t *instance, const tsp
     fprintf(file, "%lf %lf %d\n", instance->points[first].x, instance->points[first].y, first); //last line
 }
 
-void __int_write_tour_succ(FILE *file, const tsp_instance_t *instance, const tsp_solution_t *solution){
-    int current_node = 0; // We can safely start from node 0
-    int start_node = current_node;
-
-    for (int i= 0; i< solution->n_vertex; i++){
-        if(solution->successors[i] > 0 && solution->successors[i] < instance->n_vertex){
-           current_node = start_node = i;
-           break;
-        }
-    }
-    for (int i = 0; (i < solution->n_vertex + 1 && current_node != start_node) || (i == 0); i++) {
-        int idx = current_node;
-        tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
-
-        fprintf(file, "%lf %lf\n", instance->points[idx].x, instance->points[idx].y);
-        
-        current_node = solution->successors[current_node];
-    }
-    fprintf(file, "%lf %lf\n", instance->points[start_node].x, instance->points[start_node].y); //last line
-}
-
-
 // Pass the open pipe into the function!
 void plot_tsp_solution(const tsp_instance_t *instance, const tsp_solution_t *sol) {
     if(!is_plot_open(instance)){
@@ -85,24 +62,15 @@ void plot_tsp_solution(const tsp_instance_t *instance, const tsp_solution_t *sol
         return;
     }
 
-    tsp_die(TSP_DEBUG_BASIC, !instance || !sol  || !sol->data, "Invalid input to plot_tsp_solution\n");
+    tsp_die(TSP_DEBUG_BASIC, !instance || !sol  || !sol->tour, "Invalid input to plot_tsp_solution\n");
 
     // 2. Write the tour to a temporary file (CRITICAL FOR ZOOMING)
     FILE *tempData = fopen(instance->plot_filepath, "w");
     tsp_die(TSP_DEBUG_BASIC, !tempData, "Error: Unable to open temporary data file for plotting.\n");
 
-    switch (sol->type)
-    {
-    case TSP_IMPL_PERMUTATION:
-        __int_write_tour_perm(tempData, instance, sol);
-        break;
-    case TSP_IMPL_SUCCESSOR:
-        __int_write_tour_succ(tempData, instance, sol);
-        break;
-    default:
-        tsp_die(TSP_DEBUG_BASIC, 1, "Invalid solution type for plot_tsp_solution.\n");
-        break;
-    }
+   
+    __int_write_tour_perm(tempData, instance, sol);
+ 
 
     // Close the file so Gnuplot can read it safely
     fclose(tempData); 

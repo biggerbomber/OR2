@@ -303,7 +303,7 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
 		printf("----------------------------------------------------------------------------------------------\n\n");
 	}    
 
-    tsp_die(__TSP_NO_DEBUG, !(load_from_file || generate_random), "No valid instance generator specified, either -file or -n must be specified\n");
+    tsp_die(__DIE, !(load_from_file || generate_random), "No valid instance generator specified, either -file or -n must be specified\n");
     if(load_from_file)
     {
         inst->generate_randomly = 0;
@@ -321,7 +321,7 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
 	
 	if ( help ) {
         printf("Skill issue!!! :)\n");
-        tsp_die(__TSP_NO_DEBUG,1,"Exiting... wrong parameters\n");
+        tsp_die(__DIE,1,"Exiting... wrong parameters\n");
     }
 
 }  
