@@ -478,8 +478,11 @@ void _init_cache(tsp_instance_t* instance, tsp_solution_t* solution, tsp_em_cach
     }
 
     for(int i =0; i<initial_m;i++){
-        int pos_in_partition = _find_array_index(&cache->partition[i], n-i,solution->tour[i]); // requires a global search
-        _swap_array_pos(cache->partition, i, pos_in_partition);  
+        int relative_pos = _find_array_index(&cache->partition[i], n - i, solution->tour[i]); 
+        tsp_die(TSP_DEBUG_BASIC, relative_pos == -1, "Initial cycle node not found in partition!\n");
+        
+        int absolute_pos = i + relative_pos; 
+        _swap_array_pos(cache->partition, i, absolute_pos);
     }
 
     cache->curr_m=initial_m;
@@ -647,7 +650,7 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
         // 3. Inserimento nel ciclo passando curr_m
         _insert_node_in_cycle(&solution, vars.insertion_node, vars.entering_node, vars.extra_mileage, cache.curr_m);
 
-        tsp_die(TSP_DEBUG_BASIC, fabs(compute_cost_partial_tour(instance, &solution, cache.curr_m)-solution.cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",compute_cost_partial_tour(instance, &solution, cache.curr_m),solution.cost );
+        tsp_die(TSP_DEBUG_BASIC, fabs(compute_cost_partial_tour(instance, &solution, cache.curr_m+1)-solution.cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",compute_cost_partial_tour(instance, &solution, cache.curr_m+1),solution.cost );
 
         cache.best_insertion_node[vars.entering_node]=-1;
         cache.best_extra_mileage[vars.entering_node]=PLUS_INF;
@@ -668,7 +671,7 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
     if(update_done) plot_tsp_optimal_solution(instance);
     sleep(5);
 
-    tsp_log(TSP_LOG_INFO, "Extra Mileage Heuristic completed! Elapsed time for the computation: %lf\n", (double)time(NULL)-instance->start_time_sec);
+    tsp_log(TSP_LOG_RESULTS, "Extra Mileage Heuristic completed! Elapsed time for the computation: %lf\n", (double)time(NULL)-instance->start_time_sec);
 
     _free_cache(&cache);
 }
