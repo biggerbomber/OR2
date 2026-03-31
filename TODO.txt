@@ -113,7 +113,16 @@
     
     -Fix compute distant matrix define, now it does not deactivate the computation of the matrix
 
-
+31-03-26
+    -STUPIFY CODE!
+        - remove successor
+        - simplify extra mielage
+        - add checks 
+            - fix check_tour
+        - update functions parameters (2 opt)
+        - simplify update incumbent
+        - simpify main function
+        - simplify header file 
 
 
 
