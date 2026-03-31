@@ -181,7 +181,9 @@ int main(int argc, char **argv) {
     instance.timelimit_sec = total_time_limit * instance.fraction_time_for_greedy_sol; // set the time limit for the greedy solution, as a fraction of the total time limit
     start_timer(&instance); 
 
-    //constructive euristic
+    //call a driver function tsp_optimize
+
+    //constructive heuristic
     switch (instance.greedy_sol_type)
     {
     case TSP_NEAREST_NEIGHBOR:

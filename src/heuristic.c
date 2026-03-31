@@ -91,6 +91,7 @@ void __int_apply_2opt_move(tsp_instance_t* instance,int idx_a, int idx_b, double
 }
 
 
+//to be applied to a single solution not only incumbment
 void refining_heuristic_2opt(tsp_instance_t* instance){
     tsp_log(TSP_LOG_INFO, "Starting 2-opt Refining Heuristic...\n");
 
@@ -109,7 +110,8 @@ void refining_heuristic_2opt(tsp_instance_t* instance){
         tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,0); 
         return;
     }
-
+    
+    //useless
     check_optimal_tour(instance); //check that the current solution is valid before trying to refine it
 
     do{
@@ -122,7 +124,7 @@ void refining_heuristic_2opt(tsp_instance_t* instance){
 
         __int_find_best_2opt_move(instance, &idx_a, &idx_b, &delta);
 
-        if(delta < EPSILON){
+        if(delta < -EPSILON){
 
             __int_apply_2opt_move(instance, idx_a, idx_b, delta);
 
@@ -157,6 +159,7 @@ void __int_move_solution(tsp_solution_t* dest, tsp_solution_t* src){
 
     free_tsp_solution(dest); //free the destination solution to avoid memory leaks
 
+    //copy the solution don't copy the pointer
     dest->cost = src->cost;
     dest->n_vertex = src->n_vertex;
     dest->successors = src->successors;
@@ -171,7 +174,10 @@ void __int_move_solution(tsp_solution_t* dest, tsp_solution_t* src){
 int __int_swap_if_new_optimal_found(tsp_solution_t* optimal, tsp_solution_t* candidate) {
     tsp_die(TSP_DEBUG_BASIC, !optimal || !candidate, "Invalid input to __int_swap_if_new_optimal_found\n");
 
-    if (!(candidate->cost < optimal->cost)) return 0;
+    //check if sol is feasible
+
+    //use epsilon
+    if (!(candidate->cost < optimal->cost-EPSILON)) return 0;
 
     __int_move_solution(optimal, candidate);
     return 1; 
@@ -225,6 +231,8 @@ void __int_shuffle(int *array, int n) {
         for (int i = 0; i < n - 1; i++) {
         
             int j    =  i + rand() / (RAND_MAX / (n - i) + 1);
+
+            tsp_die(TSP_DEBUG_BASIC, (j>n-1 || j<i), "Invalid index generated\n");
             
             int tmp  =  array[j];
             array[j] =  array[i];
@@ -239,6 +247,7 @@ void __int_make_random_permutation(int * array, int n){
     __int_shuffle(array,n);
 }
 
+//log the starting nodes at each iteration 
 //greedy construction of nearest neighbor
 void nearest_neighbor_heuristic(tsp_instance_t* instance){
     tsp_log(TSP_LOG_INFO,           "Starting Nearest Neighbor Heuristic...\n");
@@ -255,6 +264,7 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
     tsp_die(TSP_DEBUG_BASIC,    !shuffled_starting_nodes, "Memory allocation for shuffled_starting_nodes failed!\n");
 
 
+    //use rand 01
     __int_make_random_permutation(shuffled_starting_nodes, instance->n_vertex);
  
     for(int i=0;i<instance->n_vertex;i++){
@@ -265,6 +275,7 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
         __int_nearest_neighbor_heuristic(instance, &current_solution, shuffled_starting_nodes[i]);
         check_tour(instance, &current_solution);
 
+        tsp_log(TSP_LOG_RESULTS, "NN: Starting node: %4d, Cost: %10.4lf, Incumbment: %10.4lf %c, Time: %6.1lf\n", shuffled_starting_nodes[i] ,current_solution.cost, instance->optimal_solution.cost, (current_solution.cost <instance->optimal_solution.cost -EPSILON ? '*':' '), (double)time(NULL)-instance->start_time_sec);
         int swap_done = __int_swap_if_new_optimal_found(&instance->optimal_solution,  &current_solution);
 
         free_tsp_solution(&current_solution);
