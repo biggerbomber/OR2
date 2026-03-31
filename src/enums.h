@@ -14,11 +14,6 @@ enum tsp_instance_refining_sol_type_t{
     TSP_2OPT = 0              //refining heuristic based on 2-opt moves
 };
 
-enum tsp_solution_type_t {
-    TSP_IMPL_PERMUTATION = 0,   // TOUR REPRESENTATION: tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
-    TSP_IMPL_SUCCESSOR = 1      // SUCCESSOR REPRESENTATION : successor[i] = j MEANS THE SUCCESSOR OF i IN THE TOUR IS j
-};
-
 enum tsp_extra_mileage_init_type_t{
     TSP_LONGEST_EDGE = 0,       // NAIVE INITIALIZATION OF THE M-CYCLE
     TSP_CONVEX_HULL = 1         // SMARTER INITIALIZATION OF THE M-CYCLE
@@ -32,7 +27,7 @@ enum tsp_loglevel_t {           // ERRORS ARE LOGGED INDEPENDENTLY OF LOGLEVEL B
 };
 
 enum tsp_debuglevel_t {
-    __TSP_NO_DEBUG = -1,        // NO DEBUG
+    _DIE = -1,        // NO DEBUG
     TSP_DEBUG_BASIC = 0,        // ONLY CHECKS THAT IF THEY FAIL STOP THE PROGRAM
     TSP_DEBUG_CAREFULL = 1,     // CONTROLS NUMERICAL CORRECTNESS OF METHODS 
     TSP_DEBUG_PEDANTIC = 2      // I LOVE DEBUGGING
