@@ -427,10 +427,10 @@ int _longest_edge(tsp_instance_t* instance, tsp_solution_t* solution){
     tsp_die(TSP_DEBUG_PEDANTIC, a==-1 || b==-1, "No longest edge found!\n");
 
     for(int i=0; i<n; i++){
-        solution->successors[i]=-1;
+        solution->tour[i]=-1;
     }  
     solution->tour[0]=a;
-    solution->successors[1]=b;
+    solution->tour[1]=b;
 
     return 2;
 }
