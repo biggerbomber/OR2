@@ -92,7 +92,7 @@ void _apply_2opt_move(tsp_instance_t* instance,tsp_solution_t* solution, int idx
 void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution){
     tsp_log(TSP_LOG_INFO, "Starting 2-opt Refining Heuristic...\n");
 
-    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution , !solution->tour, "Invalid input to refining_heuristic_2opt\n");
+    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || !solution->tour, "Invalid input to refining_heuristic_2opt\n");
     tsp_die(TSP_DEBUG_CAREFULL, check_tour(instance,solution), "Solution passed is not valid");
    
     double  delta   = PLUS_INF;
@@ -441,7 +441,7 @@ void _compute_best_inserting_arc(tsp_instance_t* instance, tsp_solution_t* solut
         // Il nodo successivo (con wrap-around all'inizio se siamo all'ultimo elemento)
         int next_node = solution->tour[(j + 1) % cache->curr_m]; 
         
-        double val = __int_compute_delta_em_(instance, iter_node, next_node, node_to_insert);
+        double val = _compute_delta_em_(instance, iter_node, next_node, node_to_insert);
                      
         if (val < min_val) {
             min_val = val;
@@ -478,7 +478,6 @@ void _init_cache(tsp_instance_t* instance, tsp_solution_t* solution, tsp_em_cach
     }
 
     for(int i =0; i<initial_m;i++){
-        int node_in_cycle = solution->tour[i];
         int pos_in_partition = _find_array_index(&cache->partition[i], n-i,solution->tour[i]); // requires a global search
         _swap_array_pos(cache->partition, i, pos_in_partition);  
     }
@@ -495,7 +494,7 @@ void _init_cache(tsp_instance_t* instance, tsp_solution_t* solution, tsp_em_cach
 
     for(int i=cache->curr_m; i<n;i++){
         int curr_node = cache->partition[i]; //current node to evaluate (in the set of nodes outside the cycle)
-        __int_compute_best_inserting_arc(instance, solution, curr_node, cache);
+        _compute_best_inserting_arc(instance, solution, curr_node, cache);
     }
 }
 
@@ -534,17 +533,17 @@ void _update_cache(tsp_instance_t* instance, tsp_solution_t* solution, int inser
     for(int j=cache->curr_m; j<n;j++){
         int curr_node = cache->partition[j]; 
         if(cache->best_insertion_node[curr_node] == insertion_node) {
-            __int_compute_best_inserting_arc(instance, solution, curr_node, cache);
+            _compute_best_inserting_arc(instance, solution, curr_node, cache);
         }
         else{
-            double extra_mileage = __int_compute_delta_em_(instance, insertion_node, entering_node, curr_node);
+            double extra_mileage = _compute_delta_em_(instance, insertion_node, entering_node, curr_node);
 
             if(extra_mileage<cache->best_extra_mileage[curr_node]){
                 cache->best_extra_mileage[curr_node]=extra_mileage;
                 cache->best_insertion_node[curr_node]=insertion_node;
             }
 
-            extra_mileage = __int_compute_delta_em_(instance, entering_node, old_successor ,curr_node);
+            extra_mileage = _compute_delta_em_(instance, entering_node, old_successor ,curr_node);
             
             if(extra_mileage<cache->best_extra_mileage[curr_node]){
                 cache->best_extra_mileage[curr_node]=extra_mileage;
@@ -666,8 +665,8 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
         counter++;
     }
 
-    int swap_done = _swap_if_new_optimal_found(&instance->optimal_solution,&solution);
-    if(swap_done) plot_tsp_optimal_solution(instance);
+    int update_done = _update_incumbent(instance,&solution);
+    if(update_done) plot_tsp_optimal_solution(instance);
     sleep(5);
 
     tsp_log(TSP_LOG_INFO, "Extra Mileage Heuristic completed! Elapsed time for the computation: %lf\n", (double)time(NULL)-instance->start_time_sec);

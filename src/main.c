@@ -4,7 +4,7 @@
 
 void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name);
 
-void run(int argc, char** argv) {
+int run(int argc, char** argv) {
 
 //thanks casucci
 #ifdef _WIN32
@@ -74,7 +74,7 @@ void run(int argc, char** argv) {
         tsp_log(TSP_LOG_INFO, "No refining heuristic will be applied...\n");
         break;
     case TSP_2OPT:
-        refining_heuristic_2opt(&instance);
+        refining_heuristic_2opt(&instance,&candidate);
         break;
     default:
         tsp_die(TSP_DEBUG_BASIC, 1, "Invalid refining solution type specified in instance\n");

@@ -37,7 +37,7 @@ int _check_tour_perm(tsp_instance_t* instance, tsp_solution_t* solution){
 //HAS TO CHECK FOR DISCONNECTED COMPONENTS (maybe change tour DS into a successor DS)
 int check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
     tsp_die(TSP_DEBUG_CAREFULL, !instance || !solution || !instance->points || !solution->tour, "Invalid input to check_tour\n");
-    return  __int_check_tour_perm(instance, solution);
+    return  _check_tour_perm(instance, solution);
 }
 
 int check_optimal_tour(tsp_instance_t* instance){
