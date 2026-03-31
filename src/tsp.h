@@ -92,9 +92,7 @@ void load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* soluti
 //the random positions of the instances are generated in the range [0, RANDOM_BOARD_SIZE]
 void generate_random_instance(tsp_instance_t* instance);
 
-void permutation_to_successor(tsp_solution_t* solution);
-void successor_to_permutation(tsp_solution_t* solution);
-
+void copy_solution(tsp_solution_t* dest, tsp_solution_t* src);
 
 //################ Helper functions ###################################
 

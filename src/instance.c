@@ -42,7 +42,7 @@ void load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
             token = strtok(NULL, ": \n");
 
             tsp_log(TSP_LOG_INFO, "Problem Type: %s\n", token);
-            tsp_die(__DIE,strcmp(token, "TSP"),"Error: Unsupported problem type '%s'. Only 'TSP' is supported.\n", token);
+            tsp_die(_DIE,strcmp(token, "TSP"),"Error: Unsupported problem type '%s'. Only 'TSP' is supported.\n", token);
             //here tsp no debug is used because it's not a debug check but if the file format is wrong it's 
             //not possibile to continue with the execution so the program has to stop regardless of the debug level 
         }
@@ -64,7 +64,7 @@ void load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
         else if (!strcmp(token, "EDGE_WEIGHT_TYPE")) {
             token = strtok(NULL, ": \n");
             tsp_log(TSP_LOG_INFO, "Edge Weight Type: %s\n", token);
-            tsp_die(__DIE,strcmp(token, "EUC_2D"),"Error: Unsupported edge weight type '%s'. Only 'EUC_2D' is supported.\n", token);
+            tsp_die(_DIE,strcmp(token, "EUC_2D"),"Error: Unsupported edge weight type '%s'. Only 'EUC_2D' is supported.\n", token);
         }
 
         //NODE_COORD_SECTION
@@ -72,12 +72,12 @@ void load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
             //done headers parsing
             tsp_log(TSP_LOG_INFO, "Start reading node coordinates...\n");
             //here i need to check that the dimension header was present and valid.
-            tsp_die(__DIE, instance->n_vertex <= 0, "Error: Invalid or missing 'DIMENSION' header.Cannot read node coordinates without a valid dimension.\n");
+            tsp_die(_DIE, instance->n_vertex <= 0, "Error: Invalid or missing 'DIMENSION' header.Cannot read node coordinates without a valid dimension.\n");
             break;
         }
         
         else{
-            tsp_die(__DIE,1,"Error: Unrecognized line format: '%s'. Expected headers like 'NAME', 'TYPE', 'DIMENSION', etc.\n", line);
+            tsp_die(_DIE,1,"Error: Unrecognized line format: '%s'. Expected headers like 'NAME', 'TYPE', 'DIMENSION', etc.\n", line);
         }
 
 
@@ -94,19 +94,19 @@ void load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
     for(int i=0; i<instance->n_vertex; i++){
         char line_copy[512] = {0};
 
-        tsp_die(__DIE, fgets(line_copy, sizeof(line_copy), file)==NULL,"Error: Unexpected end of file while reading node coordinates.\n");
+        tsp_die(_DIE, fgets(line_copy, sizeof(line_copy), file)==NULL,"Error: Unexpected end of file while reading node coordinates.\n");
         strcpy(line, line_copy); // preserve original line for error messages
 
         char*   token = strtok(line, " \n");
         int     idx   = atoi(token);
         char * token_1, * token_2;
 
-        tsp_die(__DIE,(idx!=i+1),"Error: Node index mismatch. Expected %d but got %d.\n", i+1, idx);// TSPLIB95 indices start at 1
+        tsp_die(_DIE,(idx!=i+1),"Error: Node index mismatch. Expected %d but got %d.\n", i+1, idx);// TSPLIB95 indices start at 1
 
         token_1 = strtok(NULL, " \n");
         token_2 = strtok(NULL, " \n");
 
-        tsp_die(__DIE, !token_1 || !token_2, "Error: Invalid coordinate format for node %d. Expected 'index x y'. Got '%s'.\n", idx, line_copy);
+        tsp_die(_DIE, !token_1 || !token_2, "Error: Invalid coordinate format for node %d. Expected 'index x y'. Got '%s'.\n", idx, line_copy);
 
         points[i].x = atof(token_1);
         points[i].y = atof(token_2);
@@ -116,7 +116,7 @@ void load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
 
     char * ress = fgets(line, sizeof(line), file); // read the "EOF" line (optional)
 
-    tsp_die(__DIE,((ress != NULL) && strcmp(line, "EOF\n")),"Error: Expected 'EOF' at the end of the file, but got '%s'.\n", line);
+    tsp_die(_DIE,((ress != NULL) && strcmp(line, "EOF\n")),"Error: Expected 'EOF' at the end of the file, but got '%s'.\n", line);
 
     //if we got here without dying points contains the correct information to link
     instance->points = points;
@@ -140,10 +140,10 @@ void __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution,
     //problem_name = basename(problem_name); // avoid path traversal
     int res = snprintf(filepath, sizeof(filepath), "%s%s%s", TSP_DATA_FOLDER, problem_name, TSP_SOLUTION_SUFFIX);
 
-    tsp_die(__DIE,res < 0 || (long unsigned int)res >= sizeof(filepath),"Error: Problem name is too long or encoding error occurred.\n");
+    tsp_die(_DIE,res < 0 || (long unsigned int)res >= sizeof(filepath),"Error: Problem name is too long or encoding error occurred.\n");
 
     file = fopen(filepath, "r");
-    tsp_die(__DIE,!file,"Error: Unable to open file '%s'. Check if the file exists and is readable.\n", filepath);
+    tsp_die(_DIE,!file,"Error: Unable to open file '%s'. Check if the file exists and is readable.\n", filepath);
 
     // Read the file line by line
     while (fgets(line, sizeof(line), file)) {
@@ -160,7 +160,7 @@ void __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution,
         else if (!strcmp(token, "TYPE")) {
             token = strtok(NULL, ": \n");
             tsp_log(TSP_LOG_INFO, "Problem Type: %s\n", token);
-            tsp_die(__DIE,strcmp(token, "TOUR"),"Error: Unsupported problem type '%s'. Only 'TOUR' is supported.\n", token);
+            tsp_die(_DIE,strcmp(token, "TOUR"),"Error: Unsupported problem type '%s'. Only 'TOUR' is supported.\n", token);
         }
 
         //COMMENT
@@ -194,20 +194,20 @@ void __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution,
     int* tour = (int*)malloc(solution->n_vertex * sizeof(int));
     
     if(!tour){
-        tsp_die(__DIE,1,"Error: Memory allocation failed for tour array.\n");
+        tsp_die(_DIE,1,"Error: Memory allocation failed for tour array.\n");
     }
 
     //read the tour
     for(int i=0; i<solution->n_vertex; i++){
         char line_copy[512] = {0};
 
-        tsp_die(__DIE,fgets(line_copy, sizeof(line_copy), file) == NULL,"Error: Unexpected end of file while reading tour.\n");
+        tsp_die(_DIE,fgets(line_copy, sizeof(line_copy), file) == NULL,"Error: Unexpected end of file while reading tour.\n");
         
         strcpy(line, line_copy); // preserve original line for error messages
 
         char* token = strtok(line, " \n");
 
-        tsp_die(__DIE,!token,"Error: Invalid tour format for line %d. Expected 'vertex'. Got '%s'.\n",i, line_copy);
+        tsp_die(_DIE,!token,"Error: Invalid tour format for line %d. Expected 'vertex'. Got '%s'.\n",i, line_copy);
 
         tour[i] = atoi(token)-1; // TSPLIB95 indices start at 1, we convert to 0-based indexing
 
@@ -215,7 +215,7 @@ void __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution,
     }
 
     char * ress = fgets(line, sizeof(line), file); // read the "-1" line
-    tsp_die(__DIE,(ress == NULL || strcmp(line, "-1\n")),"Error: Expected '-1' at the end of the tour section, but got '%s'.\n", line);
+    tsp_die(_DIE,(ress == NULL || strcmp(line, "-1\n")),"Error: Expected '-1' at the end of the tour section, but got '%s'.\n", line);
 
     //if we survived tour contains the correct informations
     solution->tour = tour;
@@ -323,4 +323,19 @@ void generate_random_instance(tsp_instance_t* instance){
             instance->points[i].x = __int_get_random_coord();
             instance->points[i].y = __int_get_random_coord();
     }
+}
+
+
+//this moves the solution from src to dest without copying the tour array (to avoid memory leaks and double free) and leaves src in a valid but empty state
+void copy_solution(tsp_solution_t* dest, tsp_solution_t* src){
+    tsp_die(TSP_DEBUG_BASIC, !dest || !src, "Invalid input to __int_move_solution\n");
+
+    
+    dest->n_vertex = src->n_vertex;
+    dest->cost = src->cost;
+    
+    for(int i = 0; i< dest->n_vertex; i++){
+        dest->tour[i] = src->tour[i];
+    }
+
 }
