@@ -44,15 +44,18 @@ void plot_tsp_optimal_solution(const tsp_instance_t *inst) {
 
 void __int_write_tour_perm(FILE *file, const tsp_instance_t *instance, const tsp_solution_t *solution){
     for(int i=0; i<solution->n_vertex; i++){
+        if(solution->tour[i] < 0){
+            break;
+        }
+
         int idx = solution->tour[i];
         tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
 
         // Added %d to write the node index as the third column
         fprintf(file, "%lf %lf %d\n", instance->points[idx].x, instance->points[idx].y, idx);
     }
-    int first = solution->tour[0];
-    // Write the first node again to close the loop, including its index
-    fprintf(file, "%lf %lf %d\n", instance->points[first].x, instance->points[first].y, first); //last line
+    int first_idx = solution->tour[0];
+    fprintf(file, "%lf %lf %d\n", instance->points[first_idx].x, instance->points[first_idx].y, first_idx); // close the tour by writing the first vertex again
 }
 
 // Pass the open pipe into the function!

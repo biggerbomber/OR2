@@ -619,9 +619,8 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
     tsp_die(TSP_DEBUG_CAREFULL, m==-1, "Initialization of the m-cycle has returned an invalid value\n");
 
     plot_tsp_solution(instance, &solution);
-    sleep(2);
 
-    tsp_die(TSP_DEBUG_BASIC, fabs(compute_cost_partial_tour(instance, &solution)-solution.cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",compute_cost_partial_tour(instance, &solution),solution.cost );
+    tsp_die(TSP_DEBUG_BASIC, fabs(compute_cost_partial_tour(instance, &solution, m)-solution.cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",compute_cost_partial_tour(instance, &solution, m),solution.cost );
 
     int n = instance->n_vertex;
     int counter = 0; // used to limit the number of plots 1/10 will be submitted
@@ -648,7 +647,7 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
         // 3. Inserimento nel ciclo passando curr_m
         _insert_node_in_cycle(&solution, vars.insertion_node, vars.entering_node, vars.extra_mileage, cache.curr_m);
 
-        tsp_die(TSP_DEBUG_BASIC, fabs(compute_cost_partial_tour(instance, &solution)-solution.cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",compute_cost_partial_tour(instance, &solution),solution.cost );
+        tsp_die(TSP_DEBUG_BASIC, fabs(compute_cost_partial_tour(instance, &solution, cache.curr_m)-solution.cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",compute_cost_partial_tour(instance, &solution, cache.curr_m),solution.cost );
 
         cache.best_insertion_node[vars.entering_node]=-1;
         cache.best_extra_mileage[vars.entering_node]=PLUS_INF;
