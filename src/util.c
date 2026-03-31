@@ -53,7 +53,7 @@ double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution){
         real_cost += dist(solution->tour[i],solution->tour[(i+1)%n], instance);
     }
 
-    tsp_log(TSP_LOG_RESULTS,"Cost tour: %lf!\n", real_cost);
+    //tsp_log(TSP_LOG_RESULTS,"Cost tour: %lf!\n", real_cost);
     return real_cost;
 }
 

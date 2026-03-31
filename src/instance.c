@@ -329,10 +329,17 @@ void generate_random_instance(tsp_instance_t* instance){
 //this moves the solution from src to dest without copying the tour array (to avoid memory leaks and double free) and leaves src in a valid but empty state
 void copy_solution(tsp_solution_t* dest, tsp_solution_t* src){
     tsp_die(TSP_DEBUG_BASIC, !dest || !src, "Invalid input to __int_move_solution\n");
+    tsp_die(TSP_DEBUG_BASIC, !src->tour, "Source solution does not contain a tour to move\n");
 
     
     dest->n_vertex = src->n_vertex;
     dest->cost = src->cost;
+
+    if(!dest->tour){
+        dest->tour = (int*)malloc(dest->n_vertex * sizeof(int));
+        tsp_die(TSP_DEBUG_BASIC, !dest->tour, "Memory allocation for destination tour failed!\n");
+    }
+
     
     for(int i = 0; i< dest->n_vertex; i++){
         dest->tour[i] = src->tour[i];

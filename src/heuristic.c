@@ -245,7 +245,7 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
         _nearest_neighbor_heuristic(instance, &current_solution, shuffled_starting_nodes[i]);
         check_tour(instance, &current_solution);
 
-        tsp_log(TSP_LOG_RESULTS, "[NN] Starting node: %4d, Cost: %10.4lf, Incumbment: %10.4lf %c, Time: %6.1lf\n", 
+        tsp_log(TSP_LOG_RESULTS, "[NN] Starting node: %4d, Cost: %11.4lf, Incumbment: %11.4lf %c, Time: %6.1lf\n", 
             shuffled_starting_nodes[i] ,
             current_solution.cost, 
             instance->optimal_solution.cost, 
