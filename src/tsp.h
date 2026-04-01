@@ -144,7 +144,7 @@ void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution)
 //greedy random adapt for nearest neighbour
 void grasp_nn(tsp_instance_t* instance, tsp_solution_t* solution, int k);
 
-void vns(tsp_instance_t* instance, tsp_solution_t* solution); 
+void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, int max_no_improv_perturb, int k_max); 
 
 //############################ Debugging functions #################################
 

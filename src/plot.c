@@ -67,16 +67,20 @@ void plot_tsp_solution(const tsp_instance_t *instance, const tsp_solution_t *sol
 
     tsp_die(TSP_DEBUG_BASIC, !instance || !sol  || !sol->tour, "Invalid input to plot_tsp_solution\n");
 
-    // 2. Write the tour to a temporary file (CRITICAL FOR ZOOMING)
-    FILE *tempData = fopen(instance->plot_filepath, "w");
-    tsp_die(TSP_DEBUG_BASIC, !tempData, "Error: Unable to open temporary data file for plotting.\n");
+    // Write to a temporary staging file first
+    char staging_filepath[256];
+    snprintf(staging_filepath, sizeof(staging_filepath), "%s.stage", instance->plot_filepath);
+    
+    FILE *tempData = fopen(staging_filepath, "w");
+    tsp_die(TSP_DEBUG_BASIC, !tempData, "Error: Unable to open temporary data file.\n");
 
-   
     __int_write_tour_perm(tempData, instance, sol);
- 
-
-    // Close the file so Gnuplot can read it safely
     fclose(tempData); 
+
+    // Atomically replace the old file with the new file
+    // Gnuplot will never see an empty file this way
+    rename(staging_filepath, instance->plot_filepath);
+ 
 
     fprintf(instance->gnuplotPipe, "set title 'TSP Solution - Cost: %.2f'\n", sol->cost);
     fprintf(instance->gnuplotPipe, "set xlabel 'X Coordinate'\n");

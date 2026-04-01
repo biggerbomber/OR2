@@ -754,4 +754,97 @@ void grasp_nn(tsp_instance_t* instance, tsp_solution_t* solution, int k){
 
 //separatore
 
-void vns(tsp_instance_t* instance, tsp_solution_t* solution);
+void _simple_sort(int* array, int n){
+    for(int i=0; i<n-1; i++){
+        for(int j=0; j<n-i-1; j++){
+            if(array[j]>array[j+1]){
+                _swap_array_pos(array, j, j+1);
+            }
+        }
+    }
+}
+void _apply_kick_3opt(tsp_instance_t* instance, tsp_solution_t* solution){
+    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || !solution->tour, "Invalid input to __apply_kick_3opt\n");
+    tsp_die(TSP_DEBUG_BASIC, solution->n_vertex<6, "Not enough nodes for 3-opt kick\n");
+
+    int n = solution->n_vertex;
+
+    int idxs[3];
+    do{
+        idxs[0] = rand() % n;
+        idxs[1] = rand() % n;
+        idxs[2] = rand() % n;
+        // Ensure all indices are distinct
+    } while (idxs[0] == idxs[1] || idxs[0] == idxs[2] || idxs[1] == idxs[2]);
+
+    _simple_sort(idxs, 3); // Sort the indices to ensure idxs[0] < idxs[1] < idxs[2]
+
+    tsp_log(TSP_LOG_RESULTS, "Applied 3-opt kick on indices(NODE) [%4d (%4d), %4d (%4d), %4d (%4d)]\n", idxs[0], solution->tour[idxs[0]], idxs[1], solution->tour[idxs[1]], idxs[2], solution->tour[idxs[2]]);
+
+
+    int size_seg2 = idxs[1] - idxs[0];
+    int size_seg3 = idxs[2] - idxs[1];
+   
+    int * tmp_buffer = (int*)malloc((size_seg2 + size_seg3) * sizeof(int));
+    
+    for(int i=0; i<size_seg3; i++){
+        tmp_buffer[i] = solution->tour[idxs[1]+1+i];
+    }
+
+    for(int i=0; i<size_seg2; i++){
+        tmp_buffer[size_seg3+i] = solution->tour[idxs[0]+1+i];
+    }
+
+    for (int i = 0; i < size_seg2 + size_seg3; i++) {
+        solution->tour[idxs[0] + 1 + i] = tmp_buffer[i];
+    }
+    
+    solution->cost = compute_cost_tour(instance, solution);
+
+    free(tmp_buffer);
+}
+
+
+void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, int max_no_improv_perturb, int k_max){
+    tsp_log(TSP_LOG_INFO, "Starting Variable Neighborhood Search...\n");
+    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || !solution->tour, "Invalid input to vns\n");
+    tsp_die(TSP_DEBUG_CAREFULL, check_tour(instance, solution), "Initial solution is not valid in vns\n");
+
+    int no_improv = 0;
+    int no_improv_perturb = 0;
+    int k = 1;
+
+    while(!is_time_expired(instance) && no_improv < max_no_improv){
+        tsp_solution_t candidate;
+        init_solution(&candidate);
+        copy_solution(&candidate, solution);
+
+        _apply_kick_3opt(instance, &candidate);
+
+        // Apply local search (2-opt)
+        refining_heuristic_2opt(instance, &candidate);
+
+        int update_done = _update_incumbent(instance, &candidate);
+
+        if(update_done){
+            no_improv = 0;
+            no_improv_perturb = 0;
+            plot_tsp_optimal_solution(instance);
+            tsp_log(TSP_LOG_WARNING, "New incumbent found with cost: %lf\n", instance->optimal_solution.cost);
+        } else {
+            no_improv++;
+            no_improv_perturb++;
+        }
+
+        if(no_improv_perturb >= max_no_improv_perturb){
+            k = (k % k_max) + 1; // Incrementa k e resetta se supera k_max
+            no_improv_perturb = 0;
+        }
+
+        free_tsp_solution(&candidate);
+    }
+    plot_tsp_optimal_solution(instance);
+    tsp_log(TSP_LOG_RESULTS, "Variable Neighborhood Search completed! Elapsed time for the computation: %lf\n", (double)time(NULL)-instance->start_time_sec);
+}
+
+
