@@ -39,6 +39,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release")
         target_compile_options(${PROJECT_NAME} PRIVATE -flto -O3 -ffast-math)
         target_link_options(${PROJECT_NAME} PRIVATE -flto)
     endif()
+endif()
 
 # Link math library on non-Windows platforms
 if(NOT MSVC)
