@@ -746,9 +746,6 @@ void grasp_nn(tsp_instance_t* instance, tsp_solution_t* solution, int k){
             copy_solution(solution, &local);
             plot_tsp_solution(instance, solution);
         }
-        else{
-            tsp_log(TSP_LOG_RESULTS, "New grasp_NN solution found has worse cost than current minimum: OLD:[%10.4f], NEW:[%10.4f]\n",solution->cost, local.cost);
-        }
     }
 
     free(local.tour);
