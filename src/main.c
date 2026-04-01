@@ -26,6 +26,11 @@ int run(int argc, char** argv) {
     } else {
         tsp_log(TSP_LOG_INFO, "Loading instance from file '%s'...\n", file_name);
         load_tsp_instance(&instance, file_name);
+        /*
+        load_tsp_instance_solution(&instance, &instance.optimal_solution, file_name);
+        plot_tsp_optimal_solution(&instance);
+        close_plot(&instance);*/
+        //return 0; // if the instance is loaded from file, we assume that the optimal solution is also loaded and we just plot it and exit
     }
 
     //compute distances
@@ -74,7 +79,7 @@ int run(int argc, char** argv) {
         tsp_log(TSP_LOG_INFO, "No refining heuristic will be applied...\n");
         break;
     case TSP_2OPT:
-        refining_heuristic_2opt(&instance,&candidate);
+        vns(&instance,&candidate, 4000, 100, 500); // max_no_improv, max_no_improv_perturb, k_max
         break;
     default:
         tsp_die(TSP_DEBUG_BASIC, 1, "Invalid refining solution type specified in instance\n");

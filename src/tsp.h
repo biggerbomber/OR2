@@ -20,10 +20,10 @@
 #include "enums.h"
 
 
-#define VERBOSE TSP_LOG_RESULTS        // LOG LEVEL USED DURING THE EXECUTION
+#define VERBOSE TSP_LOG_WARNING        // LOG LEVEL USED DURING THE EXECUTION
 #define DEBUG   TSP_DEBUG_PEDANTIC // DEBUG LEVEL USED DURING THE EXECUTION
 #define IS_DISTANCES_ENABLED 1      // DISABLES THE USE OF _DISTANCES MATRIX IF SET TO 0
-#define PLOT_PRINT_LABELS 0           // ENABLES THE PRINTING OF VERTEX LABELS IN THE PLOT IF SET TO 1
+#define PLOT_PRINT_LABELS 1           // ENABLES THE PRINTING OF VERTEX LABELS IN THE PLOT IF SET TO 1
 
 #define EPSILON 1e-6                // CONSTANT USED FOR NUMERICAL TOLERANCE
 #define STD_TIMELIMIT 3600          // 1 HOUR IN SECONDS IS THE STANDARD TIME LIMIT FOR AN ISTANCE
@@ -143,7 +143,7 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
 void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution);
 
 
-void vns(tsp_instance_t* instance, tsp_solution_t* solution); 
+void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, int max_no_improv_perturb, int k_max); 
 
 //############################ Debugging functions #################################
 
