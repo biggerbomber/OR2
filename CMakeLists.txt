@@ -32,6 +32,7 @@ endif()
 if(CMAKE_BUILD_TYPE STREQUAL "Release")
     if(MSVC)
         # Enable Link Time Code Generation for MSVC in Release mode
+
         target_compile_options(${PROJECT_NAME} PRIVATE /GL)
         target_link_options(${PROJECT_NAME} PRIVATE /LTCG)
     else()

@@ -816,7 +816,7 @@ void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, 
 
     while(!is_time_expired(instance) && no_improv < max_no_improv){
         tsp_solution_t candidate;
-        init_solution(&candidate);
+        init_solution(&candidate);  
         copy_solution(&candidate, solution);
 
         _apply_kick_3opt(instance, &candidate);
@@ -830,7 +830,7 @@ void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, 
             no_improv = 0;
             no_improv_perturb = 0;
             plot_tsp_optimal_solution(instance);
-            tsp_log(TSP_LOG_WARNING, "New incumbent found with cost: %lf\n", instance->optimal_solution.cost);
+            tsp_log(TSP_LOG_RESULTS, "New incumbent found with cost: %lf\n", instance->optimal_solution.cost);
         } else {
             no_improv++;
             no_improv_perturb++;

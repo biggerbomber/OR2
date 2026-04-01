@@ -54,7 +54,7 @@ int run(int argc, char** argv) {
         nearest_neighbor_heuristic(&instance);
         break;
     case TSP_EXTRA_MILEAGE:
-        extra_mileage_heuristic(&instance, TSP_LONGEST_EDGE);
+        extra_mileage_heuristic(&instance, TSP_CONVEX_HULL);
         break;
     case TSP_GRASP_NN:
         grasp_nn(&instance, &solution, 5);
@@ -103,7 +103,7 @@ int run(int argc, char** argv) {
 int main(int argc, char **argv) {
     //debug
     setvbuf(stdout, NULL, _IONBF, 0);
-    
+
     run(argc, argv);
 }
 
