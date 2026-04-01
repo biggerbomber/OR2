@@ -675,3 +675,8 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
 
     _free_cache(&cache);
 }
+
+
+//separatore
+
+void vns(tsp_instance_t* instance, tsp_solution_t* solution);

@@ -142,6 +142,9 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
 
 void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution);
 
+
+void vns(tsp_instance_t* instance, tsp_solution_t* solution); 
+
 //############################ Debugging functions #################################
 
 // Check whether the solution is a valid tour and whether the cost is correct
