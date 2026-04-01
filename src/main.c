@@ -44,7 +44,9 @@ int run(int argc, char** argv) {
     start_timer(&instance); 
 
     //call a driver function tsp_optimize
-
+    tsp_solution_t solution;
+    init_solution(&solution);
+    solution.n_vertex = instance.n_vertex;
     //constructive heuristic
     switch (instance.greedy_sol_type)
     {
@@ -53,6 +55,10 @@ int run(int argc, char** argv) {
         break;
     case TSP_EXTRA_MILEAGE:
         extra_mileage_heuristic(&instance, TSP_LONGEST_EDGE);
+        break;
+    case TSP_GRASP_NN:
+        grasp_nn(&instance, &solution, 5);
+        copy_solution(&instance.optimal_solution, &solution);
         break;
     default:
         tsp_die(TSP_DEBUG_BASIC, 1, "Invalid greedy solution type specified in instance\n");
@@ -95,6 +101,9 @@ int run(int argc, char** argv) {
 }
 
 int main(int argc, char **argv) {
+    //debug
+    setvbuf(stdout, NULL, _IONBF, 0);
+
     run(argc, argv);
 }
 

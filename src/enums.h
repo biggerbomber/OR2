@@ -5,8 +5,9 @@
 #include <stdio.h>
 
 enum tsp_instance_greedy_sol_type_t{
-    TSP_NEAREST_NEIGHBOR = 0,   //greedy solution obtained with nearest neighbor heuristic
-    TSP_EXTRA_MILEAGE = 1            //greedy solution obtained with extra mileage heuristic
+    TSP_NEAREST_NEIGHBOR = 0,       //greedy solution obtained with nearest neighbor heuristic
+    TSP_EXTRA_MILEAGE = 1,          //greedy solution obtained with extra mileage heuristic
+    TSP_GRASP_NN = 2,               //grasp_nn
 };
 
 enum tsp_instance_refining_sol_type_t{
