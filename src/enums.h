@@ -28,7 +28,8 @@ enum tsp_loglevel_t {           // ERRORS ARE LOGGED INDEPENDENTLY OF LOGLEVEL B
 };
 
 enum tsp_debuglevel_t {
-    _DIE = -1,        // NO DEBUG
+    _DIE = -1,                  // NO DEBUG
+    _NO_DEBUG = _DIE,           // ALIAS
     TSP_DEBUG_BASIC = 0,        // ONLY CHECKS THAT IF THEY FAIL STOP THE PROGRAM
     TSP_DEBUG_CAREFULL = 1,     // CONTROLS NUMERICAL CORRECTNESS OF METHODS 
     TSP_DEBUG_PEDANTIC = 2      // I LOVE DEBUGGING
