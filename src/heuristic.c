@@ -676,6 +676,84 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
     _free_cache(&cache);
 }
 
+typedef struct{ //struct used for sorting 
+    int partition_idx;
+    double distance;
+} sortable_vertex_t;
+
+int _cmp_edges_ascending(const void* a, const void* b) {
+    sortable_vertex_t* e1 = (sortable_vertex_t*)a;
+    sortable_vertex_t* e2 = (sortable_vertex_t*)b;
+    
+    if (e1->distance < e2->distance) return -1;
+    if (e1->distance > e2->distance) return 1;
+    return 0;
+}
+
+void grasp_nn(tsp_instance_t* instance, tsp_solution_t* solution, int k){
+    tsp_die(TSP_DEBUG_BASIC, !instance || !solution || !instance->points || !instance->n_vertex || k<=0 || k>instance->n_vertex , "Invalid arguments for grasp_nn!\n");
+    tsp_log(TSP_LOG_INFO, "Starting grasp_NN heuristic!\n");
+    
+    int n = instance->n_vertex;
+    if(!solution->tour){
+        solution->tour = (int*)malloc(n * sizeof(int));
+        tsp_die(TSP_DEBUG_BASIC, !solution->tour, "Memory allocation has failed in grasp_nn!\n");
+    }
+
+    tsp_solution_t local;
+    init_solution(&local);
+    local.n_vertex=n;
+
+    sortable_vertex_t * sorted_nodes = (sortable_vertex_t*)malloc( n * sizeof(sortable_vertex_t));
+    local.tour = (int*)malloc(n * sizeof(int));
+    tsp_die(TSP_DEBUG_BASIC, !sorted_nodes || !local.tour , "Memory allocation has failed in grasp_nn!\n");
+
+    while(!is_time_expired(instance)){
+        int starting_node = rand()%n;
+        tsp_die(TSP_DEBUG_BASIC,    starting_node < 0 || starting_node >= n, "Invalid starting node index for grasp_nn\n");
+        
+        local.cost = 0.0;
+        
+        for(int j=0; j<n; j++){
+            local.tour[j]=j;
+        }
+
+        _swap_array_pos(local.tour, 0, starting_node);
+        
+        for(int i=1; i<n;i++){
+            int out_node = local.tour[i-1];
+            int remaining_nodes = n - i;
+            
+
+            for(int j=0; j<remaining_nodes;j++){ //extract n-1 distances from node i 
+                sorted_nodes[j].partition_idx = i + j; //position inside tour (for the swap)
+                sorted_nodes[j].distance = dist(out_node,local.tour[j+i], instance);
+            }
+
+            qsort((void*)sorted_nodes, remaining_nodes, sizeof(sortable_vertex_t), _cmp_edges_ascending);
+
+            int random = k < remaining_nodes? rand() %k : rand() %remaining_nodes; //random /in [0,...,min{k,#remaining_nodes}]
+        
+            local.cost+=sorted_nodes[random].distance;
+            _swap_array_pos(local.tour, i, sorted_nodes[random].partition_idx);
+
+        }
+
+        local.cost+=dist(local.tour[solution->n_vertex-1], local.tour[0], instance);
+
+        if(!check_tour(instance, &local) && local.cost<solution->cost){
+            tsp_log(TSP_LOG_RESULTS, "New grasp_NN solution found with better cost than current minimum: OLD:[%10.4f], NEW:[%10.4f]\n",solution->cost, local.cost);
+            copy_solution(solution, &local);
+            plot_tsp_solution(instance, solution);
+        }
+        else{
+            tsp_log(TSP_LOG_RESULTS, "New grasp_NN solution found has worse cost than current minimum: OLD:[%10.4f], NEW:[%10.4f]\n",solution->cost, local.cost);
+        }
+    }
+
+    free(local.tour);
+    free(sorted_nodes);
+}
 
 //separatore
 

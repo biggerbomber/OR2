@@ -20,7 +20,7 @@
 #include "enums.h"
 
 
-#define VERBOSE TSP_LOG_RESULTS        // LOG LEVEL USED DURING THE EXECUTION
+#define VERBOSE TSP_LOG_INFO        // LOG LEVEL USED DURING THE EXECUTION
 #define DEBUG   TSP_DEBUG_PEDANTIC // DEBUG LEVEL USED DURING THE EXECUTION
 #define IS_DISTANCES_ENABLED 1      // DISABLES THE USE OF _DISTANCES MATRIX IF SET TO 0
 #define PLOT_PRINT_LABELS 0           // ENABLES THE PRINTING OF VERTEX LABELS IN THE PLOT IF SET TO 1
@@ -139,9 +139,10 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance);
 //greedy construction: takes as input an istance and calculates the extra mileage solution for that istance, the initial m-cycle is calculated internally
 void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_init_type_t init_type);
 
-
 void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution);
 
+//greedy random adapt for nearest neighbour
+void grasp_nn(tsp_instance_t* instance, tsp_solution_t* solution, int k);
 
 void vns(tsp_instance_t* instance, tsp_solution_t* solution); 
 
