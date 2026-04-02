@@ -325,8 +325,7 @@ void generate_random_instance(tsp_instance_t* instance){
     }
 }
 
-
-//this moves the solution from src to dest without copying the tour array (to avoid memory leaks and double free) and leaves src in a valid but empty state
+//performs a deep copy of src into dest
 void copy_solution(tsp_solution_t* dest, tsp_solution_t* src){
     tsp_die(TSP_DEBUG_BASIC, !dest || !src, "Invalid input to __int_move_solution\n");
     tsp_die(TSP_DEBUG_BASIC, !src->tour, "Source solution does not contain a tour to move\n");

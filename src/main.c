@@ -51,10 +51,10 @@ int run(int argc, char** argv) {
     switch (instance.greedy_sol_type)
     {
     case TSP_NEAREST_NEIGHBOR:
-        nearest_neighbor_heuristic(&instance);
+        nearest_neighbor_heuristic(&instance, &solution);
         break;
     case TSP_EXTRA_MILEAGE:
-        extra_mileage_heuristic(&instance, TSP_CONVEX_HULL);
+        extra_mileage_heuristic(&instance, &solution, TSP_CONVEX_HULL);
         break;
     case TSP_GRASP_NN:
         grasp_nn(&instance, &solution, 5);
@@ -66,6 +66,8 @@ int run(int argc, char** argv) {
     }
 
     check_optimal_tour(&instance);
+
+    free_tsp_solution(&solution);
 
     instance.timelimit_sec = total_time_limit * (1 - instance.fraction_time_for_greedy_sol); 
     reset_timer(&instance); 
@@ -94,6 +96,7 @@ int run(int argc, char** argv) {
 
     check_optimal_tour(&instance);
 
+    free_tsp_solution(&candidate);
     free_tsp_instance(&instance);
     
     return 0;
@@ -127,13 +130,14 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
 		if ( strcmp(argv[i],"-time_limit") == 0 ) { inst->timelimit_sec = atof(argv[++i]); continue; }	                    // total time limit (in seconds)
         if ( strcmp(argv[i],"-tl") == 0 ) { inst->timelimit_sec= atof(argv[++i]) ; continue; }                              // total time limit (in seconds)
         if ( strcmp(argv[i],"-n") == 0 ) {  inst->n_vertex = atoi(argv[++i]); generate_random = 1;continue; } 				// generate random instance
-        if( strcmp(argv[i],"-seed") == 0 ) {  inst->seed = atoi(argv[++i]); continue; } 
-        if ( strcmp(argv[i],"-2opt") == 0 ) {inst->refining_sol_type = TSP_2OPT; do_refining = 1; continue; }	
-        if( strcmp(argv[i], "-gen_time") == 0 ) { inst->fraction_time_for_greedy_sol = atof(argv[++i]); continue; }
-        if( strcmp(argv[i], "-cnstr") == 0 ) { inst->greedy_sol_type = parse_greedy_sol_type(argv[++i]); continue; }
+        if ( strcmp(argv[i],"-seed") == 0 ) {  inst->seed = atoi(argv[++i]); continue; }                                    // setting the seed of the instance
+        if ( strcmp(argv[i],"-2opt") == 0 ) {inst->refining_sol_type = TSP_2OPT; do_refining = 1; continue; }	            // is the solution refined by two opt?
+        if ( strcmp(argv[i], "-gen_time") == 0 ) { inst->fraction_time_for_greedy_sol = atof(argv[++i]); continue; }        // what fraction of tl is given to generation time?
+        if ( strcmp(argv[i], "-cnstr") == 0 ) { inst->greedy_sol_type = parse_greedy_sol_type(argv[++i]); continue; }       // what constructive heuristic should we use?
 		if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									                    // help
 		if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									                    // help
-		help = 1;
+		
+        printf("Other type of arguments: %s\n", argv[i]);
     }      
 
     

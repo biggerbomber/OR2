@@ -132,7 +132,7 @@ void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution)
         counter++; 
 
 
-    }while (delta < 0);
+    }while (delta < -EPSILON); //instead of iterating until the delta is negative for numerical stability   
 
     plot_tsp_solution(instance, solution); //plot the final solution after no improving move is found
 
@@ -220,7 +220,7 @@ void _make_random_permutation(int * array, int n){
 
 //log the starting nodes at each iteration 
 //greedy construction of nearest neighbor
-void nearest_neighbor_heuristic(tsp_instance_t* instance){
+void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution){
     tsp_log(TSP_LOG_INFO,           "Starting Nearest Neighbor Heuristic...\n");
 
     tsp_die(TSP_DEBUG_BASIC,    !instance || !instance->points, "Invalid input to compute NN Heuristic\n");
@@ -248,27 +248,31 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance){
         tsp_log(TSP_LOG_RESULTS, "[NN] Starting node: %4d, Cost: %11.4lf, Incumbment: %11.4lf %c, Time: %6.1lf\n", 
             shuffled_starting_nodes[i] ,
             current_solution.cost, 
-            instance->optimal_solution.cost, 
-            (current_solution.cost <instance->optimal_solution.cost -EPSILON ? '*':' '), 
+            solution->cost, 
+            (current_solution.cost <solution->cost -EPSILON ? '*':' '), 
             (double)time(NULL)-instance->start_time_sec);
-
-        int update_done = _update_incumbent(instance,  &current_solution);
-
+        
+        int update_done = 0;
+        if(current_solution.cost<solution->cost){
+            copy_solution(solution, &current_solution);
+            update_done = 1;
+        }
         
         //convenient time to check if we need to stop the computation without causing memory leaks        
         if(is_time_expired(instance)) {
             tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,i);
+            free_tsp_solution(&current_solution);
             break;
         } 
 
-        if(update_done) plot_tsp_optimal_solution(instance);
+        if(update_done) plot_tsp_solution(instance, solution);
 
         free_tsp_solution(&current_solution);
     }
 
     free(shuffled_starting_nodes);
 
-    tsp_die(TSP_DEBUG_CAREFULL,!instance->optimal_solution.tour,"No solution found!\n");
+    tsp_die(TSP_DEBUG_CAREFULL,!solution->tour,"No solution found!\n");
     tsp_log(TSP_LOG_INFO, "Nearest Neighbor Heuristic completed!\n");
 }
 
@@ -592,28 +596,26 @@ void _compute_next_step(tsp_instance_t* instance, tsp_em_step_t* vars, tsp_em_ca
 }
 
 //greedy construction of the extra mileage heuristic using permutation representation
-void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_init_type_t init_type){
+void extra_mileage_heuristic(tsp_instance_t* instance, tsp_solution_t* solution ,enum tsp_extra_mileage_init_type_t init_type){
     
     if(is_time_expired(instance)){
         tsp_log(TSP_LOG_WARNING, "Time has Expired skipping Extra Mileage Heuristic\n");
         return;
     }
     tsp_log(TSP_LOG_INFO, "Starting Extra Mileage Heuristic...\n");
-    tsp_die(TSP_DEBUG_BASIC, !instance|| !instance->points, "Invalid arguments for extra mileage: null instance or uninitialized points\n");
-
-    tsp_solution_t solution;
+    tsp_die(TSP_DEBUG_BASIC, !instance|| !instance->points || !solution, "Invalid arguments for extra mileage: null instance or uninitialized points\n");
     
     // 1. Inizializziamo usando la rappresentazione a PERMUTAZIONE
-    init_solution(&solution);
+    init_solution(solution);
 
     int m = -1;
 
     switch(init_type){
         case TSP_CONVEX_HULL:
-            m = _convex_hull(instance, &solution); // Assicurati che convex_hull scriva su solution.tour
+            m = _convex_hull(instance, solution); // Assicurati che convex_hull scriva su solution.tour
             break;
         case TSP_LONGEST_EDGE:
-            m = _longest_edge(instance, &solution); // Assicurati che longest_edge scriva su solution.tour
+            m = _longest_edge(instance, solution); // Assicurati che longest_edge scriva su solution.tour
             break;
         default:
             tsp_die(TSP_DEBUG_BASIC,1,"INVALID INIT TYPE\n");
@@ -621,15 +623,15 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
 
     tsp_die(TSP_DEBUG_CAREFULL, m==-1, "Initialization of the m-cycle has returned an invalid value\n");
 
-    plot_tsp_solution(instance, &solution);
+    plot_tsp_solution(instance, solution);
 
-    tsp_die(TSP_DEBUG_BASIC, fabs(compute_cost_partial_tour(instance, &solution, m)-solution.cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",compute_cost_partial_tour(instance, &solution, m),solution.cost );
+    tsp_die(TSP_DEBUG_BASIC, fabs(compute_cost_partial_tour(instance, solution, m)-solution->cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",compute_cost_partial_tour(instance, solution, m),solution->cost );
 
     int n = instance->n_vertex;
     int counter = 0; // used to limit the number of plots 1/10 will be submitted
 
     tsp_em_cache_t cache;
-    _init_cache(instance, &solution, &cache, m);
+    _init_cache(instance, solution, &cache, m);
 
     // Insert nodes outside of the m-cycle
     for(int i = cache.curr_m; i < n; i++){
@@ -639,37 +641,37 @@ void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_in
         // 2. Troviamo il vecchio successore scorrendo la permutazione
         int old_successor = -1;
         for(int k = 0; k < cache.curr_m; k++) {
-            if(solution.tour[k] == vars.insertion_node) {
+            if(solution->tour[k] == vars.insertion_node) {
                 // Trovato! Il successore è l'elemento successivo (con wrap-around)
-                old_successor = solution.tour[(k + 1) % cache.curr_m];
+                old_successor = solution->tour[(k + 1) % cache.curr_m];
                 break;
             }
         }
         tsp_die(TSP_DEBUG_BASIC, old_successor == -1, "Insertion node not found in partial tour!\n");
         
         // 3. Inserimento nel ciclo passando curr_m
-        _insert_node_in_cycle(&solution, vars.insertion_node, vars.entering_node, vars.extra_mileage, cache.curr_m);
+        _insert_node_in_cycle(solution, vars.insertion_node, vars.entering_node, vars.extra_mileage, cache.curr_m);
 
-        tsp_die(TSP_DEBUG_BASIC, fabs(compute_cost_partial_tour(instance, &solution, cache.curr_m+1)-solution.cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",compute_cost_partial_tour(instance, &solution, cache.curr_m+1),solution.cost );
+        tsp_die(TSP_DEBUG_BASIC, fabs(compute_cost_partial_tour(instance, solution, cache.curr_m+1)-solution->cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",compute_cost_partial_tour(instance, solution, cache.curr_m+1),solution->cost );
 
         cache.best_insertion_node[vars.entering_node]=-1;
         cache.best_extra_mileage[vars.entering_node]=PLUS_INF;
 
         // swap in the partition and update curr_m
-        _swap_array_pos(cache.partition, vars.best_j, cache.curr_m++);
+        _swap_array_pos(cache.partition, vars.best_j, cache.curr_m);
+        cache.curr_m++;
 
         // update cache using the old_successor found before the memmove
-        _update_cache(instance, &solution, vars.insertion_node, vars.entering_node, old_successor, &cache);
+        _update_cache(instance, solution, vars.insertion_node, vars.entering_node, old_successor, &cache);
         
         if(counter % 5 == 0) {
-            plot_tsp_solution(instance, &solution);
+            plot_tsp_solution(instance, solution);
         }
         counter++;
     }
 
-    int update_done = _update_incumbent(instance,&solution);
-    if(update_done) plot_tsp_optimal_solution(instance);
-    sleep(5);
+    int update_done = _update_incumbent(instance,solution);
+    if(update_done) plot_tsp_optimal_solution(instance);    
 
     tsp_log(TSP_LOG_RESULTS, "Extra Mileage Heuristic completed! Elapsed time for the computation: %lf\n", (double)time(NULL)-instance->start_time_sec);
 
@@ -751,8 +753,6 @@ void grasp_nn(tsp_instance_t* instance, tsp_solution_t* solution, int k){
     free(local.tour);
     free(sorted_nodes);
 }
-
-//separatore
 
 void _simple_sort(int* array, int n){
     for(int i=0; i<n-1; i++){
