@@ -2,7 +2,7 @@
 
 int _check_tour_perm(tsp_instance_t* instance, tsp_solution_t* solution){
 
-    tsp_die(_DIE ,solution->n_vertex != instance->n_vertex, "Incosistent number of vertices between instance and solution\n");
+    tsp_die(_DIE ,solution->n_vertex != instance->n_vertex, "Incosistent number of vertices between instance and solution: %i, %i\n", solution->n_vertex, instance->n_vertex);
     tsp_die(_DIE,!instance || !solution || !instance->points || !solution->tour, "Invalid input to __int_check_tour_perm\n");
 
     int* visited = (int *)calloc(instance->n_vertex, sizeof(int));

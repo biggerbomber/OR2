@@ -65,6 +65,7 @@ int run(int argc, char** argv) {
         break;
     }
 
+    copy_solution(&instance.optimal_solution, &solution);
     check_optimal_tour(&instance);
 
     free_tsp_solution(&solution);
