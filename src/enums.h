@@ -17,7 +17,8 @@ enum tsp_instance_refining_sol_type_t{
 
 enum tsp_extra_mileage_init_type_t{
     TSP_LONGEST_EDGE = 0,       // NAIVE INITIALIZATION OF THE M-CYCLE
-    TSP_CONVEX_HULL = 1         // SMARTER INITIALIZATION OF THE M-CYCLE
+    TSP_CONVEX_HULL = 1,        // SMARTER INITIALIZATION OF THE M-CYCLE
+    TSP_GENETIC_ALG = 2
 };
 
 enum tsp_loglevel_t {           // ERRORS ARE LOGGED INDEPENDENTLY OF LOGLEVEL BECAUSE THEY DEPEND ON DEBUG LEVEL
