@@ -12,7 +12,9 @@ enum tsp_instance_greedy_sol_type_t{
 
 enum tsp_instance_refining_sol_type_t{
     TSP_NO_REFINING = -1,        //no refining heuristic is applied after the greedy solution
-    TSP_2OPT = 0              //refining heuristic based on 2-opt moves
+    TSP_2OPT = 0,                //refining heuristic based on 2-opt moves
+    TSP_VNS = 1,                 //refining heuristic based on VNS
+    TSP_GEN_ALG = 2              //refining heuristic based on genetic algorithm
 };
 
 enum tsp_extra_mileage_init_type_t{
@@ -43,6 +45,7 @@ enum tsp_plot_type_t{
 
 
 enum tsp_instance_greedy_sol_type_t parse_greedy_sol_type(const char* str);
+enum tsp_instance_refining_sol_type_t parse_refining_sol_type(const char* str);
 void tsp_print_header(enum  tsp_loglevel_t log_level );
 
 #endif  /* ERRORS_H_ */

@@ -876,12 +876,13 @@ tsp_solution_t* _generate_population(tsp_instance_t* instance, tsp_solution_t* c
     return population;  
 }
 
-void _update_champion(tsp_solution_t * population, tsp_solution_t * champion, int population_size){
+int _update_champion(tsp_solution_t * population, tsp_solution_t * champion, int population_size){
     int champion_idx = 0;
+    int has_champion_changed = 0;
     for(int i=0; i<population_size; i++){
         if(population[i].cost<champion->cost){
+            has_champion_changed = 1;
             copy_solution(champion, &population[i]);
-
             champion_idx = i;
         }
     }
@@ -890,6 +891,8 @@ void _update_champion(tsp_solution_t * population, tsp_solution_t * champion, in
     tsp_solution_t tmp = population[0];
     population[0] = population[champion_idx];
     population[champion_idx] = tmp;
+
+    return has_champion_changed;
 }
 
 void _free_population(tsp_solution_t * population, int population_size){
@@ -995,28 +998,34 @@ void _update_population(tsp_instance_t * instance, tsp_solution_t * population, 
 
 void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int population_size, int n_generations){
     double starting_time = (double)time(NULL);
-    tsp_log(TSP_LOG_INFO, "Starting Genetic Algorithm...\n");
+    tsp_log(TSP_LOG_RESULTS, "Starting Genetic Algorithm...\n");
+
+    sleep(5); //just for debug
     tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !champion || !champion->tour || champion->n_vertex!=instance->n_vertex, "Invalid input to genetic_algorithm heuristic\n");
     
     if(is_time_expired(instance)){
         tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n");
         return;
     }
-    
-    int n = instance->n_vertex;
 
     tsp_solution_t * population = _generate_population(instance, champion, population_size);
 
     for(int i = 0 ; i < n_generations; i++){
         if(is_time_expired(instance)){
-            tsp_log(TSP_LOG_RESULTS, "Time for computation expired! Computation time: %6.1lf, N. of Generations: %i , Best cost: %11.4lf\n", (double)time(NULL)-starting_time, i, champion->cost);
+            tsp_log(TSP_LOG_RESULTS, "[GEN_ALG] Time for computation expired! Computation time: %6.1lf, N. of Generations: %i , Best cost: %11.4lf\n", (double)time(NULL)-starting_time, i, champion->cost);
             break;
         }
               
         _update_population(instance, population, population_size);
-
+        
+        double old_cost = champion->cost;
         //finds the highest fitness individual, saves it as the best solution in champion, and swaps it at the start of population (to avoid killing it)
-        _update_champion(population, champion, population_size); 
+        int plot_new_solution =_update_champion(population, champion, population_size); 
+
+        if(plot_new_solution){
+            tsp_log(TSP_LOG_RESULTS, "[GEN_ALG] New champion found at generation: %i, cost: %11.4lf, cost difference: %11.4lf\n", i, champion->cost, champion->cost-old_cost);
+            plot_tsp_solution(instance, champion);
+        }
     }
 
     _free_population(population, population_size);
