@@ -124,6 +124,68 @@
         - simpify main function
         - simplify header file 
 
+02-04-26
+    METAEURISTIC:
+        - spazio figuativo delle soluzioni, ongi punto una soluzione del TSP
+        - definiamo un Neignborhood e cerchiamo una soluzione miglione all interno del Neignborhood (NS)
+        - la mossa definisce il Neignborhood. eg 3opt, 2opt (1 mossa?)
+            - la distanza è il # di lati non contentuti dall alberto
+        - Quando ci fermaiamo siamo in un local optimal solution for Moves
+        - how to go on --> meta heuristic!
+            - just kick the solution!
+            - maybe we will exit the local minimum
+
+        - VNS
+        - TABU SEARCH (fred glover)
+            - idea: sono in un minimo locale e non ci sono mosse migliorative
+                - anche se lo scambio è peggiorativo applica comunque la mossa
+                - memorizzo in una TABU LIST, che applicare la mossa opposta è vietato
+                - continuo, aggiungendo un altro tabu alla long-distance
+                - certo la migliore mossa non tabu!
+                    - aggiungo nella lista tabu solo le mosse non migliorative ( che invenrite sarebbero migliorative)
+            - la lista tabu deve essere anche svuotata iteratiramente FIFO
+                - Size = tenure
+                - eg 50 tabu at the time
+                - sia troppo grande the troppo piccola causa problemi
+                - Va tarata con esperimenti
+                    - costante? frazione di n?
+            - 1 INTENSIFICAZIONE --> 2 DIVERSIFICAZIONE
+                - 1 -----> 2 ----- >1
+                - 1) miglioro la soluzione
+                - 2) cerco di diversificare, conta allontanarsi dalla soluzione
+                - La dimenzione della Teniur cambio questa caratteristcia dell algoritmo
+                    - eg può oscillare tra 50 e 100
+                    - o maniera  oscillatoria o a delta di sega
+                    - /\/\/\/\/\/\/\/\ (reactive tabu search)
+                    - sinusoide?
+            - cosa si intende come mossa tabu?
+                - quadupla?
+                - tabu singolo lato?
+                - tabu nodo? (!)
+                    - ogni nodo quando è diventato tabu differenza con tenure (WHEN)
+                - il tabu mi deve impedire di tornare indietro
+            - EDIT 2 OPT
+        - plot con valori di soluzione
+
+        - SIMULATED ANNEALING
+            - interpertazione fisica
+            - ( "TEmperature" )
+        - ALGORIMTO GENETICO
+            - lavorare con un pool di soluzion ( popolazione )
+            - 1000 individui ( soluzioni TSP )
+            - essite un costo che mi dice quanto è buono un individuo,( costo soluzione )
+            - Matching operation:
+                - how ( male and female, random?, Maybe)
+                - scegliamo 2 individui a caso, creaiamo un discendente c
+                - a e b scelti a caso ( o anceh con un po di peso per i migliori)
+                - raggruppamento per totem?
+                - Come creiamo il figlio di a e b?
+                    - cos è il genoma di a? come lo mescoliamo?
+                    - la natura lavora nello spazio latente
+                    - Cross over tecnique, + refiniment tecnique 
+                        - shortcut + em 
+
+
 
 
 

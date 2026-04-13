@@ -139,7 +139,7 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* soluti
 //greedy construction: takes as input an istance and calculates the extra mileage solution for that istance, the initial m-cycle is calculated internally
 void extra_mileage_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, enum tsp_extra_mileage_init_type_t init_type);
 
-void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution);
+void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution, int tabu_tenure);
 
 //greedy random adapt for nearest neighbour
 void grasp_nn(tsp_instance_t* instance, tsp_solution_t* solution, int k);
