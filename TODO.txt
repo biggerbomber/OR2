@@ -124,6 +124,15 @@
         - simpify main function
         - simplify header file 
 
+9-03-26
+    -INSTALL IBM ILOG CPLEX (with academic license)
+        - on 10/03 we will start seeing how it works
+    -cannot check the correctness of your algs from the plot (most of the time)
+        - logging helps you check 
+        - should only log meaningful information that helps you debug
+    -plot history of solution cost in the taboo search
+    -modify the grasp to go for the 2nd or 3rd minimum with very low random chance (fromt time to time randomize), like playing with temperature in LLMs
+    -check implementations of methods to minimize errors (test your code by checking intermediate results too)
 
 
 
