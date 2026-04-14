@@ -870,9 +870,11 @@ tsp_solution_t* _generate_population(tsp_instance_t* instance, tsp_solution_t* c
     tsp_die(TSP_DEBUG_BASIC,!champion || !champion->tour || population_size<=0, "Invalid arguments to _generate_population function\n");
 
     tsp_solution_t* population = (tsp_solution_t*)malloc(population_size * sizeof(tsp_solution_t));
-
+    clock_t start_time;
     for(int i =0 ; i < population_size; i++){
-        printf("GENERATING INSTANCE: %i \n", i);
+        if(i==0 || i == 50)
+            start_time = clock();
+    
         init_solution(&population[i]);
         copy_solution(&population[i], champion);
 
@@ -893,7 +895,17 @@ tsp_solution_t* _generate_population(tsp_instance_t* instance, tsp_solution_t* c
         }
 
         check_tour(instance,&population[i] );
-        
+
+        if(i==0){
+            double elapsed_ms = ((double)(clock() - start_time) / CLOCKS_PER_SEC) * 1000.0;
+            printf("GENERATING INSTANCE TIME FOR REFERENCE + 3 OPT KICK: %.3lf ms \n", elapsed_ms);
+        }
+            
+        if(i==50){
+            double elapsed_ms = ((double)(clock() - start_time) / CLOCKS_PER_SEC) * 1000.0;
+            printf("GENERATING INSTANCE TIME FOR RANDOM INSTANCE + 2 OPT: %.3lf ms \n", elapsed_ms);
+        }
+            
     }
 
     return population;  
@@ -1066,6 +1078,8 @@ void _trigger_mass_extinction(tsp_instance_t * instance, tsp_solution_t * popula
 
 void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int population_size, int n_generations){
     double starting_time = (double)time(NULL);
+    int n_better_solutions = 0;
+    double original_cost = champion->cost;
     tsp_log(TSP_LOG_WARNING, "Starting Genetic Algorithm...\n");
 
     int original_size = population_size;
@@ -1078,7 +1092,10 @@ void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int p
     }
 
     tsp_solution_t * population = _generate_population(instance, champion, population_size, 5);
-    _update_champion(population, champion, &population_size);
+    if(_update_champion(population, champion, &population_size)){ //new champion in population generation
+        n_better_solutions++;
+        plot_tsp_solution(instance, champion);
+    }
     
     int stagnation_counter = 0;
 
@@ -1093,11 +1110,11 @@ void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int p
         
         double old_cost = champion->cost;
         //finds the highest fitness individual, saves it as the best solution in champion, and swaps it at the start of population (to avoid killing it)
-        int plot_new_solution =_update_champion(population, champion, &population_size);
 
-        if(plot_new_solution){
+        if(_update_champion(population, champion, &population_size)){
             tsp_log(TSP_LOG_WARNING, "[GEN_ALG] New champion found at generation: %i, cost: %11.4lf, cost difference: %11.4lf\n", i, champion->cost, champion->cost-old_cost);
             plot_tsp_solution(instance, champion);
+            n_better_solutions++;
             stagnation_counter=0;
         }
         else{
@@ -1105,11 +1122,13 @@ void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int p
         }
 
         if(stagnation_counter>=(int)(0.1*n_generations)){
-            tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Oh no! Mass Extinction Event triggered!\n");
+            tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Oh no! Mass Extinction Event triggered at generation: %i!\n", i);
             _trigger_mass_extinction(instance, population, population_size);
             stagnation_counter = -(int)(0.1 * n_generations); //give it more time to recover
         }
     }
 
     _free_population(population, original_size);
+
+    tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Genetic Algorithm completed! Elapsed time for the computation: %6.1lf, Champions found: %i, Cost difference: %11.4lf\n", (double)time(NULL)-starting_time, n_better_solutions);
 }
