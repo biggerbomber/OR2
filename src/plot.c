@@ -61,7 +61,7 @@ void __int_write_tour_perm(FILE *file, const tsp_instance_t *instance, const tsp
 // Pass the open pipe into the function!
 void plot_tsp_solution(const tsp_instance_t *instance, const tsp_solution_t *sol) {
     if(!is_plot_open(instance)){
-        tsp_log(TSP_LOG_WARNING, "Warning: Plot is not initialized. Call init_plot() before plotting.\n");
+        tsp_log(TSP_LOG_INFO, "Warning: Plot is not initialized. Call init_plot() before plotting.\n");
         return;
     }
 
