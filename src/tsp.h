@@ -20,7 +20,7 @@
 #include "enums.h"
 
 
-#define VERBOSE TSP_LOG_WARNING        // LOG LEVEL USED DURING THE EXECUTION
+#define VERBOSE TSP_LOG_RESULTS          // LOG LEVEL USED DURING THE EXECUTION
 #define DEBUG   TSP_DEBUG_PEDANTIC // DEBUG LEVEL USED DURING THE EXECUTION
 #define IS_DISTANCES_ENABLED 1      // DISABLES THE USE OF _DISTANCES MATRIX IF SET TO 0
 #define PLOT_PRINT_LABELS 0           // ENABLES THE PRINTING OF VERTEX LABELS IN THE PLOT IF SET TO 1
@@ -158,7 +158,7 @@ void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, 
 
 void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int population_size, int n_generations);
 
-void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution,int min_taboo_tenure, int max_taboo_tenure, int slope);
+void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution,int min_taboo_tenure, int max_taboo_tenure, double slope);
 
 
 

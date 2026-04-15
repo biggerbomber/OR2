@@ -17,7 +17,7 @@ int run(int argc, char** argv) {
 
     parse_command_line(argc, argv, &instance, file_name);
 
-    //init_plot(&instance, TSP_PLOT_INTERACTIVE);
+    init_plot(&instance, TSP_PLOT_INTERACTIVE);
 
     //loading istance
     if(instance.generate_randomly){
@@ -25,9 +25,25 @@ int run(int argc, char** argv) {
         generate_random_instance(&instance);
     } else {
         tsp_log(TSP_LOG_INFO, "Loading instance from file '%s'...\n", file_name);
+        //load_tsp_instance(&instance, file_name);
+        tsp_solution_t sol_opt;
+        tsp_instance_t ist_opt;
+
+        init_solution(&sol_opt);
+        init_instance(&ist_opt);
+        load_tsp_instance_solution(&ist_opt, &sol_opt, file_name);
+
+        init_plot(&ist_opt, TSP_PLOT_STATIC);
+
+        plot_tsp_solution(&ist_opt, &sol_opt);
+
+        close_plot(&ist_opt);
+        free_tsp_solution(&sol_opt);
+        free_tsp_instance(&ist_opt);
+
         load_tsp_instance(&instance, file_name);
+
         /*
-        load_tsp_instance_solution(&instance, &instance.optimal_solution, file_name);
         plot_tsp_optimal_solution(&instance);
         close_plot(&instance);*/
         //return 0; // if the instance is loaded from file, we assume that the optimal solution is also loaded and we just plot it and exit
@@ -92,10 +108,10 @@ int run(int argc, char** argv) {
         refining_heuristic_2opt(&instance, &candidate);
         break;
     case TSP_VNS:
-        vns(&instance,&candidate, 4000, 100, 500); // max_no_improv, max_no_improv_perturb, k_max
+        vns(&instance,&candidate, 4000, 30, 100); // max_no_improv, max_no_improv_perturb, k_max
         break;
     case TSP_TABOO:
-        taboo_search(&instance, &candidate, 5, 20, 2); // min_taboo_tenure, max_taboo_tenure, slope
+        taboo_search(&instance, &candidate, 0, 80, 0.5); // min_taboo_tenure, max_taboo_tenure, slope
         break;
     case TSP_GEN_ALG:
         refining_heuristic_2opt(&instance, &candidate);
