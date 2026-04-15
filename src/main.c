@@ -57,7 +57,8 @@ int run(int argc, char** argv) {
         extra_mileage_heuristic(&instance, &solution, TSP_CONVEX_HULL);
         break;
     case TSP_GRASP_NN:
-        grasp_nn(&instance, &solution, 5);
+        int k = 5;
+        grasp_nearest_neighbor_heuristic(&instance, &solution, k);
         copy_solution(&instance.optimal_solution, &solution);
         break;
     default:
@@ -91,7 +92,7 @@ int run(int argc, char** argv) {
         vns(&instance,&candidate, 4000, 100, 500); // max_no_improv, max_no_improv_perturb, k_max
         break;
     case TSP_GEN_ALG:
-        refining_heuristic_2opt(&instance, &candidate);
+        refining_heuristic_2opt(&instance, &candidate,0);
         genetic_algorithm(&instance, &candidate, 100, 10000);
         break;
     default:

@@ -181,15 +181,6 @@ void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution,
 }
 
 
-void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution, int max_taboo_tenure){
-    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || !solution->tour, "Invalid input to taboo_search\n");
-
-    
-
-
-
-}
-
 
 // return 0 if no swap was done, 1 if the optimal solution was updated
 int _update_incumbent(tsp_instance_t * instance, tsp_solution_t* candidate) {
@@ -205,15 +196,54 @@ int _update_incumbent(tsp_instance_t * instance, tsp_solution_t* candidate) {
     return 1; 
 }
 
-//greedy construction of nearest neighbor
-void _nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int starting_node){
+//we have a vector of indices of nodes, sort them by distance from the last node 
+void _insertion_sort(tsp_instance_t* instance, tsp_solution_t* solution, int node_idx, int *best_nodes, int size, int candidate_idx){
 
-    tsp_die(TSP_DEBUG_BASIC,    !instance || !solution || !instance->points || solution->tour,  "Invalid input to __int_nearest_neighbor_heuristic\n");
-    tsp_die(TSP_DEBUG_BASIC,    starting_node < 0 || starting_node >= instance->n_vertex,       "Invalid starting node index for __int_nearest_neighbor_heuristic\n");
+    int current_city = solution->tour[node_idx];
+    int candidate_city = solution->tour[candidate_idx];
+
+    // Check if the candidate is worse than the worst node currently in the top-k
+    if(best_nodes[size-1] != -1) {
+        int worst_city = solution->tour[best_nodes[size-1]];
+        if(dist(current_city, candidate_city, instance) >= dist(current_city, worst_city, instance)){
+            return; // candidate is worse than the worst node
+        }
+    }
+
+    best_nodes[size-1] = candidate_idx;
+    
+    for(int i = size-1; i > 0; i--){
+        if(best_nodes[i-1] == -1){
+            _swap_array_pos(best_nodes, i, i-1); // Bubble up past empty slots
+        }
+        else {
+            int city_a = solution->tour[best_nodes[i]];
+            int city_b = solution->tour[best_nodes[i-1]];
+            
+            // Compare TRUE distances!
+            if(dist(current_city, city_a, instance) < dist(current_city, city_b, instance)){
+                _swap_array_pos(best_nodes, i, i-1);
+            }
+            else{
+                break;
+            }
+        }
+    }
+}
+
+//greedy construction of nearest neighbor
+void _grasp_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int starting_node, int k){
+
+    tsp_die(TSP_DEBUG_BASIC,    !instance || !solution || !instance->points || solution->tour,  "Invalid input to _nearest_neighbor_heuristic\n");
+    tsp_die(TSP_DEBUG_BASIC,    starting_node < 0 || starting_node >= instance->n_vertex,       "Invalid starting node index for _nearest_neighbor_heuristic\n");
+    tsp_die(TSP_DEBUG_BASIC,    k>instance->n_vertex || k<1,                                    "Invalid parameter k in _nearest_neighbour_heurisitc\n");
  
+
     solution->n_vertex = instance->n_vertex;
     solution->tour = (int*)malloc(instance->n_vertex * sizeof(int));
     solution->cost = 0.0;
+
+    int * best_k = (int*) malloc(sizeof(int) * k);
     
     tsp_die(TSP_DEBUG_BASIC, !solution->tour, "Memory allocation for shuffled_starting_nodes failed!\n");
     
@@ -225,17 +255,22 @@ void _nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solut
     
 
     for(int i=0; i<instance->n_vertex-1;i++){
-
+        
+        memset(best_k, -1, sizeof(int) * k);
         double minimum_distance = PLUS_INF;
         int minimum_index = -1;
 
         for(int j=i+1; j<instance->n_vertex;j++){
-
-            double d = dist(solution->tour[i],solution->tour[j],instance);
-            if(d < minimum_distance){
-                minimum_distance = d;
-                minimum_index = j; //tour index containing the minimum distance element
-            }
+            _insertion_sort(instance,solution, i, best_k, k, j);
+        }
+        if(rand()%100<20){ //random 20 % chance of choosing a random node in the top k nearest
+            int remaining_nodes = instance->n_vertex - (i+1);
+            minimum_index = best_k [rand()% (remaining_nodes<k ? remaining_nodes : k)];
+            minimum_distance = dist(solution->tour[i],solution->tour[minimum_index],instance);
+        }
+        else{
+            minimum_index = best_k [0]; //nearest node
+            minimum_distance = dist(solution->tour[i],solution->tour[minimum_index],instance);
         }
         tsp_die(TSP_DEBUG_BASIC, minimum_index==-1,"Minimum vertex wasn't found\n");
         
@@ -244,6 +279,7 @@ void _nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solut
     }
 
     solution->cost+=dist(solution->tour[solution->n_vertex-1], solution->tour[0], instance);
+    free(best_k);
 }
 
 //shuffles a an array long n
@@ -270,7 +306,7 @@ void _make_random_permutation(int * array, int n){
 
 //log the starting nodes at each iteration 
 //greedy construction of nearest neighbor
-void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution){
+void grasp_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int k){
     tsp_log(TSP_LOG_INFO,           "Starting Nearest Neighbor Heuristic...\n");
 
     tsp_die(TSP_DEBUG_BASIC,    !instance || !instance->points, "Invalid input to compute NN Heuristic\n");
@@ -292,7 +328,7 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* soluti
         tsp_solution_t current_solution;
         init_solution(&current_solution); 
         
-        _nearest_neighbor_heuristic(instance, &current_solution, shuffled_starting_nodes[i]);
+        _nearest_neighbor_heuristic(instance, &current_solution, shuffled_starting_nodes[i],k);
         check_tour(instance, &current_solution);
 
         tsp_log(TSP_LOG_RESULTS, "[NN] Starting node: %4d, Cost: %11.4lf, Incumbment: %11.4lf %c, Time: %6.1lf\n", 
@@ -324,6 +360,10 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* soluti
 
     tsp_die(TSP_DEBUG_CAREFULL,!solution->tour,"No solution found!\n");
     tsp_log(TSP_LOG_INFO, "Nearest Neighbor Heuristic completed!\n");
+}
+
+void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution){ //bootstrap
+    grasp_nearest_neighbor_heuristic(instance, solution, 1);
 }
 
 
@@ -738,82 +778,6 @@ void extra_mileage_heuristic(tsp_instance_t* instance, tsp_solution_t* solution 
     _free_cache(&cache);
 }
 
-typedef struct{ //struct used for sorting 
-    int partition_idx;
-    double distance;
-} sortable_vertex_t;
-
-int _cmp_edges_ascending(const void* a, const void* b) {
-    sortable_vertex_t* e1 = (sortable_vertex_t*)a;
-    sortable_vertex_t* e2 = (sortable_vertex_t*)b;
-    
-    if (e1->distance < e2->distance) return -1;
-    if (e1->distance > e2->distance) return 1;
-    return 0;
-}
-
-void grasp_nn(tsp_instance_t* instance, tsp_solution_t* solution, int k){
-    tsp_die(TSP_DEBUG_BASIC, !instance || !solution || !instance->points || !instance->n_vertex || k<=0 || k>instance->n_vertex , "Invalid arguments for grasp_nn!\n");
-    tsp_log(TSP_LOG_INFO, "Starting grasp_NN heuristic!\n");
-    
-    int n = instance->n_vertex;
-    if(!solution->tour){
-        solution->tour = (int*)malloc(n * sizeof(int));
-        tsp_die(TSP_DEBUG_BASIC, !solution->tour, "Memory allocation has failed in grasp_nn!\n");
-    }
-
-    tsp_solution_t local;
-    init_solution(&local);
-    local.n_vertex=n;
-
-    sortable_vertex_t * sorted_nodes = (sortable_vertex_t*)malloc( n * sizeof(sortable_vertex_t));
-    local.tour = (int*)malloc(n * sizeof(int));
-    tsp_die(TSP_DEBUG_BASIC, !sorted_nodes || !local.tour , "Memory allocation has failed in grasp_nn!\n");
-
-    while(!is_time_expired(instance)){
-        int starting_node = rand()%n;
-        tsp_die(TSP_DEBUG_BASIC,    starting_node < 0 || starting_node >= n, "Invalid starting node index for grasp_nn\n");
-        
-        local.cost = 0.0;
-        
-        for(int j=0; j<n; j++){
-            local.tour[j]=j;
-        }
-
-        _swap_array_pos(local.tour, 0, starting_node);
-        
-        for(int i=1; i<n;i++){
-            int out_node = local.tour[i-1];
-            int remaining_nodes = n - i;
-            
-
-            for(int j=0; j<remaining_nodes;j++){ //extract n-1 distances from node i 
-                sorted_nodes[j].partition_idx = i + j; //position inside tour (for the swap)
-                sorted_nodes[j].distance = dist(out_node,local.tour[j+i], instance);
-            }
-
-            qsort((void*)sorted_nodes, remaining_nodes, sizeof(sortable_vertex_t), _cmp_edges_ascending);
-
-            int random = k < remaining_nodes? rand() %k : rand() %remaining_nodes; //random /in [0,...,min{k,#remaining_nodes}]
-        
-            local.cost+=sorted_nodes[random].distance;
-            _swap_array_pos(local.tour, i, sorted_nodes[random].partition_idx);
-
-        }
-
-        local.cost+=dist(local.tour[solution->n_vertex-1], local.tour[0], instance);
-
-        if(!check_tour(instance, &local) && local.cost<solution->cost){
-            tsp_log(TSP_LOG_RESULTS, "New grasp_NN solution found with better cost than current minimum: OLD:[%10.4f], NEW:[%10.4f]\n",solution->cost, local.cost);
-            copy_solution(solution, &local);
-            plot_tsp_solution(instance, solution);
-        }
-    }
-
-    free(local.tour);
-    free(sorted_nodes);
-}
-
 void _simple_sort(int* array, int n){
     for(int i=0; i<n-1; i++){
         for(int j=0; j<n-i-1; j++){
@@ -1196,3 +1160,5 @@ void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int p
 
     tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Genetic Algorithm completed! Elapsed time for the computation: %6.1lf, Champions found: %i, Cost difference: %11.4lf\n", (double)time(NULL)-starting_time, n_better_solutions, champion->cost - original_cost);
 }
+
+//first champion: 295375.0000,

@@ -146,13 +146,13 @@ void close_cost_plot(tsp_instance_t* instance);
 //greedy construction: nearest_neighbor iterating over all starting nodes and finding the best solution
 void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution);
 
+//greedy randomized adaptive search procedure with as base nn heuristic
+void grasp_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int k);
+
 //greedy construction: takes as input an istance and calculates the extra mileage solution for that istance, the initial m-cycle is calculated internally
 void extra_mileage_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, enum tsp_extra_mileage_init_type_t init_type);
 
 void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution, int tabu_tenure);
-
-//greedy random adapt for nearest neighbour
-void grasp_nn(tsp_instance_t* instance, tsp_solution_t* solution, int k);
 
 void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, int max_no_improv_perturb, int k_max);
 
