@@ -133,3 +133,58 @@ void close_plot(tsp_instance_t* instance){
 int is_plot_open(const tsp_instance_t* instance){
     return (int)(long)instance->gnuplotPipe;
 }
+
+
+void init_cost_plot(tsp_instance_t* instance) {
+    char command[] = "env -i DISPLAY=$DISPLAY PATH=$PATH gnuplot -persist";
+    instance->gnuplotCostPipe = popen(command, "w");
+    tsp_die(TSP_DEBUG_BASIC, !instance->gnuplotCostPipe, "Error: Unable to open Gnuplot for cost plot.\n");
+
+    // Create a unique temporary file for the cost progression
+    clock_t t = clock();
+    snprintf(instance->cost_plot_filepath, sizeof(instance->cost_plot_filepath), "tsp_cost_plot_%ld.tmp", (long)t);
+    
+    FILE *tempData = fopen(instance->cost_plot_filepath, "w");
+    tsp_die(TSP_DEBUG_BASIC, !tempData, "Error: Unable to open temporary data file for cost plot.\n");
+    fclose(tempData);
+
+    // Initial setup for the plot axes and labels
+    fprintf(instance->gnuplotCostPipe, "set title 'VNS Cost Progression'\n");
+    fprintf(instance->gnuplotCostPipe, "set xlabel 'Iterations'\n");
+    fprintf(instance->gnuplotCostPipe, "set ylabel 'Cost'\n");
+    fprintf(instance->gnuplotCostPipe, "set grid\n");
+    fflush(instance->gnuplotCostPipe);
+
+    instance->cost_iteration = 0; // Initialize iteration counter for cost plotting
+}
+
+void add_cost_point(tsp_instance_t* instance, double current_cost, double best_cost) {
+    if(!instance->gnuplotCostPipe) return;
+    double x_value = instance->cost_iteration++;
+
+    // Append the new iteration data to the file
+    FILE* f = fopen(instance->cost_plot_filepath, "a");
+    if(f) {
+        fprintf(f, "%lf %lf %lf\n", x_value, current_cost, best_cost);
+        fclose(f);
+    }
+
+    // Replot the file: column 2 is the candidate cost, column 3 is the lower bound (best cost)
+    fprintf(instance->gnuplotCostPipe, 
+        "plot '%s' using 1:2 with lines lc rgb 'blue' title 'Candidate Cost', "
+        "'%s' using 1:3 with lines lc rgb 'red' lw 2 title 'Optimal Bound'\n", 
+        instance->cost_plot_filepath, instance->cost_plot_filepath);
+    fflush(instance->gnuplotCostPipe);
+}
+
+void close_cost_plot(tsp_instance_t* instance) {
+    if(!instance->gnuplotCostPipe) return;
+    
+    pclose(instance->gnuplotCostPipe);
+    instance->gnuplotCostPipe = NULL;
+    
+    if (remove(instance->cost_plot_filepath) != 0) {
+        tsp_log(TSP_LOG_WARNING, "Warning: Unable to delete temporary cost data file '%s'.\n", instance->cost_plot_filepath);
+    }
+    memset(instance->cost_plot_filepath, 0, sizeof(instance->cost_plot_filepath));
+}

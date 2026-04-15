@@ -161,6 +161,7 @@ void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution,
                     solution->tour[idx_a], solution->tour[(idx_a+1)%n],
                     solution->tour[idx_b], solution->tour[(idx_b+1)%n],
                     delta, solution->cost, (double)time(NULL)-instance->start_time_sec);
+            add_cost_point(instance, solution->cost, instance->optimal_solution.cost);
         }
 
         tsp_die(TSP_DEBUG_BASIC, check_tour(instance, solution), "2-OPT MOVE has invalidated the solution!");
@@ -179,6 +180,15 @@ void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution,
     tsp_log(TSP_LOG_RESULTS, "No improving 2-opt move found! Local optimum reached.\n");
 }
 
+
+void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution, int max_taboo_tenure){
+    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || !solution->tour, "Invalid input to taboo_search\n");
+
+    
+
+
+
+}
 
 
 // return 0 if no swap was done, 1 if the optimal solution was updated
@@ -854,7 +864,6 @@ void _apply_kick_3opt(tsp_instance_t* instance, tsp_solution_t* solution){
     free(tmp_buffer);
 }
 
-
 void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, int max_no_improv_perturb, int k_max){
     tsp_log(TSP_LOG_INFO, "Starting Variable Neighborhood Search...\n");
     tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || !solution->tour, "Invalid input to vns\n");
@@ -864,17 +873,28 @@ void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, 
     int no_improv_perturb = 0;
     int k = 1;
 
+
+    // Initialize the new plot
+    init_cost_plot(instance);
+
     while(!is_time_expired(instance) && no_improv < max_no_improv){
         tsp_solution_t candidate;
         init_solution(&candidate);  
         copy_solution(&candidate, solution);
 
         _apply_kick_3opt(instance, &candidate);
+        
+        add_cost_point(instance, candidate.cost, instance->optimal_solution.cost);
+   
 
         // Apply local search (2-opt)
-        refining_heuristic_2opt(instance, &candidate,50);
+        refining_heuristic_2opt(instance, &candidate, 0);
 
         int update_done = _update_incumbent(instance, &candidate);
+
+        // Plot the cost of the candidate evaluated in this loop, and the current optimal
+        add_cost_point(instance, candidate.cost, instance->optimal_solution.cost);
+
 
         if(update_done){
             no_improv = 0;
@@ -893,8 +913,12 @@ void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, 
 
         free_tsp_solution(&candidate);
     }
+    
     plot_tsp_optimal_solution(instance);
     tsp_log(TSP_LOG_RESULTS, "Variable Neighborhood Search completed! Elapsed time for the computation: %lf\n", (double)time(NULL)-instance->start_time_sec);
+    
+    // Close the cost plot at the end (or leave it open if you pass TSP_PLOT_INTERACTIVE logic)
+    close_cost_plot(instance); 
 }
 
 tsp_solution_t* _generate_population(tsp_instance_t* instance, tsp_solution_t* champion, int population_size){
