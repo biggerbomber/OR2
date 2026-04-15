@@ -1136,7 +1136,7 @@ void _trigger_mass_extinction(tsp_instance_t * instance, tsp_solution_t * popula
 
     for(int i = survivors; i < population_size; i++){ 
         _randomize_tour(instance, &population[i]); 
-        refining_heuristic_2opt(instance, &population[i]);
+        refining_heuristic_2opt(instance, &population[i],0);
     }
 }
 
