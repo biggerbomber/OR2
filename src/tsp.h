@@ -73,6 +73,11 @@ typedef struct {
     FILE* gnuplotPipe; // pipe used for plotting with gnuplot
     char plot_filepath[64]; // path of the temporary file used for plotting
     enum tsp_plot_type_t pt;
+
+
+    FILE* gnuplotCostPipe; 
+    char cost_plot_filepath[64]; 
+    double cost_iteration; // used for plotting the cost evolution in VNS
           
 } tsp_instance_t;
 
@@ -130,6 +135,11 @@ int is_plot_open(const tsp_instance_t* instance);
 void plot_tsp_optimal_solution(const tsp_instance_t *inst);
 void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
 
+// Add these function prototypes in the Plotting functions section:
+void init_cost_plot(tsp_instance_t* instance);
+void add_cost_point(tsp_instance_t* instance, double current_cost, double best_cost);
+void close_cost_plot(tsp_instance_t* instance);
+
 
 //############################################ HEURISTICS #################################################
 
@@ -139,7 +149,7 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* soluti
 //greedy construction: takes as input an istance and calculates the extra mileage solution for that istance, the initial m-cycle is calculated internally
 void extra_mileage_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, enum tsp_extra_mileage_init_type_t init_type);
 
-void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution);
+void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution, int tabu_tenure);
 
 //greedy random adapt for nearest neighbour
 void grasp_nn(tsp_instance_t* instance, tsp_solution_t* solution, int k);
@@ -147,6 +157,8 @@ void grasp_nn(tsp_instance_t* instance, tsp_solution_t* solution, int k);
 void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, int max_no_improv_perturb, int k_max);
 
 void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int population_size, int n_generations);
+
+void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution, int max_taboo_tenure);
 
 
 

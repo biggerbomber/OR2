@@ -26,7 +26,7 @@ double  _compute_delta_2opt(tsp_instance_t* instance, tsp_solution_t* solution, 
             - dist(b, b_next, instance);
 }
 
-void _find_best_2opt_move(tsp_instance_t* instance, tsp_solution_t* solution, int * idx_a_out, int * idx_b_out, double* delta_out){
+void _find_best_2opt_move(tsp_instance_t* instance, tsp_solution_t* solution, int * idx_a_out, int * idx_b_out, double* delta_out, int* taboo_list, int epoch, int taboo_tenure){
     tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution->tour,    "Invalid input to __int_find_best_2opt_move\n");
     tsp_die(TSP_DEBUG_BASIC, !idx_a_out || !idx_b_out || !delta_out,               "Output parameters cannot be null in __int_find_best_2opt_move\n");
 
@@ -39,6 +39,23 @@ void _find_best_2opt_move(tsp_instance_t* instance, tsp_solution_t* solution, in
 
     for(int idx_a=0; idx_a<n-3; idx_a++){
         for(int idx_b=idx_a+2; idx_b<n-1; idx_b++){ 
+
+            int node_a = solution->tour[idx_a];
+            int node_a_next = solution->tour[(idx_a+1)%n];
+            int node_b = solution->tour[idx_b];
+            int node_b_next = solution->tour[(idx_b+1)%n];
+            //check if the move is taboo
+            int res = epoch - taboo_list[node_a];
+            if(  res < taboo_tenure ||
+                epoch - taboo_list[node_a_next] < taboo_tenure ||
+                epoch - taboo_list[node_b] < taboo_tenure ||
+                epoch - taboo_list[node_b_next] < taboo_tenure){
+                tsp_log(TSP_LOG_INFO, "Move (%4d, %4d)->(%4d, %4d) is taboo. Skipping it.\n", 
+                    node_a, node_a_next, node_b, node_b_next);
+                continue; //move is taboo skip it
+            }
+
+
             double delta = _compute_delta_2opt(instance, solution, idx_a, idx_b);
 
             if(delta < best_delta){
@@ -52,6 +69,21 @@ void _find_best_2opt_move(tsp_instance_t* instance, tsp_solution_t* solution, in
     //case idx == n-1
     int idx_b = n-1;
     for(int idx_a = 1; idx_a<n-2; idx_a++){
+
+        int node_a = solution->tour[idx_a];
+        int node_a_next = solution->tour[(idx_a+1)%n];
+        int node_b = solution->tour[idx_b];
+        int node_b_next = solution->tour[(idx_b+1)%n];
+        //check if the move is taboo
+        if( epoch - taboo_list[node_a] < taboo_tenure ||
+            epoch - taboo_list[node_a_next] < taboo_tenure ||
+            epoch - taboo_list[node_b] < taboo_tenure ||
+            epoch - taboo_list[node_b_next] < taboo_tenure){
+            tsp_log(TSP_LOG_INFO, "Move (%4d, %4d)->(%4d, %4d) is taboo. Skipping it.\n", 
+                node_a, node_a_next, node_b, node_b_next);
+            continue; //move is taboo skip it
+        }
+
         double delta = _compute_delta_2opt(instance, solution, idx_a, idx_b);
           
         if(delta < best_delta){
@@ -66,6 +98,9 @@ void _find_best_2opt_move(tsp_instance_t* instance, tsp_solution_t* solution, in
     *idx_a_out = best_a_idx;
     *idx_b_out = best_b_idx;
     *delta_out = best_delta;
+
+    //update taboo list
+    taboo_list[solution->tour[best_a_idx]] = epoch;
 }
 
 
@@ -89,15 +124,19 @@ void _apply_2opt_move(tsp_instance_t* instance,tsp_solution_t* solution, int idx
 
 
 //to be applied to a single solution not only incumbment
-void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution){
+void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution, int taboo_tenure){
     tsp_log(TSP_LOG_INFO, "Starting 2-opt Refining Heuristic...\n");
 
     tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || !solution->tour, "Invalid input to refining_heuristic_2opt\n");
     tsp_die(TSP_DEBUG_CAREFULL, check_tour(instance,solution), "Solution passed is not valid");
+    tsp_die(TSP_DEBUG_BASIC, taboo_tenure<0, "Invalid taboo tenure for 2-opt heuristic\n");
    
     double  delta   = PLUS_INF;
-    int     counter = 0; // used to limit the number of plots 1/10 will be submitted
+    int     epoch = 0; // used to limit the number of plots 1/10 will be submitted
     int     n       = solution->n_vertex;
+
+    int * taboo_list = (int*)malloc(n * sizeof(int)); 
+    for(int i=0; i<n; i++){ taboo_list[i]=-0xfffff;}
 
     if(is_time_expired(instance)) {
         tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,0); 
@@ -112,7 +151,7 @@ void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution)
             return;
         }
 
-        _find_best_2opt_move(instance,solution, &idx_a, &idx_b, &delta);
+        _find_best_2opt_move(instance,solution, &idx_a, &idx_b, &delta, taboo_list, epoch, taboo_tenure);
 
         if(delta < -EPSILON){
 
@@ -122,23 +161,34 @@ void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution)
                     solution->tour[idx_a], solution->tour[(idx_a+1)%n],
                     solution->tour[idx_b], solution->tour[(idx_b+1)%n],
                     delta, solution->cost, (double)time(NULL)-instance->start_time_sec);
+            add_cost_point(instance, solution->cost, instance->optimal_solution.cost);
         }
 
         tsp_die(TSP_DEBUG_BASIC, check_tour(instance, solution), "2-OPT MOVE has invalidated the solution!");
 
-        if(counter%10 == 0){
+        if(epoch%10 == 0){
             plot_tsp_solution(instance, solution); 
-        }
-        counter++; 
+        } 
+        epoch++;
 
 
     }while (delta < -EPSILON); //instead of iterating until the delta is negative for numerical stability   
 
     plot_tsp_solution(instance, solution); //plot the final solution after no improving move is found
+    free(taboo_list);
 
     tsp_log(TSP_LOG_RESULTS, "No improving 2-opt move found! Local optimum reached.\n");
 }
 
+
+void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution, int max_taboo_tenure){
+    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || !solution->tour, "Invalid input to taboo_search\n");
+
+    
+
+
+
+}
 
 
 // return 0 if no swap was done, 1 if the optimal solution was updated
@@ -814,7 +864,6 @@ void _apply_kick_3opt(tsp_instance_t* instance, tsp_solution_t* solution){
     free(tmp_buffer);
 }
 
-
 void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, int max_no_improv_perturb, int k_max){
     tsp_log(TSP_LOG_INFO, "Starting Variable Neighborhood Search...\n");
     tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || !solution->tour, "Invalid input to vns\n");
@@ -824,17 +873,28 @@ void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, 
     int no_improv_perturb = 0;
     int k = 1;
 
+
+    // Initialize the new plot
+    init_cost_plot(instance);
+
     while(!is_time_expired(instance) && no_improv < max_no_improv){
         tsp_solution_t candidate;
         init_solution(&candidate);  
         copy_solution(&candidate, solution);
 
         _apply_kick_3opt(instance, &candidate);
+        
+        add_cost_point(instance, candidate.cost, instance->optimal_solution.cost);
+   
 
         // Apply local search (2-opt)
-        refining_heuristic_2opt(instance, &candidate);
+        refining_heuristic_2opt(instance, &candidate, 0);
 
         int update_done = _update_incumbent(instance, &candidate);
+
+        // Plot the cost of the candidate evaluated in this loop, and the current optimal
+        add_cost_point(instance, candidate.cost, instance->optimal_solution.cost);
+
 
         if(update_done){
             no_improv = 0;
@@ -853,8 +913,12 @@ void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, 
 
         free_tsp_solution(&candidate);
     }
+    
     plot_tsp_optimal_solution(instance);
     tsp_log(TSP_LOG_RESULTS, "Variable Neighborhood Search completed! Elapsed time for the computation: %lf\n", (double)time(NULL)-instance->start_time_sec);
+    
+    // Close the cost plot at the end (or leave it open if you pass TSP_PLOT_INTERACTIVE logic)
+    close_cost_plot(instance); 
 }
 
 void _randomize_tour(tsp_instance_t* instance, tsp_solution_t * solution){
@@ -891,7 +955,7 @@ tsp_solution_t* _generate_population(tsp_instance_t* instance, tsp_solution_t* c
                 _randomize_tour(instance, &population[i]); 
             }
             
-            refining_heuristic_2opt(instance, &population[i]); //refine it with 2-opt to get a higher fitness individual
+            refining_heuristic_2opt(instance, &population[i], 0); //refine it with 2-opt to get a higher fitness individual
         }
 
         check_tour(instance,&population[i] );
@@ -1059,7 +1123,7 @@ void _update_population(tsp_instance_t * instance, tsp_solution_t * population, 
                     _apply_kick_3opt(instance, &population[i]);
             }
             (*population_size)++; //after completing extra mileage (if the time didn't stop halfway the child is born)
-            refining_heuristic_2opt(instance, &population[i]); //refine the new solution
+            refining_heuristic_2opt(instance, &population[i],0); //refine the new solution
         }
     }
 
@@ -1072,7 +1136,7 @@ void _trigger_mass_extinction(tsp_instance_t * instance, tsp_solution_t * popula
 
     for(int i = survivors; i < population_size; i++){ 
         _randomize_tour(instance, &population[i]); 
-        refining_heuristic_2opt(instance, &population[i]);
+        refining_heuristic_2opt(instance, &population[i],0);
     }
 }
 
