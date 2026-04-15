@@ -92,7 +92,7 @@ int run(int argc, char** argv) {
         break;
     case TSP_GEN_ALG:
         refining_heuristic_2opt(&instance, &candidate);
-        genetic_algorithm(&instance, &candidate, 100, 2500);
+        genetic_algorithm(&instance, &candidate, 100, 10000);
         break;
     default:
         tsp_die(TSP_DEBUG_BASIC, 1, "Invalid refining solution type specified in instance\n");

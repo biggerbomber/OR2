@@ -1130,5 +1130,5 @@ void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int p
 
     _free_population(population, original_size);
 
-    tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Genetic Algorithm completed! Elapsed time for the computation: %6.1lf, Champions found: %i, Cost difference: %11.4lf\n", (double)time(NULL)-starting_time, n_better_solutions);
+    tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Genetic Algorithm completed! Elapsed time for the computation: %6.1lf, Champions found: %i, Cost difference: %11.4lf\n", (double)time(NULL)-starting_time, n_better_solutions, champion->cost - original_cost);
 }
