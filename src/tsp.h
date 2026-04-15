@@ -20,7 +20,7 @@
 #include "enums.h"
 
 
-#define VERBOSE TSP_LOG_RESULTS        // LOG LEVEL USED DURING THE EXECUTION
+#define VERBOSE TSP_LOG_RESULTS          // LOG LEVEL USED DURING THE EXECUTION
 #define DEBUG   TSP_DEBUG_PEDANTIC // DEBUG LEVEL USED DURING THE EXECUTION
 #define IS_DISTANCES_ENABLED 1      // DISABLES THE USE OF _DISTANCES MATRIX IF SET TO 0
 #define PLOT_PRINT_LABELS 0           // ENABLES THE PRINTING OF VERTEX LABELS IN THE PLOT IF SET TO 1
@@ -36,8 +36,6 @@
 #define TSP_SOLUTION_SUFFIX ".opt.tour"
 
 
-
-
 typedef struct {
     double x;
     double y;
@@ -47,13 +45,7 @@ typedef struct {
     int n_vertex;          
     double cost;
 
-    enum tsp_solution_type_t type; // the way the solution is represented (tour or successor)
-    union {
-        int* tour; // tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
-        int* successors; // successor[i] = j MEANS THE SUCCESSOR OF i IN THE TOUR IS j
-        int * data; // raw access to the data, for generic checks and operations (like free)
-    };
-
+    int* tour; // tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
 } tsp_solution_t;
 
 
@@ -81,13 +73,18 @@ typedef struct {
     FILE* gnuplotPipe; // pipe used for plotting with gnuplot
     char plot_filepath[64]; // path of the temporary file used for plotting
     enum tsp_plot_type_t pt;
+
+
+    FILE* gnuplotCostPipe; 
+    char cost_plot_filepath[64]; 
+    double cost_iteration; // used for plotting the cost evolution in VNS
           
 } tsp_instance_t;
 
 
 //Life Cycle functions of instance/solution
-void init_instance(tsp_instance_t* instance, enum tsp_solution_type_t solution_type);
-void init_solution(tsp_solution_t* solution, enum tsp_solution_type_t solution_type);
+void init_instance(tsp_instance_t* instance);
+void init_solution(tsp_solution_t* solution);
 void free_tsp_instance(tsp_instance_t* instance);
 void free_tsp_solution(tsp_solution_t* solution);
 
@@ -100,9 +97,7 @@ void load_tsp_instance_solution(tsp_instance_t* instance, tsp_solution_t* soluti
 //the random positions of the instances are generated in the range [0, RANDOM_BOARD_SIZE]
 void generate_random_instance(tsp_instance_t* instance);
 
-void permutation_to_successor(tsp_solution_t* solution);
-void successor_to_permutation(tsp_solution_t* solution);
-
+void copy_solution(tsp_solution_t* dest, tsp_solution_t* src);
 
 //################ Helper functions ###################################
 
@@ -140,25 +135,40 @@ int is_plot_open(const tsp_instance_t* instance);
 void plot_tsp_optimal_solution(const tsp_instance_t *inst);
 void plot_tsp_solution(const tsp_instance_t *inst, const tsp_solution_t *sol);
 
+// Add these function prototypes in the Plotting functions section:
+void init_cost_plot(tsp_instance_t* instance);
+void add_cost_point(tsp_instance_t* instance, double current_cost, double best_cost);
+void close_cost_plot(tsp_instance_t* instance);
+
 
 //############################################ HEURISTICS #################################################
 
 //greedy construction: nearest_neighbor iterating over all starting nodes and finding the best solution
-void nearest_neighbor_heuristic(tsp_instance_t* instance);
+void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution);
+
+//greedy randomized adaptive search procedure with as base nn heuristic
+void grasp_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int k);
 
 //greedy construction: takes as input an istance and calculates the extra mileage solution for that istance, the initial m-cycle is calculated internally
-void extra_mileage_heuristic(tsp_instance_t* instance, enum tsp_extra_mileage_init_type_t init_type);
+void extra_mileage_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, enum tsp_extra_mileage_init_type_t init_type);
+
+void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution);
+
+void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, int max_no_improv_perturb, int k_max);
+
+void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int population_size, int n_generations);
+
+void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution,int min_taboo_tenure, int max_taboo_tenure, double slope);
 
 
-void refining_heuristic_2opt(tsp_instance_t* instance);
 
 //############################ Debugging functions #################################
 
 // Check whether the solution is a valid tour and whether the cost is correct
 // Explodes if false
-void check_optimal_tour(tsp_instance_t* instance);
-void check_tour(tsp_instance_t* instance, tsp_solution_t* solution);
-double compute_cost_partial_tour(tsp_instance_t* instance, tsp_solution_t* solution);
+int check_optimal_tour(tsp_instance_t* instance);
+int check_tour(tsp_instance_t* instance, tsp_solution_t* solution);
+double compute_cost_partial_tour(tsp_instance_t* instance, tsp_solution_t* solution, int m);
 
 
 //dies if the boolean condition is true and the debug level is high enough, otherwise does nothing

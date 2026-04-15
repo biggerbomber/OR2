@@ -42,70 +42,45 @@ void plot_tsp_optimal_solution(const tsp_instance_t *inst) {
     plot_tsp_solution(inst, &inst->optimal_solution);
 }
 
-
 void __int_write_tour_perm(FILE *file, const tsp_instance_t *instance, const tsp_solution_t *solution){
     for(int i=0; i<solution->n_vertex; i++){
+        if(solution->tour[i] < 0){
+            break;
+        }
+
         int idx = solution->tour[i];
         tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
 
         // Added %d to write the node index as the third column
         fprintf(file, "%lf %lf %d\n", instance->points[idx].x, instance->points[idx].y, idx);
     }
-    int first = solution->tour[0];
-    // Write the first node again to close the loop, including its index
-    fprintf(file, "%lf %lf %d\n", instance->points[first].x, instance->points[first].y, first); //last line
+    int first_idx = solution->tour[0];
+    fprintf(file, "%lf %lf %d\n", instance->points[first_idx].x, instance->points[first_idx].y, first_idx); // close the tour by writing the first vertex again
 }
-
-void __int_write_tour_succ(FILE *file, const tsp_instance_t *instance, const tsp_solution_t *solution){
-    int current_node = 0; // We can safely start from node 0
-    int start_node = current_node;
-
-    for (int i= 0; i< solution->n_vertex; i++){
-        if(solution->successors[i] > 0 && solution->successors[i] < instance->n_vertex){
-           current_node = start_node = i;
-           break;
-        }
-    }
-    for (int i = 0; (i < solution->n_vertex + 1 && current_node != start_node) || (i == 0); i++) {
-        int idx = current_node;
-        tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
-
-        fprintf(file, "%lf %lf\n", instance->points[idx].x, instance->points[idx].y);
-        
-        current_node = solution->successors[current_node];
-    }
-    fprintf(file, "%lf %lf\n", instance->points[start_node].x, instance->points[start_node].y); //last line
-}
-
 
 // Pass the open pipe into the function!
 void plot_tsp_solution(const tsp_instance_t *instance, const tsp_solution_t *sol) {
     if(!is_plot_open(instance)){
-        tsp_log(TSP_LOG_WARNING, "Warning: Plot is not initialized. Call init_plot() before plotting.\n");
+        tsp_log(TSP_LOG_INFO, "Warning: Plot is not initialized. Call init_plot() before plotting.\n");
         return;
     }
 
-    tsp_die(TSP_DEBUG_BASIC, !instance || !sol  || !sol->data, "Invalid input to plot_tsp_solution\n");
+    tsp_die(TSP_DEBUG_BASIC, !instance || !sol  || !sol->tour, "Invalid input to plot_tsp_solution\n");
 
-    // 2. Write the tour to a temporary file (CRITICAL FOR ZOOMING)
-    FILE *tempData = fopen(instance->plot_filepath, "w");
-    tsp_die(TSP_DEBUG_BASIC, !tempData, "Error: Unable to open temporary data file for plotting.\n");
+    // Write to a temporary staging file first
+    char staging_filepath[256];
+    snprintf(staging_filepath, sizeof(staging_filepath), "%s.stage", instance->plot_filepath);
+    
+    FILE *tempData = fopen(staging_filepath, "w");
+    tsp_die(TSP_DEBUG_BASIC, !tempData, "Error: Unable to open temporary data file.\n");
 
-    switch (sol->type)
-    {
-    case TSP_IMPL_PERMUTATION:
-        __int_write_tour_perm(tempData, instance, sol);
-        break;
-    case TSP_IMPL_SUCCESSOR:
-        __int_write_tour_succ(tempData, instance, sol);
-        break;
-    default:
-        tsp_die(TSP_DEBUG_BASIC, 1, "Invalid solution type for plot_tsp_solution.\n");
-        break;
-    }
-
-    // Close the file so Gnuplot can read it safely
+    __int_write_tour_perm(tempData, instance, sol);
     fclose(tempData); 
+
+    // Atomically replace the old file with the new file
+    // Gnuplot will never see an empty file this way
+    rename(staging_filepath, instance->plot_filepath);
+ 
 
     fprintf(instance->gnuplotPipe, "set title 'TSP Solution - Cost: %.2f'\n", sol->cost);
     fprintf(instance->gnuplotPipe, "set xlabel 'X Coordinate'\n");
@@ -157,4 +132,59 @@ void close_plot(tsp_instance_t* instance){
 
 int is_plot_open(const tsp_instance_t* instance){
     return (int)(long)instance->gnuplotPipe;
+}
+
+
+void init_cost_plot(tsp_instance_t* instance) {
+    char command[] = "env -i DISPLAY=$DISPLAY PATH=$PATH gnuplot -persist";
+    instance->gnuplotCostPipe = popen(command, "w");
+    tsp_die(TSP_DEBUG_BASIC, !instance->gnuplotCostPipe, "Error: Unable to open Gnuplot for cost plot.\n");
+
+    // Create a unique temporary file for the cost progression
+    clock_t t = clock();
+    snprintf(instance->cost_plot_filepath, sizeof(instance->cost_plot_filepath), "tsp_cost_plot_%ld.tmp", (long)t);
+    
+    FILE *tempData = fopen(instance->cost_plot_filepath, "w");
+    tsp_die(TSP_DEBUG_BASIC, !tempData, "Error: Unable to open temporary data file for cost plot.\n");
+    fclose(tempData);
+
+    // Initial setup for the plot axes and labels
+    fprintf(instance->gnuplotCostPipe, "set title 'VNS Cost Progression'\n");
+    fprintf(instance->gnuplotCostPipe, "set xlabel 'Iterations'\n");
+    fprintf(instance->gnuplotCostPipe, "set ylabel 'Cost'\n");
+    fprintf(instance->gnuplotCostPipe, "set grid\n");
+    fflush(instance->gnuplotCostPipe);
+
+    instance->cost_iteration = 0; // Initialize iteration counter for cost plotting
+}
+
+void add_cost_point(tsp_instance_t* instance, double current_cost, double best_cost) {
+    if(!instance->gnuplotCostPipe) return;
+    double x_value = instance->cost_iteration++;
+
+    // Append the new iteration data to the file
+    FILE* f = fopen(instance->cost_plot_filepath, "a");
+    if(f) {
+        fprintf(f, "%lf %lf %lf\n", x_value, current_cost, best_cost);
+        fclose(f);
+    }
+
+    // Replot the file: column 2 is the candidate cost, column 3 is the lower bound (best cost)
+    fprintf(instance->gnuplotCostPipe, 
+        "plot '%s' using 1:2 with lines lc rgb 'blue' title 'Candidate Cost', "
+        "'%s' using 1:3 with lines lc rgb 'red' lw 2 title 'Optimal Bound'\n", 
+        instance->cost_plot_filepath, instance->cost_plot_filepath);
+    fflush(instance->gnuplotCostPipe);
+}
+
+void close_cost_plot(tsp_instance_t* instance) {
+    if(!instance->gnuplotCostPipe) return;
+    
+    pclose(instance->gnuplotCostPipe);
+    instance->gnuplotCostPipe = NULL;
+    
+    if (remove(instance->cost_plot_filepath) != 0) {
+        tsp_log(TSP_LOG_WARNING, "Warning: Unable to delete temporary cost data file '%s'.\n", instance->cost_plot_filepath);
+    }
+    memset(instance->cost_plot_filepath, 0, sizeof(instance->cost_plot_filepath));
 }

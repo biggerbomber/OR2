@@ -5,23 +5,23 @@
 #include <stdio.h>
 
 enum tsp_instance_greedy_sol_type_t{
-    TSP_NEAREST_NEIGHBOR = 0,   //greedy solution obtained with nearest neighbor heuristic
-    TSP_EXTRA_MILEAGE = 1            //greedy solution obtained with extra mileage heuristic
+    TSP_NEAREST_NEIGHBOR = 0,       //greedy solution obtained with nearest neighbor heuristic
+    TSP_EXTRA_MILEAGE = 1,          //greedy solution obtained with extra mileage heuristic
+    TSP_GRASP_NN = 2,               //grasp_nn
 };
 
 enum tsp_instance_refining_sol_type_t{
     TSP_NO_REFINING = -1,        //no refining heuristic is applied after the greedy solution
-    TSP_2OPT = 0              //refining heuristic based on 2-opt moves
-};
-
-enum tsp_solution_type_t {
-    TSP_IMPL_PERMUTATION = 0,   // TOUR REPRESENTATION: tour[i] = j MEANS THE i-TH VERTEX IN THE TOUR IS j
-    TSP_IMPL_SUCCESSOR = 1      // SUCCESSOR REPRESENTATION : successor[i] = j MEANS THE SUCCESSOR OF i IN THE TOUR IS j
+    TSP_2OPT = 0,                //refining heuristic based on 2-opt moves
+    TSP_VNS = 1,         //refining heuristic based on VNS
+    TSP_TABOO = 2,               //refining heuristic based on taboo search
+    TSP_GEN_ALG = 3              //refining heuristic based on genetic algorithm
 };
 
 enum tsp_extra_mileage_init_type_t{
     TSP_LONGEST_EDGE = 0,       // NAIVE INITIALIZATION OF THE M-CYCLE
-    TSP_CONVEX_HULL = 1         // SMARTER INITIALIZATION OF THE M-CYCLE
+    TSP_CONVEX_HULL = 1,        // SMARTER INITIALIZATION OF THE M-CYCLE
+    TSP_GENETIC_ALG = 2
 };
 
 enum tsp_loglevel_t {           // ERRORS ARE LOGGED INDEPENDENTLY OF LOGLEVEL BECAUSE THEY DEPEND ON DEBUG LEVEL
@@ -32,7 +32,8 @@ enum tsp_loglevel_t {           // ERRORS ARE LOGGED INDEPENDENTLY OF LOGLEVEL B
 };
 
 enum tsp_debuglevel_t {
-    __TSP_NO_DEBUG = -1,        // NO DEBUG
+    _DIE = -1,                  // NO DEBUG
+    _NO_DEBUG = _DIE,           // ALIAS
     TSP_DEBUG_BASIC = 0,        // ONLY CHECKS THAT IF THEY FAIL STOP THE PROGRAM
     TSP_DEBUG_CAREFULL = 1,     // CONTROLS NUMERICAL CORRECTNESS OF METHODS 
     TSP_DEBUG_PEDANTIC = 2      // I LOVE DEBUGGING
@@ -45,6 +46,7 @@ enum tsp_plot_type_t{
 
 
 enum tsp_instance_greedy_sol_type_t parse_greedy_sol_type(const char* str);
+enum tsp_instance_refining_sol_type_t parse_refining_sol_type(const char* str);
 void tsp_print_header(enum  tsp_loglevel_t log_level );
 
 #endif  /* ERRORS_H_ */

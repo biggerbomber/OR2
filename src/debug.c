@@ -1,128 +1,68 @@
 #include "tsp.h"
 
-void __int_check_tour_perm(tsp_instance_t* instance, tsp_solution_t* solution){
+int _check_tour_perm(tsp_instance_t* instance, tsp_solution_t* solution){
 
-    if(DEBUG==__TSP_NO_DEBUG){return;} //IF DEBUG LEVEL IS TOO LOW SKIP ALL CHECKS
-    
-    tsp_die(TSP_DEBUG_BASIC,solution->n_vertex != instance->n_vertex, "Incosistent number of vertices between instance and solution\n");
-    tsp_die(TSP_DEBUG_CAREFULL,!instance || !solution || !instance->points || !solution->data, "Invalid input to __int_check_tour_perm\n");
-    tsp_die(TSP_DEBUG_BASIC,solution->type != TSP_IMPL_PERMUTATION, "Invalid solution type for __int_check_tour_perm. Expected TSP_IMPL_PERMUTATION.\n");
+    tsp_die(_DIE ,solution->n_vertex != instance->n_vertex, "Incosistent number of vertices between instance and solution: %i, %i\n", solution->n_vertex, instance->n_vertex);
+    tsp_die(_DIE,!instance || !solution || !instance->points || !solution->tour, "Invalid input to __int_check_tour_perm\n");
 
     int* visited = (int *)calloc(instance->n_vertex, sizeof(int));
-    tsp_die(TSP_DEBUG_BASIC,!visited,"Memory allocation failed for visited array.\n");
+    tsp_die(_DIE,!visited,"Memory allocation failed for visited array.\n");
     
     
     for(int i=0 ; i< instance->n_vertex; i++){
         int curr = solution->tour[i];
         
         // checks whether the index is valid to avoid going out of bounds
-        tsp_die(TSP_DEBUG_BASIC,curr < 0 || curr >= instance->n_vertex, "Invalid tour vertex index\n");
+        tsp_die(_DIE,curr < 0 || curr >= instance->n_vertex, "Invalid tour vertex index\n");
 
         // we label the node as visited
         visited[curr]++;
-        tsp_die(TSP_DEBUG_CAREFULL, visited[curr] > 1, "Visited a Node twice\n");
+        tsp_die(_DIE, visited[curr] > 1, "Visited a Node twice\n");
     }
 
-    tsp_die(TSP_DEBUG_CAREFULL,fabs(compute_cost_tour(instance,solution) - solution->cost) > EPSILON, "Cost mismatch between instance and solution!\n");
+    tsp_die(_DIE,fabs(compute_cost_tour(instance,solution) - solution->cost) > EPSILON, "Cost mismatch between instance and solution!\n");
 
     for(int i=0 ; i< instance->n_vertex; i++){
-        tsp_die(TSP_DEBUG_CAREFULL,visited[i]!=1,"Found Unvisited Nodes!\n");
+        tsp_die(_DIE,visited[i]!=1,"Found Unvisited Nodes!\n");
     }
 
     free(visited);
     visited = NULL;
 
-    tsp_log(TSP_LOG_RESULTS,"Check OK!\n");
-}
-
-
-void __int_check_tour_succ(tsp_instance_t* instance, tsp_solution_t* solution){
-    if(DEBUG==__TSP_NO_DEBUG){return;} //IF DEBUG LEVEL IS TOO LOW SKIP ALL CHECKS
-    
-    tsp_die(TSP_DEBUG_CAREFULL, !instance || !solution || !instance->optimal_solution.successors || !instance->points || !solution->data, "Invalid input to check_tour\n");
-    tsp_die(TSP_DEBUG_BASIC,    solution->n_vertex != instance->n_vertex,                       "Inconsistent number of vertices between instance and solution\n");
-    tsp_die(TSP_DEBUG_BASIC,    solution->type != TSP_IMPL_SUCCESSOR,                           "Invalid solution type for __int_check_tour_succ. Expected TSP_IMPL_SUCCESSOR.\n");
-
-    int* visited = (int *)calloc(instance->n_vertex, sizeof(int));
-    tsp_die(TSP_DEBUG_BASIC,    !visited,"Memory allocation failed for visited array.\n");
-    
-    
-    int current = 0; //starting node
-    for(int i=0 ; i< instance->n_vertex; i++){
-        visited[current]++;
-        tsp_die(TSP_DEBUG_CAREFULL,visited[current]!=1,"A node was visited more than once!\n");
-        current=solution->successors[current];
-    }
-
-    for(int i=0 ; i< instance->n_vertex; i++){
-        tsp_die(TSP_DEBUG_CAREFULL,visited[i]!=1,"Found Unvisited Nodes!\n");
-    }
-
-    tsp_die(TSP_DEBUG_CAREFULL,current!=0,"Not a Tour: Last node's successor is not the starting node!\n");
-    
-    double a =compute_cost_tour(instance,solution);
-    tsp_die(TSP_DEBUG_CAREFULL,fabs(a - solution->cost) > EPSILON, "Cost mismatch between instance and solution!\n");
-
-    for(int i=0 ; i< instance->n_vertex; i++){
-        tsp_die(TSP_DEBUG_CAREFULL,visited[i]!=1,"Found Unvisited Nodes!\n");
-    }
-
-    free(visited);
-    visited = NULL;
-
-    tsp_log(TSP_LOG_RESULTS,"Check OK!\n");
+    tsp_log(TSP_LOG_INFO,"Check OK!\n");
+    return 0;
 }
 
 //maybe add a way to stop to some errors
 //HAS TO CHECK FOR DISCONNECTED COMPONENTS (maybe change tour DS into a successor DS)
-void check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
-    tsp_die(TSP_DEBUG_CAREFULL, !instance || !solution || !instance->points || !solution->successors, "Invalid input to check_tour\n");
-    
-    switch (solution->type)
-    {    
-    case TSP_IMPL_PERMUTATION:
-        __int_check_tour_perm(instance, solution);
-        break;
-    case TSP_IMPL_SUCCESSOR:
-        __int_check_tour_succ(instance, solution);
-        break;
-    default:
-        tsp_die(TSP_DEBUG_BASIC, 1, "Invalid solution type for check_tour.\n");
-        break; 
-    }
+int check_tour(tsp_instance_t* instance, tsp_solution_t* solution){
+    tsp_die(TSP_DEBUG_CAREFULL, !instance || !solution || !instance->points || !solution->tour, "Invalid input to check_tour\n");
+    return  _check_tour_perm(instance, solution);
 }
 
-void check_optimal_tour(tsp_instance_t* instance){
-    check_tour(instance, &instance->optimal_solution);
+int check_optimal_tour(tsp_instance_t* instance){
+    return check_tour(instance, &instance->optimal_solution);
 }
 
-double compute_cost_partial_tour(tsp_instance_t* instance, tsp_solution_t* solution){
-    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || !solution->data,    "Invalid arguments for compute cost partial tour function!\n");
-    tsp_die(TSP_DEBUG_CAREFULL, !instance->n_vertex || !solution->n_vertex,                     "Instance or solution is empty!\n");
-    
-    int current_node = 0; // We can safely start from node 0
-    int start_node = current_node;
+double compute_cost_partial_tour(tsp_instance_t* instance, tsp_solution_t* solution, int m){
+    tsp_die(TSP_DEBUG_BASIC, m<1, "Can't compute a partial tour of size 0!\n");
+    tsp_die(TSP_DEBUG_BASIC, m>instance->n_vertex || m>solution->n_vertex, "Invalid m argument in compute_cost_partial_tour!\n");
 
-    double cost=0;
+    int out =   solution->tour[0]; //the arc we compute is out->in
+    int in  =   -1;
+    double cost = 0.0;
 
-    for (int i= 0; i< solution->n_vertex; i++){
-        if(solution->successors[i] > 0 && solution->successors[i] < instance->n_vertex){
-           current_node = start_node = i;
-           break;
-        }
+    for(int i = 1; i<m; i++){
+        in = solution->tour[i];
+
+        cost+=dist(out,in,instance);
+
+        out=in;
     }
 
-    for (int i = 0; (i < solution->n_vertex + 1 && current_node != start_node) ||(i==0); i++) {
-        int idx = current_node;
-        tsp_die(TSP_DEBUG_BASIC,idx < 0 || idx >= instance->n_vertex,"Error: Tour vertex index out of bounds at position %d. Got %d, but expected between 0 and %d.\n", i, idx, instance->n_vertex - 1);
+    cost+=dist(out,solution->tour[0],instance);
 
-        cost+=dist(current_node,solution->successors[current_node], instance);
-        
-        current_node = solution->successors[current_node];
-    }
+    tsp_die(TSP_DEBUG_BASIC, cost<EPSILON && m>2, "Partial cost 0 in compute_cost_partial_tour!\n");
 
-    tsp_die(TSP_DEBUG_BASIC, fabs(cost-solution->cost)>EPSILON,"INCOMPATIBLE COST VALUES: %f, %f \n",cost,solution->cost );
-    
     return cost;
 }
-

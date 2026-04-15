@@ -4,7 +4,18 @@
 enum tsp_instance_greedy_sol_type_t parse_greedy_sol_type(const char* str){
     if(strcmp(str, "nn") == 0) return TSP_NEAREST_NEIGHBOR;
     if(strcmp(str, "em") == 0) return TSP_EXTRA_MILEAGE;
-    tsp_die(__TSP_NO_DEBUG, 1, "Invalid greedy solution type: %s\n", str);
+    if(strcmp(str, "grasp_nn") == 0) return TSP_GRASP_NN;
+    tsp_die(_DIE, 1, "Invalid greedy solution type: %s\n", str);
+    return -1; // to silence compiler warning
+}
+
+enum tsp_instance_refining_sol_type_t parse_refining_sol_type(const char* str){
+    if(strcmp(str, "none") == 0) return TSP_NO_REFINING;
+    if(strcmp(str, "2opt") == 0) return TSP_2OPT;
+    if(strcmp(str, "vns") == 0) return TSP_VNS;
+    if(strcmp(str, "taboo") == 0) return TSP_TABOO;
+    if(strcmp(str, "gen_alg") == 0) return TSP_GEN_ALG;
+    tsp_die(_DIE, 1, "Invalid refining solution type: %s\n", str);
     return -1; // to silence compiler warning
 }
 

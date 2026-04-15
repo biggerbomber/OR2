@@ -43,10 +43,9 @@ double compute_cost_optimal_tour(tsp_instance_t* instance){
     return compute_cost_tour(instance, &instance->optimal_solution);
 }
 
-double __int_compute_cost_tour_perm(tsp_instance_t* instance, tsp_solution_t* solution){
-    tsp_die(TSP_DEBUG_CAREFULL,!instance || !solution || !instance->points || !solution->data, "Invalid input to __int_compute_cost_tour_perm\n");
-    tsp_die(TSP_DEBUG_BASIC,solution->type != TSP_IMPL_PERMUTATION, "Invalid solution type for __int_compute_cost_tour_perm. Expected TSP_IMPL_PERMUTATION.\n");
-
+double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution){
+    tsp_die(TSP_DEBUG_CAREFULL,!instance || !solution || !instance->points || !solution->tour, "Invalid input to __int_compute_cost_tour_perm\n");
+    
     double real_cost = 0;
     int n = solution->n_vertex;
 
@@ -54,42 +53,9 @@ double __int_compute_cost_tour_perm(tsp_instance_t* instance, tsp_solution_t* so
         real_cost += dist(solution->tour[i],solution->tour[(i+1)%n], instance);
     }
 
-    tsp_log(TSP_LOG_RESULTS,"Cost tour: %lf!\n", real_cost);
+    //tsp_log(TSP_LOG_RESULTS,"Cost tour: %lf!\n", real_cost);
     return real_cost;
 }
-
-double __int_compute_cost_tour_succ(tsp_instance_t* instance, tsp_solution_t* solution){
-    tsp_die(TSP_DEBUG_CAREFULL,!instance || !solution || !instance->points || !solution->data, "Invalid input to __int_compute_cost_tour_succ\n");
-    tsp_die(TSP_DEBUG_BASIC,solution->type != TSP_IMPL_SUCCESSOR, "Invalid solution type for __int_compute_cost_tour_succ. Expected TSP_IMPL_SUCCESSOR.\n");
-
-    double real_cost = 0;
-    int n = solution->n_vertex;
-
-    for(int i=0 ; i< n; i++){
-        real_cost += dist(i,solution->successors[i], instance);
-    }
-
-    tsp_log(TSP_LOG_RESULTS,"Cost tour: %lf!\n", real_cost);
-    return real_cost;
-}
-
-
-double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution){
-    tsp_die(TSP_DEBUG_CAREFULL,!instance || !solution || !instance->points || !solution->data, "Invalid input to compute_cost_tour\n");
-
-    switch (solution->type)
-    {
-    case TSP_IMPL_PERMUTATION:
-        return __int_compute_cost_tour_perm(instance, solution);
-    case TSP_IMPL_SUCCESSOR:
-        return __int_compute_cost_tour_succ(instance, solution);
-    default:
-        tsp_die(TSP_DEBUG_BASIC, 1, "Invalid solution type for compute_cost_tour.\n");
-        return PLUS_INF;
-    }
-}
-
-
 
 void compute_distances_matrix(tsp_instance_t* instance){
     tsp_log(TSP_LOG_INFO, "Computing distances matrix...\n");
