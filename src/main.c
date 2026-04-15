@@ -88,7 +88,14 @@ int run(int argc, char** argv) {
         tsp_log(TSP_LOG_INFO, "No refining heuristic will be applied...\n");
         break;
     case TSP_2OPT:
+        tsp_log(TSP_LOG_INFO, "Refining solution with 2-opt heuristic...\n");
+        refining_heuristic_2opt(&instance, &candidate);
+        break;
+    case TSP_VNS:
         vns(&instance,&candidate, 4000, 100, 500); // max_no_improv, max_no_improv_perturb, k_max
+        break;
+    case TSP_TABOO:
+        taboo_search(&instance, &candidate, 5, 20, 2); // min_taboo_tenure, max_taboo_tenure, slope
         break;
     case TSP_GEN_ALG:
         refining_heuristic_2opt(&instance, &candidate);

@@ -149,7 +149,7 @@ void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* soluti
 //greedy construction: takes as input an istance and calculates the extra mileage solution for that istance, the initial m-cycle is calculated internally
 void extra_mileage_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, enum tsp_extra_mileage_init_type_t init_type);
 
-void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution, int tabu_tenure);
+void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution);
 
 //greedy random adapt for nearest neighbour
 void grasp_nn(tsp_instance_t* instance, tsp_solution_t* solution, int k);
@@ -158,7 +158,7 @@ void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, 
 
 void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int population_size, int n_generations);
 
-void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution, int max_taboo_tenure);
+void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution,int min_taboo_tenure, int max_taboo_tenure, int slope);
 
 
 
