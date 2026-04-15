@@ -17,7 +17,7 @@ int run(int argc, char** argv) {
 
     parse_command_line(argc, argv, &instance, file_name);
 
-    init_plot(&instance, TSP_PLOT_INTERACTIVE);
+    //init_plot(&instance, TSP_PLOT_INTERACTIVE);
 
     //loading istance
     if(instance.generate_randomly){
@@ -90,6 +90,10 @@ int run(int argc, char** argv) {
     case TSP_2OPT:
         vns(&instance,&candidate, 4000, 100, 500); // max_no_improv, max_no_improv_perturb, k_max
         break;
+    case TSP_GEN_ALG:
+        refining_heuristic_2opt(&instance, &candidate);
+        genetic_algorithm(&instance, &candidate, 100, 2500);
+        break;
     default:
         tsp_die(TSP_DEBUG_BASIC, 1, "Invalid refining solution type specified in instance\n");
         break;
@@ -132,10 +136,10 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
         if ( strcmp(argv[i],"-tl") == 0 ) { inst->timelimit_sec= atof(argv[++i]) ; continue; }                              // total time limit (in seconds)
         if ( strcmp(argv[i],"-n") == 0 ) {  inst->n_vertex = atoi(argv[++i]); generate_random = 1;continue; } 				// generate random instance
         if ( strcmp(argv[i],"-seed") == 0 ) {  inst->seed = atoi(argv[++i]); continue; }                                    // setting the seed of the instance
-        if ( strcmp(argv[i],"-2opt") == 0 ) {inst->refining_sol_type = TSP_2OPT; do_refining = 1; continue; }	            // is the solution refined by two opt?
+        if ( strcmp(argv[i],"-ref") == 0 ) {inst->refining_sol_type = parse_refining_sol_type(argv[++i]); do_refining = 1; continue; }	            // is the solution refined by two opt?
         if ( strcmp(argv[i], "-gen_time") == 0 ) { inst->fraction_time_for_greedy_sol = atof(argv[++i]); continue; }        // what fraction of tl is given to generation time?
         if ( strcmp(argv[i], "-cnstr") == 0 ) { inst->greedy_sol_type = parse_greedy_sol_type(argv[++i]); continue; }       // what constructive heuristic should we use?
-		if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									                    // help
+        if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									                    // help
 		if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									                    // help
 		
         printf("Other type of arguments: %s\n", argv[i]);

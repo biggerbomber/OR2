@@ -921,29 +921,64 @@ void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, 
     close_cost_plot(instance); 
 }
 
-tsp_solution_t* _generate_population(tsp_instance_t* instance, tsp_solution_t* champion, int population_size){
+void _randomize_tour(tsp_instance_t* instance, tsp_solution_t * solution){
+    tsp_die(TSP_DEBUG_BASIC, instance->n_vertex!=solution->n_vertex || !instance->points || !solution->tour, "Invalid arguments for _randomize_tour!\n");
+
+    _make_random_permutation(solution->tour, solution->n_vertex);
+
+    solution->cost = compute_cost_tour(instance, solution);
+}
+
+tsp_solution_t* _generate_population(tsp_instance_t* instance, tsp_solution_t* champion, int population_size, int n_kicks){
+    tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Generating population \n");
     tsp_die(TSP_DEBUG_BASIC,!champion || !champion->tour || population_size<=0, "Invalid arguments to _generate_population function\n");
 
     tsp_solution_t* population = (tsp_solution_t*)malloc(population_size * sizeof(tsp_solution_t));
-
+    clock_t start_time;
     for(int i =0 ; i < population_size; i++){
+        if(i==0 || i == 50)
+            start_time = clock();
+    
         init_solution(&population[i]);
         copy_solution(&population[i], champion);
 
         if(i>0){ //keep the original champion
-            _apply_kick_3opt(instance, &population[i]); //apply a 3opt kick to get a different random individual
-            refining_heuristic_2opt(instance, &population[i], 50); //refine it with 2-opt to get a higher fitness individual
+            //apply a few 3opt kicks to get a different random individual
+            if (i < population_size / 2) {
+                // Half the population are mutated elite clones
+                for(int j = 0; j<n_kicks; j++) 
+                    _apply_kick_3opt(instance, &population[i]);
+            } 
+            else {
+                // Half the population is PURE CHAOS (Random tours + 2opt)
+                // Assuming you have a function that randomizes the tour array
+                _randomize_tour(instance, &population[i]); 
+            }
+            
+            refining_heuristic_2opt(instance, &population[i], 0); //refine it with 2-opt to get a higher fitness individual
         }
-        
+
+        check_tour(instance,&population[i] );
+
+        if(i==0){
+            double elapsed_ms = ((double)(clock() - start_time) / CLOCKS_PER_SEC) * 1000.0;
+            printf("GENERATING INSTANCE TIME FOR REFERENCE + 3 OPT KICK: %.3lf ms \n", elapsed_ms);
+        }
+            
+        if(i==50){
+            double elapsed_ms = ((double)(clock() - start_time) / CLOCKS_PER_SEC) * 1000.0;
+            printf("GENERATING INSTANCE TIME FOR RANDOM INSTANCE + 2 OPT: %.3lf ms \n", elapsed_ms);
+        }
+            
     }
 
     return population;  
 }
 
-int _update_champion(tsp_solution_t * population, tsp_solution_t * champion, int population_size){
+int _update_champion(tsp_solution_t * population, tsp_solution_t * champion, int* population_size){
     int champion_idx = 0;
     int has_champion_changed = 0;
-    for(int i=0; i<population_size; i++){
+    for(int i=0; i<*population_size; i++){
         if(population[i].cost<champion->cost){
             has_champion_changed = 1;
             copy_solution(champion, &population[i]);
@@ -967,16 +1002,23 @@ void _free_population(tsp_solution_t * population, int population_size){
     free(population);
 }
 
-void _update_population(tsp_instance_t * instance, tsp_solution_t * population, int population_size){
+void _update_population(tsp_instance_t * instance, tsp_solution_t * population, int* population_size){
 
-    int * dead = (int*)malloc((population_size)*sizeof(int));
-    memset(dead, 0, population_size * sizeof(int));
+    if(is_time_expired(instance)){
+        tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Time has expired skipped update population");
+        return;
+    }
+
+    int original_size = *population_size;
+
+    int * dead = (int*)malloc((original_size)*sizeof(int));
+    memset(dead, 0, original_size * sizeof(int));
 
     //KILL HALF THE POPULATION (AT RANDOM WITH INVERSE PROBABILILITY TO THE COST OF THE SOLUTION)
-    for(int i=0; i<population_size/2;i++){
+    for(int i=0; i<original_size/2;i++){
         double total_alive_cost = 0;
 
-        for(int j = 1; j<population_size; j++){
+        for(int j = 1; j<original_size; j++){
             if(!dead[j]){
                 total_alive_cost += population[j].cost;
             } 
@@ -985,11 +1027,12 @@ void _update_population(tsp_instance_t * instance, tsp_solution_t * population, 
         double spin = ((double)rand() / RAND_MAX) * total_alive_cost; //spin the wheel and get a value in [0, total_alive_cost]
         double accumulated_cost = 0;
         
-        for(int j=1; j<population_size; j++){
+        for(int j=1; j<original_size; j++){
             if(!dead[j]){
                 accumulated_cost += population[j].cost;
                 if(accumulated_cost>= spin){
                     dead[j]=1;
+                    (*population_size)--;
                     break;
                 }
             }
@@ -997,8 +1040,8 @@ void _update_population(tsp_instance_t * instance, tsp_solution_t * population, 
     }
 
     //PUSH THE BODIES TO THE BACK OF THE ARRAY
-    int back = population_size-1;
-    for(int i=population_size-1; i>=0; i--){
+    int back = original_size-1;
+    for(int i= original_size-1; i>=0; i--){
         if(dead[i]){
             tsp_solution_t tmp = population[i];
             population[i] = population[back];
@@ -1013,15 +1056,34 @@ void _update_population(tsp_instance_t * instance, tsp_solution_t * population, 
 
     int * visited = (int*)malloc(instance->n_vertex * sizeof(int));
     int size;
-    for(int i = population_size/2; i < population_size; i++){
+    for(int i = original_size/2; i < original_size; i++){
+        if(is_time_expired(instance)){
+            tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Time has expired while breeding, new populations size : %i\n", *population_size);
+            free(visited);
+            return;
+        }
         memset(visited, 0, instance->n_vertex * sizeof(int));
         size = 0;
-        int a= -1, b = -1;
-        do{
-            a = rand() % (population_size/2);
-            b = rand() % (population_size/2);
-        }
-        while(a==b);
+
+        //pick the best instances between 10 random draws (get better parents)
+        // TOURNAMENT SELECTION FOR PARENT A
+        int t1 = rand() % (original_size/2);
+        int t2 = rand() % (original_size/2);
+        int t3 = rand() % (original_size/2);
+        int a = t1;
+        if (population[t2].cost < population[a].cost) a = t2;
+        if (population[t3].cost < population[a].cost) a = t3;
+
+        // TOURNAMENT SELECTION FOR PARENT B
+        int b;
+        do {
+            t1 = rand() % (original_size/2);
+            t2 = rand() % (original_size/2);
+            t3 = rand() % (original_size/2);
+            b = t1;
+            if (population[t2].cost < population[b].cost) b = t2;
+            if (population[t3].cost < population[b].cost) b = t3;
+        } while (a == b);
 
         //cross over of soltions in position a, b of population
 
@@ -1054,17 +1116,38 @@ void _update_population(tsp_instance_t * instance, tsp_solution_t * population, 
         }
 
         extra_mileage_heuristic(instance, &population[i], TSP_GENETIC_ALG); //adds the missing nodes to the tour by em policy
-        refining_heuristic_2opt(instance, &population[i],50); //refine the new solution
+        if(!is_time_expired(instance)){
+            //20 % chance of random mutation (5 kicks + 2 opt)
+            if(rand()%100<20){
+                for(int k  = 0 ; k< 5 ; k++)
+                    _apply_kick_3opt(instance, &population[i]);
+            }
+            (*population_size)++; //after completing extra mileage (if the time didn't stop halfway the child is born)
+            refining_heuristic_2opt(instance, &population[i],0); //refine the new solution
+        }
     }
 
     free(visited);
 }
 
+void _trigger_mass_extinction(tsp_instance_t * instance, tsp_solution_t * population, int population_size){
+    int survivors = population_size * 0.05;
+    if (survivors < 1) survivors = 1;
+
+    for(int i = survivors; i < population_size; i++){ 
+        _randomize_tour(instance, &population[i]); 
+        refining_heuristic_2opt(instance, &population[i]);
+    }
+}
+
 void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int population_size, int n_generations){
     double starting_time = (double)time(NULL);
-    tsp_log(TSP_LOG_RESULTS, "Starting Genetic Algorithm...\n");
+    int n_better_solutions = 0;
+    double original_cost = champion->cost;
+    tsp_log(TSP_LOG_WARNING, "Starting Genetic Algorithm...\n");
 
-    sleep(5); //just for debug
+    int original_size = population_size;
+
     tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !champion || !champion->tour || champion->n_vertex!=instance->n_vertex, "Invalid input to genetic_algorithm heuristic\n");
     
     if(is_time_expired(instance)){
@@ -1072,27 +1155,44 @@ void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int p
         return;
     }
 
-    tsp_solution_t * population = _generate_population(instance, champion, population_size);
+    tsp_solution_t * population = _generate_population(instance, champion, population_size, 5);
+    if(_update_champion(population, champion, &population_size)){ //new champion in population generation
+        n_better_solutions++;
+        plot_tsp_solution(instance, champion);
+    }
+    
+    int stagnation_counter = 0;
 
     for(int i = 0 ; i < n_generations; i++){
+        tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Starting generation: %i\n", i);
         if(is_time_expired(instance)){
-            tsp_log(TSP_LOG_RESULTS, "[GEN_ALG] Time for computation expired! Computation time: %6.1lf, N. of Generations: %i , Best cost: %11.4lf\n", (double)time(NULL)-starting_time, i, champion->cost);
+            tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Time for computation expired! Computation time: %6.1lf, N. of Generations: %i , Best cost: %11.4lf\n", (double)time(NULL)-starting_time, i, champion->cost);
             break;
         }
               
-        _update_population(instance, population, population_size);
+        _update_population(instance, population, &population_size);
         
         double old_cost = champion->cost;
         //finds the highest fitness individual, saves it as the best solution in champion, and swaps it at the start of population (to avoid killing it)
-        int plot_new_solution =_update_champion(population, champion, population_size); 
 
-        if(plot_new_solution){
-            tsp_log(TSP_LOG_RESULTS, "[GEN_ALG] New champion found at generation: %i, cost: %11.4lf, cost difference: %11.4lf\n", i, champion->cost, champion->cost-old_cost);
+        if(_update_champion(population, champion, &population_size)){
+            tsp_log(TSP_LOG_WARNING, "[GEN_ALG] New champion found at generation: %i, cost: %11.4lf, cost difference: %11.4lf\n", i, champion->cost, champion->cost-old_cost);
             plot_tsp_solution(instance, champion);
+            n_better_solutions++;
+            stagnation_counter=0;
+        }
+        else{
+            stagnation_counter++;
+        }
+
+        if(stagnation_counter>=(int)(0.1*n_generations)){
+            tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Oh no! Mass Extinction Event triggered at generation: %i!\n", i);
+            _trigger_mass_extinction(instance, population, population_size);
+            stagnation_counter = -(int)(0.1 * n_generations); //give it more time to recover
         }
     }
 
-    _free_population(population, population_size);
+    _free_population(population, original_size);
+
+    tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Genetic Algorithm completed! Elapsed time for the computation: %6.1lf, Champions found: %i, Cost difference: %11.4lf\n", (double)time(NULL)-starting_time, n_better_solutions);
 }
-
-
