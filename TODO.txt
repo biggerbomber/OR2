@@ -198,5 +198,31 @@
 
 16-04-26
     -We can use array in place of the &
+    -build model function
+    -caller function that calls cplex and gets the solution
+    -function to transform x* to a workable solution (successor ...) : use professor's function + mods
+    -how to add SECs: BENDERS (loop method), you solve the model without SEC getting an x* with multiple connected components (e.g. ncomps = 3),
+     add to the model the sec for componets 1,2,3 and then repeat (ask CPLEX to solve the problem for the previous model + 3 new costraint),
+     you repeat until at some point (according to benders) you get ncomps = 1 and at that point the solution is optimal.
+     The SECs are added on the fly --> you might not need an exponential amount of sec
+     PSEUDO:
+        build_model(){
+            if(!time_has_expired()) return no_solution;
+            ncomps = 2
+            while(ncomps!=1){
+                //cplex cannot run forever (set an internal timelimit), updated at every iteration (residual time)
+                CPXsetdblparam(env, CPX_TILIM,residualtime)
+                CPX.mipopt get x*
+                build_sol(x*, ..., comp, ncomp)
+                if(ncomp>=2){
+                    for each component k:
+                        CPXaddrow(...SECforcomp k)
+                }
+            }
+        }
+     
+     SEC costraint :
+     sum_{i<j : comp [i]=comp[j]=k}(1 * x_{ij})<= |S_k| -1 (where S_k is the cardinality of the component k)
+     consider all the edges in the component to make the constraint stronger (easier to be violated --> cuts mores)
 
-
+     if the time expires the value returned by cplex is a lowerbound to the optimal solution, you might return that if you'd like
