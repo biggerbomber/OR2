@@ -9,6 +9,20 @@ void _swap_array_pos(int* array, int a, int b){ //funny xor gemini solution lol
     array[a] ^= array[b];
 }
 
+// return 0 if no swap was done, 1 if the optimal solution was updated
+int _update_incumbent(tsp_instance_t * instance, tsp_solution_t* candidate) {
+    tsp_die(TSP_DEBUG_BASIC, !instance || !candidate, "Invalid input to __int_swap_if_new_optimal_found\n");
+
+    //use epsilon
+    if (!(candidate->cost < instance->optimal_solution.cost - EPSILON)) return 0;
+
+    check_tour(instance, candidate);
+
+    copy_solution(&instance->optimal_solution, candidate);
+
+    return 1; 
+}
+
 double  _compute_delta_2opt(tsp_instance_t* instance, tsp_solution_t* solution, int idx_a, int idx_b){
     tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution->tour,    "Invalid input to __int_compute_delta_2opt\n");
     tsp_die(TSP_DEBUG_BASIC, idx_a < 0 || idx_b < 0 || idx_a >= instance->optimal_solution.n_vertex || idx_b >= instance->optimal_solution.n_vertex, "Invalid indices for __int_compute_delta_2opt\n");
@@ -170,6 +184,8 @@ void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution)
 
         tsp_die(TSP_DEBUG_BASIC, check_tour(instance, solution), "2-OPT MOVE has invalidated the solution!");
 
+        _update_incumbent(instance, solution); 
+
         /*if(epoch%10 == 0){
             plot_tsp_solution(instance, solution); 
         } */
@@ -214,19 +230,7 @@ void _update_tenure(int* tenure, int epoch, int min_tenure, int max_tenure, doub
     tsp_die(TSP_DEBUG_BASIC, *tenure < min_tenure || *tenure > max_tenure, "Calculated tenure is out of bounds in _update_tenure\n");
 }
 
-// return 0 if no swap was done, 1 if the optimal solution was updated
-int _update_incumbent(tsp_instance_t * instance, tsp_solution_t* candidate) {
-    tsp_die(TSP_DEBUG_BASIC, !instance || !candidate, "Invalid input to __int_swap_if_new_optimal_found\n");
 
-    //use epsilon
-    if (!(candidate->cost < instance->optimal_solution.cost - EPSILON)) return 0;
-
-    check_tour(instance, candidate);
-
-    copy_solution(&instance->optimal_solution, candidate);
-
-    return 1; 
-}
 
 void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution,int min_taboo_tenure, int max_taboo_tenure, double slope) {
     tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || !solution->tour, "Invalid input to taboo_search\n");
@@ -364,7 +368,7 @@ void _grasp_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t*
         for(int j=i+1; j<instance->n_vertex;j++){
             _insertion_sort(instance,solution, i, best_k, k, j);
         }
-        if(rand()%100<20){ //random 20 % chance of choosing a random node in the top k nearest
+        if(rand()%100<1){ //random 20 % chance of choosing a random node in the top k nearest
             int remaining_nodes = instance->n_vertex - (i+1);
             minimum_index = best_k [rand()% (remaining_nodes<k ? remaining_nodes : k)];
             minimum_distance = dist(solution->tour[i],solution->tour[minimum_index],instance);
@@ -429,7 +433,7 @@ void grasp_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* 
         tsp_solution_t current_solution;
         init_solution(&current_solution); 
         
-        _nearest_neighbor_heuristic(instance, &current_solution, shuffled_starting_nodes[i],k);
+        _grasp_nearest_neighbor_heuristic(instance, &current_solution, shuffled_starting_nodes[i],k);
         check_tour(instance, &current_solution);
 
         tsp_log(TSP_LOG_RESULTS, "[NN] Starting node: %4d, Cost: %11.4lf, Incumbment: %11.4lf %c, Time: %6.1lf\n", 
@@ -950,7 +954,7 @@ void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, 
         for(int i=0; i<k; i++){
             _apply_kick_3opt(instance, &candidate);
         }
-        
+
         add_cost_point(instance, candidate.cost, instance->optimal_solution.cost);
    
 

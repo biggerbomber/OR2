@@ -73,8 +73,7 @@ int run(int argc, char** argv) {
         extra_mileage_heuristic(&instance, &solution, TSP_CONVEX_HULL);
         break;
     case TSP_GRASP_NN:
-        int k = 5;
-        grasp_nearest_neighbor_heuristic(&instance, &solution, k);
+        grasp_nearest_neighbor_heuristic(&instance, &solution, 2);
         copy_solution(&instance.optimal_solution, &solution);
         break;
     default:
@@ -115,7 +114,7 @@ int run(int argc, char** argv) {
         taboo_search(&instance, &candidate, 0, 80, 0.5); // min_taboo_tenure, max_taboo_tenure, slope
         break;
     case TSP_GEN_ALG:
-        refining_heuristic_2opt(&instance, &candidate,0);
+        refining_heuristic_2opt(&instance, &candidate);
         genetic_algorithm(&instance, &candidate, 100, 10000);
         break;
     default:
@@ -123,6 +122,7 @@ int run(int argc, char** argv) {
         break;
     }
 
+    plot_tsp_optimal_solution(&instance);
     check_optimal_tour(&instance);
 
     free_tsp_solution(&candidate);

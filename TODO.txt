@@ -196,5 +196,7 @@
     -modify the grasp to go for the 2nd or 3rd minimum with very low random chance (fromt time to time randomize), like playing with temperature in LLMs
     -check implementations of methods to minimize errors (test your code by checking intermediate results too)
 
+16-04-26
+    -We can use array in place of the &
 
 
