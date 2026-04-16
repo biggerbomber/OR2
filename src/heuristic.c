@@ -1154,24 +1154,27 @@ void _update_population(tsp_instance_t * instance, tsp_solution_t * population, 
 
         //cross over of soltions in position a, b of population
 
+        int rotation = rand() % instance->n_vertex;
         population[i].cost=0;
-        population[i].tour[0] = population[a].tour[0];
-        visited[population[a].tour[0]] = 1;
+        population[i].tour[0] = population[a].tour[rotation];
+        visited[population[a].tour[rotation]] = 1;
 
         for(int j =1; j<population[i].n_vertex/2; j++){
-            visited[population[a].tour[j]] = 1;
-            population[i].tour[j] = population[a].tour[j];
+            visited[population[a].tour[(j+rotation)%instance->n_vertex]] = 1;
+            population[i].tour[j] = population[a].tour[(j+rotation)%instance->n_vertex];
             population[i].cost += dist(population[i].tour[j], population[i].tour[j-1], instance);
         }
 
         size=population[i].n_vertex/2;
 
+        rotation = rand() % instance->n_vertex;
+
         for(int j = size; j<population[i].n_vertex; j++){
-            if(visited[population[b].tour[j]]){
+            if(visited[population[b].tour[(j+rotation)%instance->n_vertex]]){
                 continue;
             }
-            visited[population[b].tour[j]] = 1;
-            population[i].tour[size] = population[b].tour[j];
+            visited[population[b].tour[(j+rotation)%instance->n_vertex]] = 1;
+            population[i].tour[size] = population[b].tour[(j+rotation)%instance->n_vertex];
             population[i].cost += dist(population[i].tour[size], population[i].tour[size-1], instance);
             size++;
         }
