@@ -1,6 +1,8 @@
 #include <ilcplex/cplex.h>
 #include "tsp.h"
 
+#define CPX_MAX_NODES 2100000000
+
 /**
  * @brief Indexing function for binary variables x(i,j) where i < j.
  */
@@ -139,48 +141,59 @@ void sec_adder(tsp_instance_t* inst, CPXENVptr env, CPXLPptr lp, int* comp, int 
         free(value);
     }
 }
+
 /**
  * @brief Main exact optimization entry point.
  */
-    int TSPopt(tsp_instance_t *inst, double * cost_lb) { 
-        tsp_log(TSP_LOG_WARNING, "Starting TSPopt!\n");
-        if(is_time_expired(inst)){ 
-            *cost_lb = PLUS_INF; //no solution found, no lowerbound found
-            return 0;
+int TSPopt(tsp_instance_t *inst, double * cost_lb) { 
+    tsp_log(TSP_LOG_INFO, "Starting TSPopt!\n");
+    if(is_time_expired(inst)){ 
+        *cost_lb = PLUS_INF; //no solution found, no lowerbound found
+        return 0;
+    }
+    int error;
+    CPXENVptr env = CPXopenCPLEX(&error);
+    if (error) tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXopenCPLEX() failed.\n");
+    
+    CPXLPptr lp = CPXcreateprob(env, &error, "TSP model"); 
+    if (error) tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXcreateprob() failed.\n");
+
+    build_model(inst, env, lp);
+    
+    CPXsetintparam(env, CPX_PARAM_SCRIND, (VERBOSE >= TSP_LOG_INFO) ? CPX_ON : CPX_OFF);
+    CPXsetintparam(env, CPX_PARAM_RANDOMSEED, inst->seed);	
+    CPXsetdblparam(env, CPX_PARAM_EPGAP, 0.0001);   // an optimality gap of 0.01 % is accepted
+    CPXsetdblparam(env, CPX_PARAM_EPINT, 0.0);      // the tolerance in the returned sol is 0 (no 0.99999...)
+
+    double current_time = (double)time(NULL);
+    double delta_time = current_time - inst->start_time_sec;
+    double residual_time = inst->timelimit_sec - delta_time;
+    
+    int ncols = CPXgetnumcols(env, lp);
+    double *xstar = (double *) calloc(ncols, sizeof(double));
+    int *succ = (int *) malloc(inst->n_vertex * sizeof(int));
+    int *comp = (int *) malloc(inst->n_vertex * sizeof(int));
+    int ncomp = 2;
+    *cost_lb = 0;
+
+    int time_exp = 0;
+    while(1){
+        if(is_time_expired(inst)){
+            time_exp = 1;
+            tsp_log(TSP_LOG_INFO, "Time has expired without finding the optimal solution...\n");
+            break;
         }
-        int error;
-        CPXENVptr env = CPXopenCPLEX(&error);
-        if (error) tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXopenCPLEX() failed.\n");
-        
-        CPXLPptr lp = CPXcreateprob(env, &error, "TSP model"); 
-        if (error) tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXcreateprob() failed.\n");
+        if (inst->timelimit_sec > EPSILON) {
+            CPXsetdblparam(env, CPX_PARAM_TILIM, residual_time > 0 ? residual_time : 0);
+        }
 
-        build_model(inst, env, lp);
-        
-        CPXsetintparam(env, CPX_PARAM_SCRIND, (VERBOSE >= TSP_LOG_INFO) ? CPX_ON : CPX_OFF);
-        CPXsetintparam(env, CPX_PARAM_RANDOMSEED, 123456);	
-
-        double current_time = (double)time(NULL);
-        double delta_time = current_time - inst->start_time_sec;
-        double residual_time = inst->timelimit_sec - delta_time;
-        
-        int ncols = CPXgetnumcols(env, lp);
-        double *xstar = (double *) calloc(ncols, sizeof(double));
-        int *succ = (int *) malloc(inst->n_vertex * sizeof(int));
-        int *comp = (int *) malloc(inst->n_vertex * sizeof(int));
-        int ncomp = 2;
-        *cost_lb = 0;
-
-        while(!is_time_expired(inst) && ncomp > 1){
-            if (inst->timelimit_sec > 0) {
-                CPXsetdblparam(env, CPX_PARAM_TILIM, residual_time > 0 ? residual_time : 0);
-            }
-
+        if(ncomp!=1){
+            CPXsetintparam(env, CPX_PARAM_INTSOLLIM, 1); //abort if a integer solution is found
             int error = CPXmipopt(env, lp);
             if (error) {
                 tsp_log(TSP_LOG_WARNING, "CPXmipopt() returned error code %d\n", error);
             }
-            
+
             if (CPXgetx(env, lp, xstar, 0, ncols - 1)) {
                 tsp_log(TSP_LOG_WARNING, "CPXgetx() failed.\n");
                 break;
@@ -189,55 +202,74 @@ void sec_adder(tsp_instance_t* inst, CPXENVptr env, CPXLPptr lp, int* comp, int 
                 
             build_sol(xstar, inst, succ, comp, &ncomp);
 
-            tsp_log(TSP_LOG_WARNING, "Current LP model has found a solution with %i componets%d!\n", ncomp);
+            tsp_log(TSP_LOG_INFO, "Current LP model has found a solution with %i components!\n", ncomp);
 
             if(ncomp>1){ //add SECS
                 sec_adder(inst, env, lp, comp, ncomp);
             }
-
-            //updating remaining time limit
-            delta_time = (double)time(NULL) - current_time;
-            current_time = (double)time(NULL);
-            residual_time -=delta_time;
-        }
-
-        if(ncomp==1){
-            if (inst->optimal_solution.tour) free(inst->optimal_solution.tour);
-            inst->optimal_solution.tour = (int *) malloc(inst->n_vertex * sizeof(int));
-            inst->optimal_solution.n_vertex = inst->n_vertex;
-
-            int tour_idx = 0;
-            for (int c = 1; c <= ncomp; c++) {
-                int start_node = -1;
-                for (int i = 0; i < inst->n_vertex; i++) {
-                    if (comp[i] == c) {
-                        start_node = i;
-                        break;
-                    }
-                }
-                int curr = start_node;
-                do {
-                    inst->optimal_solution.tour[tour_idx++] = curr;
-                    curr = succ[curr];
-                } while (curr != start_node);
-            }
-
-            CPXgetobjval(env, lp, &inst->optimal_solution.cost);
-            CPXgetobjval(env, lp, cost_lb);
-            
-            tsp_log(TSP_LOG_RESULTS, "CPLEX solution found. Cost: %lf, Components: %d\n", inst->optimal_solution.cost, ncomp);
         }
         else{
-            //save the lower bound in the variable but don't update the incumbent
+            tsp_log(TSP_LOG_INFO, "Valid tour found. Solving to true optimality...\n");
+            
+            // Restore default limit on number of integer solution cplex can explore (effectively infinite)
+            CPXsetintparam(env, CPX_PARAM_INTSOLLIM, CPX_MAX_NODES); 
+            CPXsetdblparam(env, CPX_PARAM_TILIM, residual_time > 0 ? residual_time : 0);
+            
+            error = CPXmipopt(env, lp);
+            if(error) {
+                tsp_log(TSP_LOG_WARNING, "CPXmipopt() returned error code %d\n", error);
+                return 1;
+            }
+            
+            if (CPXgetx(env, lp, xstar, 0, ncols - 1)) {
+                tsp_log(TSP_LOG_WARNING, "CPXgetx() failed during optimality proof.\n");
+                break; 
+            }
+            build_sol(xstar, inst, succ, comp, &ncomp);
 
-            CPXgetbestobjval(env, lp, cost_lb);
+            if(ncomp==1){ //no more secs to add --> optimality
+                break;
+            }
+
         }
 
-        free(succ);
-        free(comp);
-        free(xstar);
-        CPXfreeprob(env, &lp);
-        CPXcloseCPLEX(&env); 
+        //updating remaining time limit
+        delta_time = (double)time(NULL) - current_time;
+        current_time = (double)time(NULL);
+        residual_time -=delta_time;
 
-        return 0;
     }
+
+    if(!time_exp && ncomp == 1){ 
+        //save optimal solution in incumbment
+        if (inst->optimal_solution.tour) free(inst->optimal_solution.tour);
+        inst->optimal_solution.tour = (int *) malloc(inst->n_vertex * sizeof(int));
+        inst->optimal_solution.n_vertex = inst->n_vertex;
+
+        inst->optimal_solution.tour[0] = 0;
+        int idx = 0;
+        for(int i  = 1 ; i<inst->n_vertex; i++){
+            inst->optimal_solution.tour[i]=succ[idx];
+            idx = succ[idx];
+        }
+
+        CPXgetobjval(env, lp, &inst->optimal_solution.cost);
+        CPXgetobjval(env, lp, cost_lb);
+        
+        tsp_log(TSP_LOG_RESULTS, "CPLEX solution found. Cost: %lf, Components: %d\n", inst->optimal_solution.cost, ncomp);
+    }
+    else{
+        //save the lower bound in the variable but don't update the incumbent
+
+        CPXgetbestobjval(env, lp, cost_lb); //save the lowerbound found by cplex
+        patching_heuristic(inst, &inst->optimal_solution, succ, comp, ncomp); //merge the componets to give a valid cycle (dummy)
+    }
+
+    free(succ);
+    free(comp);
+    free(xstar);
+    CPXfreeprob(env, &lp);
+    CPXcloseCPLEX(&env); 
+
+    return 0;
+}
