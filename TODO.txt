@@ -196,7 +196,7 @@
     -modify the grasp to go for the 2nd or 3rd minimum with very low random chance (fromt time to time randomize), like playing with temperature in LLMs
     -check implementations of methods to minimize errors (test your code by checking intermediate results too)
 
-16-04-26
+16-04-26 [ALL DONE BUT PATCHING HEURISTIC]
     -We can use array in place of the &
     -build model function
     -caller function that calls cplex and gets the solution
@@ -226,3 +226,13 @@
      consider all the edges in the component to make the constraint stronger (easier to be violated --> cuts mores)
 
      if the time expires the value returned by cplex is a lowerbound to the optimal solution, you might return that if you'd like
+
+    -implement patching heuristic: 
+        Given as input a solution composed of ≥ 2 component cycles (disjoint tours), this heuristic aims at combining the cycles into one single tour.
+        Let us consider node i and j that are contained in different components, given i′and j′successors of
+        the previous two nodes, by setting j′ as successor of i and i′ as successor of j the cost changes by a Δ = (cij′ + cji′) − (cii′ + cjj). 
+        The heuristic proceeds by picking the move that minimizes delta, and the procedure is repeated until all the components are merged.
+        Another move that can be made is to make j the successor of i and i′ the successor of j′, this methodrequires that the tour from j′
+        to j to be inverted. Those two methods have different outcome, one may be better in some circumstances, and viceversa (to investigate).
+        After this algorithm ends may be a good idea to apply 2-opt and obtain a local minimum.
+            
