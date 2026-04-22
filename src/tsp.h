@@ -160,6 +160,8 @@ void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int p
 
 void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution,int min_taboo_tenure, int max_taboo_tenure, double slope);
 
+//############################################ EXACT SOLVERS #################################################
+int TSPopt(tsp_instance_t *inst);
 
 
 //############################ Debugging functions #################################

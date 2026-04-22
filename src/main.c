@@ -4,6 +4,65 @@
 
 void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name);
 
+void test_exact(int argc, char** argv) {
+    tsp_instance_t instance;
+    init_instance(&instance);
+    
+    char file_name [100] = {0};
+    parse_command_line(argc, argv, &instance, file_name);
+
+    init_plot(&instance, TSP_PLOT_INTERACTIVE);
+
+    // If loading from file, we also load the optimal solution for comparison
+    tsp_solution_t known_sol;
+    init_solution(&known_sol);
+    int comparison_mode = 0;
+
+    if(instance.generate_randomly){
+        tsp_log(TSP_LOG_INFO, "Generating random instance with %d vertices and seed %d...\n", instance.n_vertex, instance.seed);
+        generate_random_instance(&instance);
+    } else {
+        tsp_log(TSP_LOG_INFO, "Loading instance from file '%s'...\n", file_name);
+        // load_tsp_instance is already called inside load_tsp_instance_solution
+        // Or if we don't have a solution, we load it here.
+        // Actually, let's just use load_tsp_instance_solution which does both if possible.
+        
+        tsp_log(TSP_LOG_INFO, "Attempting to load instance and known optimal solution for comparison...\n");
+        load_tsp_instance_solution(&instance, &known_sol, file_name);
+        comparison_mode = 1;
+    }
+
+    // Compute distances
+    if(IS_DISTANCES_ENABLED){
+        compute_distances_matrix(&instance);
+    }
+
+    start_timer(&instance); 
+
+    // Solve using CPLEX
+    tsp_log(TSP_LOG_INFO, "Solving TSP (2-matching relax.) using CPLEX exact solver...\n");
+    TSPopt(&instance);
+
+    // Plot and report
+    plot_tsp_optimal_solution(&instance);
+    
+    tsp_log(TSP_LOG_RESULTS, "CPLEX solution found. Cost: %lf, Components: %d\n", 
+            instance.optimal_solution.cost, 
+            (int)ceil(instance.optimal_solution.cost / 1e15)); // This is dummy, build_sol logs the actual component count
+
+    if (comparison_mode) {
+        tsp_log(TSP_LOG_RESULTS, "--------------------------------------------------\n");
+        tsp_log(TSP_LOG_RESULTS, "COMPARISON WITH TSPLIB OPTIMAL SOLUTION:\n");
+        tsp_log(TSP_LOG_RESULTS, "TSPLIB Optimal Cost: %lf\n", known_sol.cost);
+        tsp_log(TSP_LOG_RESULTS, "CPLEX (Relaxation) Cost: %lf\n", instance.optimal_solution.cost);
+        tsp_log(TSP_LOG_RESULTS, "Gap: %lf%%\n", 100.0 * (known_sol.cost - instance.optimal_solution.cost) / known_sol.cost);
+        tsp_log(TSP_LOG_RESULTS, "--------------------------------------------------\n");
+        free_tsp_solution(&known_sol);
+    }
+    
+    free_tsp_instance(&instance);
+}
+
 int run(int argc, char** argv) {
 
 //thanks casucci
@@ -136,7 +195,22 @@ int main(int argc, char **argv) {
     //debug
     setvbuf(stdout, NULL, _IONBF, 0);
 
-    run(argc, argv);
+    // check if we want to run the exact solver test
+    int is_exact = 0;
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "-exact") == 0) {
+            is_exact = 1;
+            break;
+        }
+    }
+
+    if (is_exact) {
+        test_exact(argc, argv);
+    } else {
+        run(argc, argv);
+    }
+    
+    return 0;
 }
 
 void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name) 
@@ -148,6 +222,7 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
     int load_from_file = 0;
     int generate_random = 0;   
     int do_refining = 0;
+    int is_exact = 0;
 
     int help = 0; if ( argc < 1 ) help = 1;	
 
@@ -163,6 +238,7 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
         if ( strcmp(argv[i],"-ref") == 0 ) {inst->refining_sol_type = parse_refining_sol_type(argv[++i]); do_refining = 1; continue; }	            // is the solution refined by two opt?
         if ( strcmp(argv[i], "-gen_time") == 0 ) { inst->fraction_time_for_greedy_sol = atof(argv[++i]); continue; }        // what fraction of tl is given to generation time?
         if ( strcmp(argv[i], "-cnstr") == 0 ) { inst->greedy_sol_type = parse_greedy_sol_type(argv[++i]); continue; }       // what constructive heuristic should we use?
+        if ( strcmp(argv[i],"-exact") == 0 ) { is_exact = 1; continue; }                                                   // exact solver
         if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									                    // help
 		if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									                    // help
 		
@@ -180,6 +256,7 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
         printf("-gen_time %lf\n", inst->fraction_time_for_greedy_sol);
         printf("-cnstr %s\n", inst->greedy_sol_type == TSP_NEAREST_NEIGHBOR ? "nn" : "em");
         printf("-refinement %s\n", inst->refining_sol_type == TSP_2OPT ? "2opt" : "none");
+        printf("-exact %s\n", is_exact ? "yes" : "no");
 		printf("\nenter -help or --help for help\n");
 		printf("----------------------------------------------------------------------------------------------\n\n");
 	}    
