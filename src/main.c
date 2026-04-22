@@ -2,9 +2,10 @@
 #include "tsp.h"
 
 
-void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name);
+int parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name);
 
 void test_exact(int argc, char** argv) {
+    double lb=0;
     tsp_instance_t instance;
     init_instance(&instance);
     
@@ -23,9 +24,6 @@ void test_exact(int argc, char** argv) {
         generate_random_instance(&instance);
     } else {
         tsp_log(TSP_LOG_INFO, "Loading instance from file '%s'...\n", file_name);
-        // load_tsp_instance is already called inside load_tsp_instance_solution
-        // Or if we don't have a solution, we load it here.
-        // Actually, let's just use load_tsp_instance_solution which does both if possible.
         
         tsp_log(TSP_LOG_INFO, "Attempting to load instance and known optimal solution for comparison...\n");
         load_tsp_instance_solution(&instance, &known_sol, file_name);
@@ -40,15 +38,14 @@ void test_exact(int argc, char** argv) {
     start_timer(&instance); 
 
     // Solve using CPLEX
-    tsp_log(TSP_LOG_INFO, "Solving TSP (2-matching relax.) using CPLEX exact solver...\n");
-    TSPopt(&instance);
+    tsp_log(TSP_LOG_INFO, "Solving TSP (Bender's Loop) using CPLEX exact solver...\n");
+    TSPopt(&instance, &lb);
 
     // Plot and report
     plot_tsp_optimal_solution(&instance);
     
-    tsp_log(TSP_LOG_RESULTS, "CPLEX solution found. Cost: %lf, Components: %d\n", 
-            instance.optimal_solution.cost, 
-            (int)ceil(instance.optimal_solution.cost / 1e15)); // This is dummy, build_sol logs the actual component count
+    tsp_log(TSP_LOG_RESULTS, "CPLEX exact solver finished. Cost: %lf, Lower Bound: %lf\n", 
+            instance.optimal_solution.cost, lb);
 
     if (comparison_mode) {
         tsp_log(TSP_LOG_RESULTS, "--------------------------------------------------\n");
@@ -101,11 +98,6 @@ int run(int argc, char** argv) {
         free_tsp_instance(&ist_opt);
 
         load_tsp_instance(&instance, file_name);
-
-        /*
-        plot_tsp_optimal_solution(&instance);
-        close_plot(&instance);*/
-        //return 0; // if the instance is loaded from file, we assume that the optimal solution is also loaded and we just plot it and exit
     }
 
     //compute distances
@@ -192,17 +184,13 @@ int run(int argc, char** argv) {
 }
 
 int main(int argc, char **argv) {
-    //debug
     setvbuf(stdout, NULL, _IONBF, 0);
 
-    // check if we want to run the exact solver test
-    int is_exact = 0;
-    for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "-exact") == 0) {
-            is_exact = 1;
-            break;
-        }
-    }
+    tsp_instance_t dummy_inst;
+    init_instance(&dummy_inst);
+    char dummy_file[100] = {0};
+    int is_exact = parse_command_line(argc, argv, &dummy_inst, dummy_file);
+    free_tsp_instance(&dummy_inst);
 
     if (is_exact) {
         test_exact(argc, argv);
@@ -213,7 +201,7 @@ int main(int argc, char **argv) {
     return 0;
 }
 
-void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name) 
+int parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name) 
 { 
 	for(int i=0; i<argc; i++){
         tsp_log(TSP_LOG_INFO,"argv[%d]: %s\n", i, argv[i]);
@@ -228,25 +216,25 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
 
 	for ( int i = 1; i < argc; i++ ) 
 	{ 
-		if ( strcmp(argv[i],"-file") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 	            // input file
-		if ( strcmp(argv[i],"-input") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 			    // input file
-		if ( strcmp(argv[i],"-f") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 				    // input file
-		if ( strcmp(argv[i],"-time_limit") == 0 ) { inst->timelimit_sec = atof(argv[++i]); continue; }	                    // total time limit (in seconds)
-        if ( strcmp(argv[i],"-tl") == 0 ) { inst->timelimit_sec= atof(argv[++i]) ; continue; }                              // total time limit (in seconds)
-        if ( strcmp(argv[i],"-n") == 0 ) {  inst->n_vertex = atoi(argv[++i]); generate_random = 1;continue; } 				// generate random instance
-        if ( strcmp(argv[i],"-seed") == 0 ) {  inst->seed = atoi(argv[++i]); continue; }                                    // setting the seed of the instance
-        if ( strcmp(argv[i],"-ref") == 0 ) {inst->refining_sol_type = parse_refining_sol_type(argv[++i]); do_refining = 1; continue; }	            // is the solution refined by two opt?
-        if ( strcmp(argv[i], "-gen_time") == 0 ) { inst->fraction_time_for_greedy_sol = atof(argv[++i]); continue; }        // what fraction of tl is given to generation time?
-        if ( strcmp(argv[i], "-cnstr") == 0 ) { inst->greedy_sol_type = parse_greedy_sol_type(argv[++i]); continue; }       // what constructive heuristic should we use?
-        if ( strcmp(argv[i],"-exact") == 0 ) { is_exact = 1; continue; }                                                   // exact solver
-        if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									                    // help
-		if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									                    // help
+		if ( strcmp(argv[i],"-file") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 	            
+		if ( strcmp(argv[i],"-input") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 			    
+		if ( strcmp(argv[i],"-f") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 				    
+		if ( strcmp(argv[i],"-time_limit") == 0 ) { inst->timelimit_sec = atof(argv[++i]); continue; }	                    
+        if ( strcmp(argv[i],"-tl") == 0 ) { inst->timelimit_sec= atof(argv[++i]) ; continue; }                              
+        if ( strcmp(argv[i],"-n") == 0 ) {  inst->n_vertex = atoi(argv[++i]); generate_random = 1;continue; } 				
+        if ( strcmp(argv[i],"-seed") == 0 ) {  inst->seed = atoi(argv[++i]); continue; }                                    
+        if ( strcmp(argv[i],"-ref") == 0 ) {inst->refining_sol_type = parse_refining_sol_type(argv[++i]); do_refining = 1; continue; }	            
+        if ( strcmp(argv[i], "-gen_time") == 0 ) { inst->fraction_time_for_greedy_sol = atof(argv[++i]); continue; }        
+        if ( strcmp(argv[i], "-cnstr") == 0 ) { inst->greedy_sol_type = parse_greedy_sol_type(argv[++i]); continue; }       
+        if ( strcmp(argv[i],"-exact") == 0 ) { is_exact = 1; continue; }                                                   
+        if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									                    
+		if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									                    
 		
         printf("Other type of arguments: %s\n", argv[i]);
     }      
 
     
-	if ( help || (VERBOSE >= TSP_LOG_INFO) )		// print current parameters
+	if ( help || (VERBOSE >= TSP_LOG_INFO) )		
 	{
 		printf("\n\navailable parameters (vers. 03-mar-2026) --------------------------------------------------\n\n");
 		printf("-file|-input|-f %s\n", !strcmp(file_name,"") ? file_name : "none"); 
@@ -282,4 +270,5 @@ void parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_
         tsp_die(_DIE,1,"Exiting... wrong parameters\n");
     }
 
-}  
+    return is_exact;
+}

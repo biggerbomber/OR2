@@ -207,7 +207,7 @@
      The SECs are added on the fly --> you might not need an exponential amount of sec
      PSEUDO:
         build_model(){
-            if(!time_has_expired()) return no_solution;
+            if(time_has_expired()) return no_solution;
             ncomps = 2
             while(ncomps!=1){
                 //cplex cannot run forever (set an internal timelimit), updated at every iteration (residual time)
