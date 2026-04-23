@@ -273,3 +273,8 @@ int TSPopt(tsp_instance_t *inst, double * cost_lb) {
 
     return 0;
 }
+//stub
+void patching_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int * succ, int * comp, int ncomp){
+
+    return;
+}

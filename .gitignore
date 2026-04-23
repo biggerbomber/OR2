@@ -2,3 +2,4 @@ build/*
 tsp_plot_*.tmp
 tsp_cost_plot_*.tmp
 .vscode
+cplex.log

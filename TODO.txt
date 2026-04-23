@@ -236,3 +236,18 @@
         to j to be inverted. Those two methods have different outcome, one may be better in some circumstances, and viceversa (to investigate).
         After this algorithm ends may be a good idea to apply 2-opt and obtain a local minimum.
             
+
+23-04-26
+    - watchout for the allocation
+    - the printing shoul be informative, like the siplex one
+    -CHange all code    
+        - test solution and value
+        - **unique** update incumbent function
+    - patching euristic 
+        - we could just do successor-> permutaion + 2opt
+        - reasonably good
+
+    - Performace profile
+        - for exact methods the metric is the computing Time
+        - you cap the computing time at the time limit
+        - you penalize the istance when its the time limit
