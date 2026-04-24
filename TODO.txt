@@ -251,3 +251,32 @@
         - for exact methods the metric is the computing Time
         - you cap the computing time at the time limit
         - you penalize the istance when its the time limit
+
+24-04-26 (at least 2 of them  must be implemented, 3 is better)
+    - Customize cplex branck and cut
+        - callback funcionality
+        - SEC each time cplex founds an incumbent, generate a cut if needed, and cplex puts it in the cut pool
+        - CPXcallbacksetfunc()
+            - CALL_CALLBACKCONTEX_CANDITATE //called each time a new incumbet is found
+        - the callback fucntion must be the tread safe in a multitread cplex env
+        - try making the same function for benders and callback (MUST)
+            - calbbackreject candidate
+            - the function should have an input flag to know if you are inside benders or call
+                - 2 different funcions
+
+        -the function must be efficien in the callback, must be clever
+    - Add SEC also w/t fractional solution?
+        - CPX_CALLBACKCONTEX_RELAXATION | CPT_CONTEXCONEXT_CANDIDATE
+        - here the "contextid2 parameter is usefull to distinguish
+            - and call 2 different function
+    - in the callback we could also patch the solution, to tell cplex a good incumbet
+        - post the solution to cplex
+
+
+
+    - Multi threading setting
+        - NN multi tread starting positions
+        - mutex?
+        - every tread personal incumbent?
+
+
