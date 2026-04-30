@@ -253,7 +253,7 @@
         - you penalize the istance when its the time limit
 
 24-04-26 (at least 2 of them  must be implemented, 3 is better)
-    - Customize cplex branck and cut
+    - Customize cplex branch and cut
         - callback funcionality
         - SEC each time cplex founds an incumbent, generate a cut if needed, and cplex puts it in the cut pool
         - CPXcallbacksetfunc()
@@ -279,4 +279,50 @@
         - mutex?
         - every tread personal incumbent?
 
+30-04-26 
+    - CPXcallbackgetcandidatepoint(context, xstar,...) to get a candidate integer xstar
+    - initialize COMPONENTS
+    - if you find a cut --> add it to the model
+    - else reject candidate with null, null, null and pray that the model doesn't find the same solution
+    - maybe add runtime verbose/debug level change by adding it to command line params
+    - CPXsetdblparam(env, CPX_PARAM_EPGAP, 1e-4) cplex considers optimal a solution if gap < 0.01%
+    - CPXsetdblparam(env, CPX_PARAM_EPINT, 0.0 ) fundamental for big m
+    - once in a while cplex performs a restart (heart of dynamic search method), 
+      at rootnode with preprocessing some heavy edges might be set to zero,
+
+      if i have a current incumbent of 1005, and have a lb of 1000. In my Z*lp if i have a variable with reduced cost of of cij = 10 i know that if i set
+      the variable to 1 my cost goes to at least 1010 > incumbent --> useless solution --> set xij to 0
+
+      if after i get a new incumbent (by some cplex iterations) i restart i have a new, better incumbment in preprocessing i can set many vars to 0
+      and get better faster solutions. When i restart i keep only the added cuts and the incumbent.
+    - for cut separation (violated sec):
+        - either use a concorde function (as a black box), has a library that finds secs by passing a fractional solution
+        - or once you have a fractional solution, find components and add Sec for each component (you can't use the succ alg since you don't have tours)
+
+    - maybe add a function to check cut violation:
+
+    double violation (xstar, numberofnonzeros (nnz), rhs, sense, int * index, int * value){
+        double lhs = 0.0;
+        for(int i = 0; i<nnz; i++){
+            lhs += value[i] * xstar[index[i]];
+        }
+
+        double vio = 0.0;
+
+        switch (sense){
+            case 'L':
+                if(lhs> rhs + EPSILON) vio = lhs-rhs;
+                break;
+            case 'G':
+                if(lhs<rhs + EPSILON) vio = rhs - lhs;
+                break;
+            case 'E':
+                if(fabs(lhs-rhs)>EPSILON) vio = fabs(rhs -lhs);
+                break;
+        }
+
+        return vio;
+    }
+    
+    - hw : separation of fractionary solutions
 
