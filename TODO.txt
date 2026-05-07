@@ -326,3 +326,9 @@
     
     - hw : separation of fractionary solutions
 
+07-05-26
+    - implement lazy constraint callback using concorde
+    - separation function should take a negligible time compared to cplex
+    - when you get the violated cut check wheter it is violated by some expected value (e.g. 0.5)
+    - for final thesis only separating integer solution is enough ...
+    - AI-DD
