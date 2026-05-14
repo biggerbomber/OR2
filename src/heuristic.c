@@ -120,7 +120,7 @@ void _find_best_2opt_move(tsp_instance_t* instance, tsp_solution_t* solution, in
     *delta_out = best_delta;
 
     //update taboo list
-    if(do_taboo){
+    if(do_taboo && best_a_idx != -1){
         taboo_list[solution->tour[best_a_idx]] = epoch;
     }
 }
@@ -246,20 +246,21 @@ void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution,int min_tab
 
     init_cost_plot(instance);
 
-    int * taboo_list = (int*)malloc(instance->n_vertex * sizeof(int));
-    for(int i=0; i<instance->n_vertex; i++){ taboo_list[i] = -0x7fffff; }
-
     if(is_time_expired(instance)) {
         tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]\n\tExplored nodes: [%d]\n",(double)time(NULL)-instance->start_time_sec,0); 
+        close_cost_plot(instance);
         return;
     }
+
+    int * taboo_list = (int*)malloc(instance->n_vertex * sizeof(int));
+    for(int i=0; i<instance->n_vertex; i++){ taboo_list[i] = -0x7fffff; }
     
     do{
         int idx_a, idx_b;
 
         if(is_time_expired(instance)) {
             tsp_log(TSP_LOG_RESULTS, "Time for computation expired!\n\tStopping time: [%lf]",(double)time(NULL)-instance->start_time_sec); 
-            return;
+            break;
         }
 
         _update_tenure(&current_tenure, epoch, min_taboo_tenure, max_taboo_tenure, slope);
@@ -267,7 +268,11 @@ void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution,int min_tab
 
         _find_best_2opt_move(instance,solution, &idx_a, &idx_b, &delta, taboo_list, epoch, current_tenure);
 
-     
+        if(idx_a == -1){
+            tsp_log(TSP_LOG_INFO, "No non-taboo move found! Stopping taboo search.\n");
+            break;
+        }
+
         _apply_2opt_move(instance, solution, idx_a, idx_b, delta);
 
 
@@ -294,6 +299,7 @@ void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution,int min_tab
 
     plot_tsp_solution(instance, solution); //plot the final solution after no improving move is found
     close_cost_plot(instance);
+    free(taboo_list);
 
     tsp_log(TSP_LOG_RESULTS, "No improving 2-opt move found! Local optimum reached.\n");
 

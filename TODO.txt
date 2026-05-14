@@ -330,3 +330,12 @@
     - when you get the violated cut check wheter it is violated by some expected value (e.g. 0.5)
     - for final thesis only separating integer solution is enough ...
     - AI-DD
+
+14-05-26
+    - Implement hardfixxing
+        - goodway to improve the solution even a little bit
+    - Hotstart at preprocessing (call best heuristic and return it as an upper bound in cost)
+        -CPXaddmipstarts(env, lp, 1, ...)
+    - Cplex by itself is already a good heuristic, if it ends before tl, it returns the optimal solution. 
+      But if it doesn't end before tl it still returns a very good solution.
+    - [crazy claude slop session] 
