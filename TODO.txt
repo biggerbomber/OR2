@@ -272,8 +272,6 @@
     - in the callback we could also patch the solution, to tell cplex a good incumbet
         - post the solution to cplex
 
-
-
     - Multi threading setting
         - NN multi tread starting positions
         - mutex?

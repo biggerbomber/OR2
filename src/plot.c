@@ -6,7 +6,7 @@ void init_plot(tsp_instance_t* instance, enum tsp_plot_type_t pt){
     tsp_die(TSP_DEBUG_BASIC, !instance || is_plot_open(instance), "Invalid input to init_plot or plot already initialized\n");
 
 
-    char command_f[] = "env -i DISPLAY=$DISPLAY PATH=$PATH gnuplot %s";
+    char command_f[] = "env -i DISPLAY=\"$DISPLAY\" PATH=\"$PATH\" XAUTHORITY=\"$XAUTHORITY\" HOME=\"$HOME\" gnuplot %s";
     char command[2* sizeof(command_f)] = { 0};
     char * flag = "";
 
@@ -22,7 +22,10 @@ void init_plot(tsp_instance_t* instance, enum tsp_plot_type_t pt){
   
 
 
-    tsp_die(TSP_DEBUG_BASIC, !instance->gnuplotPipe, "Error: Unable to open Gnuplot.\n");
+    if (!instance->gnuplotPipe) {
+        tsp_log(TSP_LOG_WARNING, "Warning: Unable to open Gnuplot. Plotting will be disabled.\n");
+        return;
+    }
 
     //try to create a unique temporary file name for the plot data
 
@@ -107,18 +110,28 @@ void plot_tsp_solution(const tsp_instance_t *instance, const tsp_solution_t *sol
 }
 
 int __halt_until_input(){
-    return getchar();
+    char buffer[256];
+    if (fgets(buffer, sizeof(buffer), stdin) == NULL) return EOF;
+    return 0;
 }
 
 void close_plot(tsp_instance_t* instance){
     // Close the Gnuplot pipe
     if(!is_plot_open(instance)){return;} // already closed
 
-    if(instance->pt == TSP_PLOT_INTERACTIVE){
-        printf("resuming ... %c", __halt_until_input());
+    char* display = getenv("DISPLAY");
+    if(instance->pt == TSP_PLOT_INTERACTIVE && display && strlen(display) > 0 && isatty(fileno(stdin))){
+        printf("\nPlot open. Press Enter in the terminal to continue and close it...\n");
+        fflush(stdout);
+        __halt_until_input();
+        printf("Closing plot...\n");
+        fflush(stdout);
     }
 
-    pclose(instance->gnuplotPipe);
+    int status = pclose(instance->gnuplotPipe);
+    if (status == -1) {
+        tsp_log(TSP_LOG_WARNING, "Warning: pclose() failed for Gnuplot pipe.\n");
+    }
     instance->gnuplotPipe = NULL;
 
     // Remove the temporary data file
@@ -136,7 +149,7 @@ int is_plot_open(const tsp_instance_t* instance){
 
 
 void init_cost_plot(tsp_instance_t* instance) {
-    char command[] = "env -i DISPLAY=$DISPLAY PATH=$PATH gnuplot -persist";
+    char command[] = "env -i DISPLAY=\"$DISPLAY\" PATH=\"$PATH\" XAUTHORITY=\"$XAUTHORITY\" HOME=\"$HOME\" gnuplot -persist";
     instance->gnuplotCostPipe = popen(command, "w");
     tsp_die(TSP_DEBUG_BASIC, !instance->gnuplotCostPipe, "Error: Unable to open Gnuplot for cost plot.\n");
 

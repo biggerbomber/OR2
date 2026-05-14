@@ -226,7 +226,14 @@ int parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_n
         if ( strcmp(argv[i],"-ref") == 0 ) {inst->refining_sol_type = parse_refining_sol_type(argv[++i]); do_refining = 1; continue; }	            
         if ( strcmp(argv[i], "-gen_time") == 0 ) { inst->fraction_time_for_greedy_sol = atof(argv[++i]); continue; }        
         if ( strcmp(argv[i], "-cnstr") == 0 ) { inst->greedy_sol_type = parse_greedy_sol_type(argv[++i]); continue; }       
-        if ( strcmp(argv[i],"-exact") == 0 ) { is_exact = 1; continue; }                                                   
+        if ( strcmp(argv[i],"-exact") == 0 ) { 
+            is_exact = 1; 
+            if (i+1 < argc && (strcmp(argv[i+1], "yes") == 0 || strcmp(argv[i+1], "no") == 0)) {
+                if (strcmp(argv[i+1], "no") == 0) is_exact = 0;
+                i++;
+            }
+            continue; 
+        }                                                   
         if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									                    
 		if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									                    
 		

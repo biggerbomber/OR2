@@ -94,10 +94,32 @@ void build_sol(const double *xstar, tsp_instance_t *inst, int *succ, int *comp, 
         succ[i] = start; 
     }
 }
+typedef struct {
+    int thread_id;
+    double *xstar;
+    int *succ;
+    int *comp;
+    int *index;   // For CPLEX cut variables
+    double *value;// For CPLEX cut coefficients
+    double *rhs;  // For CPLEX cut RHS
+    char *sense;  // For CPLEX cut sense
+    int *rmatbeg; // For CPLEX cut row starts
+} thread_workspace_t;
 
-void sec_adder(tsp_instance_t* inst, CPXENVptr env, CPXLPptr lp, int* comp, int ncomp){
-    for (int k = 1; k <= ncomp; k++) {
+// 2. The Master Struct passed to CPLEX
+typedef struct {
+    tsp_instance_t *inst;
+    int num_threads;
+    int ncols;
+    thread_workspace_t **workspaces; // Array of pointers to thread workspaces
+} callback_data_t;
+
+void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int* comp, int ncomp, thread_workspace_t *workspace) {
+    int current_nnz = 0;
     
+    // We loop through every component found
+    for (int k = 1; k <= ncomp; k++) {
+        
         // Step 1: Calculate |S_k| (the cardinality of component k)
         int S_k = 0;
         for (int i = 0; i < inst->n_vertex; i++) {
@@ -106,47 +128,69 @@ void sec_adder(tsp_instance_t* inst, CPXENVptr env, CPXLPptr lp, int* comp, int 
             }
         }
 
-        // Step 2: Allocate CPLEX arrays. 
-        // The maximum number of edges in a component of size S_k is (S_k * (S_k - 1)) / 2
-        int max_edges = (S_k * (S_k - 1)) / 2;
-        int *index = (int *) malloc(max_edges * sizeof(int));
-        double *value = (double *) malloc(max_edges * sizeof(double));
-        int nnz = 0; // Number of non-zero coefficients
-
-        // Step 3: Implement sum_{i<j : comp[i]=comp[j]=k} (1 * x_{ij})
+        // Step 2: Build the constraint using the pre-allocated workspace arrays
+        workspace->rmatbeg[k-1] = current_nnz;
         for (int i = 0; i < inst->n_vertex; i++) {
-            if (comp[i] != k) continue; // i must be in component k
+            if (comp[i] != k) continue; 
             
-            for (int j = i + 1; j < inst->n_vertex; j++) { // Ensure i < j
-                if (comp[j] != k) continue; // j must also be in component k
+            for (int j = i + 1; j < inst->n_vertex; j++) { 
+                if (comp[j] != k) continue; 
                 
-                index[nnz] = xpos(i, j, inst); // Get the CPLEX column index for x_ij
-                value[nnz] = 1.0;              // The coefficient is 1.0
-                nnz++;
+                workspace->index[current_nnz] = xpos(i, j, inst); 
+                workspace->value[current_nnz] = 1.0;              
+                current_nnz++;
             }
         }
 
-        // Step 4: Implement the Right-Hand Side (<= |S_k| - 1)
-        double rhs = S_k - 1.0;
-        char sense = 'L'; // 'L' means Less than or equal (<=)
-        int izero = 0;
-        
-        // Step 5: Send the row to CPLEX
-        if (CPXaddrows(env, lp, 0, 1, nnz, &rhs, &sense, &izero, index, value, NULL, NULL)) {
-            tsp_die(TSP_DEBUG_BASIC, 1, "CPXaddrows() failed adding SEC.\n");
-        }
-
-        // Clean up memory for the next component
-        free(index);
-        free(value);
+        // Step 3: Implement the Right-Hand Side (<= |S_k| - 1)
+        workspace->rhs[k-1] = S_k - 1.0;
+        workspace->sense[k-1] = 'L'; 
     }
+
+    // Step 4: Reject the candidate by injecting all SECs at once
+    if (CPXcallbackrejectcandidate(context, ncomp, current_nnz, workspace->rhs, workspace->sense, workspace->rmatbeg, workspace->index, workspace->value)) {
+        tsp_die(TSP_DEBUG_BASIC, 1, "CPXcallbackrejectcandidate() failed adding SEC.\n");
+    }
+}
+
+int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG contextid, void *cbhandle) {
+    callback_data_t *cb_data = (callback_data_t *)cbhandle;
+    tsp_instance_t *inst = cb_data->inst;
+
+    // get thread id and dedicated memory for this thred
+    int thread_id;
+    CPXcallbackgetinfoint(context, CPXCALLBACKINFO_THREADID, &thread_id);
+    thread_workspace_t *my_workspace = cb_data->workspaces[thread_id];
+    
+    int ncols = cb_data->ncols;
+
+    switch(contextid){
+        case CPX_CALLBACKCONTEXT_CANDIDATE: {
+            double objval;
+            CPXcallbackgetcandidatepoint(context, my_workspace->xstar, 0, ncols - 1, &objval);
+            int ncomp = 0;
+            build_sol(my_workspace->xstar, inst, my_workspace->succ, my_workspace->comp, &ncomp);
+            if (ncomp > 1) {
+                sec_adder_callback(
+                    context, 
+                    inst, 
+                    my_workspace->comp, 
+                    ncomp, 
+                    my_workspace
+                );
+            }
+            break;
+        }
+    }
+    
+    return 0; // 0 successfull callback, let CPLEX continue
 }
 
 /**
  * @brief Main exact optimization entry point.
  */
 int TSPopt(tsp_instance_t *inst, double * cost_lb) { 
-    tsp_log(TSP_LOG_INFO, "Starting TSPopt!\n");
+    tsp_log(TSP_LOG_RESULTS, "Starting CPLEX Exact Solver (Branch & Cut with SECs)...\n");
     if(is_time_expired(inst)){ 
         *cost_lb = PLUS_INF; //no solution found, no lowerbound found
         return 0;
@@ -160,121 +204,190 @@ int TSPopt(tsp_instance_t *inst, double * cost_lb) {
 
     build_model(inst, env, lp);
     
-    CPXsetintparam(env, CPX_PARAM_SCRIND, (VERBOSE >= TSP_LOG_INFO) ? CPX_ON : CPX_OFF);
+    CPXsetintparam(env, CPX_PARAM_SCRIND, (VERBOSE >= TSP_LOG_RESULTS) ? CPX_ON : CPX_OFF);
     CPXsetintparam(env, CPX_PARAM_RANDOMSEED, inst->seed);	
     CPXsetdblparam(env, CPX_PARAM_EPGAP, 0.0001);   // an optimality gap of 0.01 % is accepted
     CPXsetdblparam(env, CPX_PARAM_EPINT, 0.0);      // the tolerance in the returned sol is 0 (no 0.99999...)
 
+    // Set the Time Limit
     double current_time = (double)time(NULL);
     double delta_time = current_time - inst->start_time_sec;
     double residual_time = inst->timelimit_sec - delta_time;
     
-    int ncols = CPXgetnumcols(env, lp);
-    double *xstar = (double *) calloc(ncols, sizeof(double));
-    int *succ = (int *) malloc(inst->n_vertex * sizeof(int));
-    int *comp = (int *) malloc(inst->n_vertex * sizeof(int));
-    int ncomp = 2;
-    *cost_lb = 0;
+    if (residual_time <= 1.0) residual_time = 1.0; // Failsafe
+    CPXsetdblparam(env, CPX_PARAM_TILIM, residual_time);
 
-    int time_exp = 0;
-    while(1){
-        if(is_time_expired(inst)){
-            time_exp = 1;
-            tsp_log(TSP_LOG_INFO, "Time has expired without finding the optimal solution...\n");
-            break;
-        }
-        if (inst->timelimit_sec > EPSILON) {
-            CPXsetdblparam(env, CPX_PARAM_TILIM, residual_time > 0 ? residual_time : 0);
-        }
+    int num_threads = 0;
+    CPXgetintparam(env, CPX_PARAM_THREADS, &num_threads);
+    if (num_threads == 0) {
+        // If CPLEX is set to Auto (0), find out how many physical cores we have
+        CPXgetnumcores(env, &num_threads); 
+    }
+    // Explicitly lock CPLEX to this number of threads so our array sizes match perfectly
+    CPXsetintparam(env, CPX_PARAM_THREADS, num_threads);
 
-        if(ncomp!=1){
-            CPXsetintparam(env, CPX_PARAM_INTSOLLIM, 1); //abort if a integer solution is found
-            int error = CPXmipopt(env, lp);
-            if (error) {
-                tsp_log(TSP_LOG_WARNING, "CPXmipopt() returned error code %d\n", error);
-            }
+    // 2. Allocate the Master Struct
+    callback_data_t cb_data;
+    cb_data.inst = inst;
+    cb_data.num_threads = num_threads;
+    cb_data.ncols = CPXgetnumcols(env, lp);
+    cb_data.workspaces = (thread_workspace_t **) malloc(num_threads * sizeof(thread_workspace_t *));
 
-            if (CPXgetx(env, lp, xstar, 0, ncols - 1)) {
-                tsp_log(TSP_LOG_WARNING, "CPXgetx() failed.\n");
-                break;
-            }
-            ncomp = 0;
-                
-            build_sol(xstar, inst, succ, comp, &ncomp);
+    // 3. Dynamically allocate memory for each thread
+    int ncols = cb_data.ncols;
+    int max_edges = (inst->n_vertex * (inst->n_vertex - 1)) / 2; // Max size for SEC arrays
 
-            tsp_log(TSP_LOG_INFO, "Current LP model has found a solution with %i components!\n", ncomp);
-
-            if(ncomp>1){ //add SECS
-                sec_adder(inst, env, lp, comp, ncomp);
-            }
-        }
-        else{
-            tsp_log(TSP_LOG_INFO, "Valid tour found. Solving to true optimality...\n");
-            
-            // Restore default limit on number of integer solution cplex can explore (effectively infinite)
-            CPXsetintparam(env, CPX_PARAM_INTSOLLIM, CPX_MAX_NODES); 
-            CPXsetdblparam(env, CPX_PARAM_TILIM, residual_time > 0 ? residual_time : 0);
-            
-            error = CPXmipopt(env, lp);
-            if(error) {
-                tsp_log(TSP_LOG_WARNING, "CPXmipopt() returned error code %d\n", error);
-                return 1;
-            }
-            
-            if (CPXgetx(env, lp, xstar, 0, ncols - 1)) {
-                tsp_log(TSP_LOG_WARNING, "CPXgetx() failed during optimality proof.\n");
-                break; 
-            }
-            build_sol(xstar, inst, succ, comp, &ncomp);
-
-            if(ncomp==1){ //no more secs to add --> optimality
-                break;
-            }
-
-        }
-
-        //updating remaining time limit
-        delta_time = (double)time(NULL) - current_time;
-        current_time = (double)time(NULL);
-        residual_time -=delta_time;
-
+    for (int i = 0; i < num_threads; i++) {
+        cb_data.workspaces[i] = (thread_workspace_t *) malloc(sizeof(thread_workspace_t));
+        cb_data.workspaces[i]->thread_id = i;
+        cb_data.workspaces[i]->xstar = (double *) calloc(ncols, sizeof(double));
+        cb_data.workspaces[i]->succ = (int *) malloc(inst->n_vertex * sizeof(int));
+        cb_data.workspaces[i]->comp = (int *) malloc(inst->n_vertex * sizeof(int));
+        cb_data.workspaces[i]->index = (int *) malloc(max_edges * sizeof(int));
+        cb_data.workspaces[i]->value = (double *) malloc(max_edges * sizeof(double));
+        cb_data.workspaces[i]->rhs = (double *) malloc(inst->n_vertex * sizeof(double));
+        cb_data.workspaces[i]->sense = (char *) malloc(inst->n_vertex * sizeof(char));
+        cb_data.workspaces[i]->rmatbeg = (int *) malloc(inst->n_vertex * sizeof(int));
     }
 
-    if(!time_exp && ncomp == 1){ 
-        //save optimal solution in incumbment
-        if (inst->optimal_solution.tour) free(inst->optimal_solution.tour);
-        inst->optimal_solution.tour = (int *) malloc(inst->n_vertex * sizeof(int));
-        inst->optimal_solution.n_vertex = inst->n_vertex;
+    // 4. Attach the Callback
+    // We tell CPLEX we want to be called for Candidate solutions
+    CPXLONG contextmask = CPX_CALLBACKCONTEXT_CANDIDATE;
+    if (CPXcallbacksetfunc(env, lp, contextmask, branch_and_cut_callback, &cb_data)) {
+        tsp_die(TSP_DEBUG_BASIC, 1, "Failed to set callback function.\n");
+    }
 
-        inst->optimal_solution.tour[0] = 0;
-        int idx = 0;
-        for(int i  = 1 ; i<inst->n_vertex; i++){
-            inst->optimal_solution.tour[i]=succ[idx];
-            idx = succ[idx];
-        }
+    // 5. THE ONE AND ONLY SOLVE
+    // CPLEX will now solve the entire tree. Every time it finds a subtour, 
+    // it will pause the thread, trigger our callback, add the cut, and resume automatically!
+    error = CPXmipopt(env, lp); 
 
-        CPXgetobjval(env, lp, &inst->optimal_solution.cost);
-        CPXgetobjval(env, lp, cost_lb);
+    // 6. Cleanup Callback Memory
+    for (int i = 0; i < num_threads; i++) {
+        free(cb_data.workspaces[i]->xstar);
+        free(cb_data.workspaces[i]->succ);
+        free(cb_data.workspaces[i]->comp);
+        free(cb_data.workspaces[i]->index);
+        free(cb_data.workspaces[i]->value);
+        free(cb_data.workspaces[i]->rhs);
+        free(cb_data.workspaces[i]->sense);
+        free(cb_data.workspaces[i]->rmatbeg);
+        free(cb_data.workspaces[i]);
+    }
+    free(cb_data.workspaces);
+
+    int status = CPXgetstat(env, lp);
+    ncols = CPXgetnumcols(env, lp);
+    double *final_xstar = (double *) calloc(ncols, sizeof(double));
+
+    if (status == CPXMIP_TIME_LIM_FEAS || status == CPXMIP_TIME_LIM_INFEAS) {
+        tsp_log(TSP_LOG_INFO, "Time limit reached.\n");
+    } else if (status == CPXMIP_OPTIMAL) {
+        tsp_log(TSP_LOG_INFO, "Optimal solution found!\n");
+    }
+
+    // Attempt to get the best valid solution found (if any)
+    if (CPXgetx(env, lp, final_xstar, 0, ncols - 1) == 0) {
+        // We have a solution! Let's build it.
+        int *final_succ = (int *) malloc(inst->n_vertex * sizeof(int));
+        int *final_comp = (int *) malloc(inst->n_vertex * sizeof(int));
+        int final_ncomp = 0;
         
-        tsp_log(TSP_LOG_RESULTS, "CPLEX solution found. Cost: %lf, Components: %d\n", inst->optimal_solution.cost, ncomp);
-    }
-    else{
-        //save the lower bound in the variable but don't update the incumbent
+        build_sol(final_xstar, inst, final_succ, final_comp, &final_ncomp);
+        
+        if (final_ncomp == 1) {
+            // Save to incumbent
+            if (inst->optimal_solution.tour) free(inst->optimal_solution.tour);
+            inst->optimal_solution.tour = (int *) malloc(inst->n_vertex * sizeof(int));
+            inst->optimal_solution.n_vertex = inst->n_vertex;
 
-        CPXgetbestobjval(env, lp, cost_lb); //save the lowerbound found by cplex
-        patching_heuristic(inst, &inst->optimal_solution, succ, comp, ncomp); //merge the componets to give a valid cycle (dummy)
-    }
+            inst->optimal_solution.tour[0] = 0;
+            int idx = 0;
+            for(int i = 1; i < inst->n_vertex; i++){
+                inst->optimal_solution.tour[i] = final_succ[idx];
+                idx = final_succ[idx];
+            }
 
-    free(succ);
-    free(comp);
-    free(xstar);
+            CPXgetobjval(env, lp, &inst->optimal_solution.cost);
+            tsp_log(TSP_LOG_RESULTS, "Final Tour Cost: %lf\n", inst->optimal_solution.cost);
+        } else {
+            tsp_log(TSP_LOG_WARNING, "CPLEX returned a solution with %d components. This should not happen with SECs.\n", final_ncomp);
+        }
+
+        free(final_succ);
+        free(final_comp);
+    } else {
+        tsp_log(TSP_LOG_WARNING, "No integer solution found.\n");
+    }
+    
+    // Always get the best lower bound available
+    double lb_val;
+    if (CPXgetbestobjval(env, lp, &lb_val) == 0) {
+        *cost_lb = (lb_val < 1e+74) ? lb_val : PLUS_INF;
+    } else {
+        *cost_lb = PLUS_INF;
+    }
+    if (VERBOSE >= TSP_LOG_INFO) tsp_log(TSP_LOG_INFO, "Final Lower Bound: %lf\n", *cost_lb);
+    
+    free(final_xstar);
     CPXfreeprob(env, &lp);
     CPXcloseCPLEX(&env); 
 
     return 0;
 }
+
+int _compute_delta_patch(tsp_instance_t* instance, int* succ, int ind1, int ind2, double * delta){
+    //we break the cycles at edges succ[ind1]->succ[ind1+1], succ[ind2]->succ[ind2+1]
+    //option 1: new edges: succ[ind1]->succ[ind2], succ[ind1+1]->succ[ind2+1]
+    double d1 = dist(succ[ind1], succ[ind2], instance)      + 
+                dist(succ[ind1+1], succ[ind2+1], instance)  - 
+                dist(succ[ind1], succ[ind1+1], instance)    - 
+                dist(succ[ind2], succ[ind2+1], instance)    ; 
+
+    //option 2: new edges: succ[ind1]->succ[ind2+1], succ[ind1+1]->succ[ind2]
+    double d2 = dist(succ[ind1], succ[ind2+1], instance)    + 
+                dist(succ[ind1+1], succ[ind2], instance)    - 
+                dist(succ[ind1], succ[ind1+1], instance)    - 
+                dist(succ[ind2], succ[ind2+1], instance)    ;
+
+    if(d1<=d2){
+        *delta = d1;
+        return 1; //we return a flag for which option we chose
+    }
+    else {
+        *delta = d2;
+        return 0;
+    }
+}
 //stub
 void patching_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int * succ, int * comp, int ncomp){
+    tsp_die(TSP_DEBUG_BASIC, !instance || !solution || ncomp<1|| !succ || !comp , "Invalid argument in patching heuristic!\n");
+    tsp_log(TSP_LOG_INFO, "Starting patching heuristic...\n");
+    //we merge everything into the first component
+    int min_ind1 = -1;
+    int min_ind2 = -1;
+    int min_delta = PLUS_INF;
+    int min_flag = -1;
+    int flag = -1;
+    for(int i = 1; i<instance->n_vertex;i++){
+        if(comp[i]!=comp[0]){
+            for(int j = i; comp[i]==comp[j+1]; j++){
+                for(int k = 0; k<i; k++){
+                    double delta;
+                    flag = _compute_delta_patch(instance,succ,j,k,&delta);
+
+                    if(delta<min_delta){
+                        min_delta = delta;
+                        min_ind1 = j;
+                        min_ind2 = k;
+                        min_flag = flag;
+                    }
+                }
+            }
+
+            //compute move
+        }
+    }
 
     return;
 }
