@@ -992,7 +992,7 @@ void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, 
     }
     
     plot_tsp_optimal_solution(instance);
-    tsp_log(TSP_LOG_RESULTS, "Variable Neighborhood Search completed! Elapsed time for the computation: %lf\n", (double)time(NULL)-instance->start_time_sec);
+    tsp_log(TSP_LOG_RESULTS, "Va    riable Neighborhood Search completed! Elapsed time for the computation: %lf\n", (double)time(NULL)-instance->start_time_sec);
     
     // Close the cost plot at the end (or leave it open if you pass TSP_PLOT_INTERACTIVE logic)
     close_cost_plot(instance); 

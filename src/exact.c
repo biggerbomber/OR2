@@ -111,10 +111,11 @@ typedef struct {
     tsp_instance_t *inst;
     int num_threads;
     int ncols;
+    int* all_indices;
     thread_workspace_t **workspaces; // Array of pointers to thread workspaces
 } callback_data_t;
 
-void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int* comp, int ncomp, thread_workspace_t *workspace) {
+void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int* comp, int ncomp, thread_workspace_t *workspace, CPXLONG contextid) {
     int current_nnz = 0;
     
     // We loop through every component found
@@ -148,9 +149,19 @@ void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int
     }
 
     // Step 4: Reject the candidate by injecting all SECs at once
-    if (CPXcallbackrejectcandidate(context, ncomp, current_nnz, workspace->rhs, workspace->sense, workspace->rmatbeg, workspace->index, workspace->value)) {
-        tsp_die(TSP_DEBUG_BASIC, 1, "CPXcallbackrejectcandidate() failed adding SEC.\n");
+    switch(contextid){
+        case CPX_CALLBACKCONTEXT_CANDIDATE:
+            if (CPXcallbackrejectcandidate(context, ncomp, current_nnz, workspace->rhs, workspace->sense, workspace->rmatbeg, workspace->index, workspace->value)) {
+                tsp_die(TSP_DEBUG_BASIC, 1, "CPXcallbackrejectcandidate() failed adding SEC.\n");
+            }
+            break;
+        case CPX_CALLBACKCONTEXT_RELAXATION:
+            if (CPXcallbackaddusercuts(context, ncomp, current_nnz,workspace->rhs, workspace->sense, workspace->rmatbeg, workspace->index, workspace->value, NULL, NULL)){
+                tsp_die(TSP_DEBUG_BASIC, 1, "CPXcallbackaddusercuts() failed adding SEC.\n");
+            }
+            break;
     }
+    
 }
 
 int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG contextid, void *cbhandle) {
@@ -171,13 +182,41 @@ int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG con
             int ncomp = 0;
             build_sol(my_workspace->xstar, inst, my_workspace->succ, my_workspace->comp, &ncomp);
             if (ncomp > 1) {
-                sec_adder_callback(
-                    context, 
-                    inst, 
-                    my_workspace->comp, 
-                    ncomp, 
-                    my_workspace
-                );
+                sec_adder_callback(context, inst, my_workspace->comp, ncomp, my_workspace, contextid);
+            }
+            break;
+        }
+        case CPX_CALLBACKCONTEXT_RELAXATION: {
+            double objval;
+            CPXcallbackgetrelaxationpoint(context, my_workspace->xstar, 0, ncols - 1, &objval);
+            // Skip highly fractional solutions — build_sol is unreliable on them
+            double max_frac = 0.0;
+            for (int i = 0; i < ncols; i++) {
+                double frac = fabs(my_workspace->xstar[i] - round(my_workspace->xstar[i]));
+                if (frac > max_frac) max_frac = frac;
+            }
+            if (max_frac > 0.1) break; // too fractional, skip
+            int ncomp = 0;
+            build_sol(my_workspace->xstar, inst, my_workspace->succ, my_workspace->comp, &ncomp);
+            if (ncomp > 1) {
+                sec_adder_callback(context, inst, my_workspace->comp, ncomp, my_workspace, contextid);
+
+                //patch the heuristic, update the lowerbound
+                tsp_solution_t heur = {0};
+                patching_heuristic(inst, &heur, my_workspace->succ, my_workspace->comp, ncomp);
+
+                // convert tour back to xstar format, reusing my_workspace->xstar
+                memset(my_workspace->xstar, 0, ncols * sizeof(double));
+                for (int i = 0; i < inst->n_vertex; i++) {
+                    int from = heur.tour[i];
+                    int to   = heur.tour[(i + 1) % inst->n_vertex];
+                    my_workspace->xstar[xpos(from, to, inst)] = 1.0;
+                }
+
+                // need a pre-filled 0..ncols-1 index array — only extra field needed
+                CPXcallbackpostheursoln(context, ncols, cb_data->all_indices, my_workspace->xstar, heur.cost, CPXCALLBACKSOLUTION_NOCHECK);
+
+                free(heur.tour);
             }
             break;
         }
@@ -260,6 +299,8 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
     // Dynamically allocate memory for each thread
     int ncols = cb_data.ncols;
     int max_edges = (inst->n_vertex * (inst->n_vertex - 1)) / 2; // Max size for SEC arrays
+    cb_data.all_indices = (int *) malloc(ncols * sizeof(int)); //needed for solution posting
+    for (int j = 0; j < ncols; j++) cb_data.all_indices[j] = j;
 
     for (int i = 0; i < num_threads; i++) {
         cb_data.workspaces[i] = (thread_workspace_t *) malloc(sizeof(thread_workspace_t));
@@ -276,7 +317,7 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
 
     // 4. Attach the Callback
     // We tell CPLEX we want to be called for Candidate solutions
-    CPXLONG contextmask = CPX_CALLBACKCONTEXT_CANDIDATE;
+    CPXLONG contextmask = CPX_CALLBACKCONTEXT_CANDIDATE | CPX_CALLBACKCONTEXT_RELAXATION;
     if (CPXcallbacksetfunc(env, lp, contextmask, branch_and_cut_callback, &cb_data)) {
         tsp_die(TSP_DEBUG_BASIC, 1, "Failed to set callback function.\n");
     }
@@ -298,6 +339,7 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
         free(cb_data.workspaces[i]);
     }
     free(cb_data.workspaces);
+    free(cb_data.all_indices);
 
     int status = CPXgetstat(env, lp);
     ncols = CPXgetnumcols(env, lp);
