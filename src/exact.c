@@ -186,15 +186,13 @@ int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG con
     return 0; // 0 successfull callback, let CPLEX continue
 }
 
-/**
- * @brief Main exact optimization entry point.
- */
-int TSPopt(tsp_instance_t *inst, double * cost_lb) { 
+int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstart) { 
     tsp_log(TSP_LOG_RESULTS, "Starting CPLEX Exact Solver (Branch & Cut with SECs)...\n");
     if(is_time_expired(inst)){ 
         *cost_lb = PLUS_INF; //no solution found, no lowerbound found
         return 0;
     }
+
     int error;
     CPXENVptr env = CPXopenCPLEX(&error);
     if (error) tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXopenCPLEX() failed.\n");
@@ -208,6 +206,32 @@ int TSPopt(tsp_instance_t *inst, double * cost_lb) {
     CPXsetintparam(env, CPX_PARAM_RANDOMSEED, inst->seed);	
     CPXsetdblparam(env, CPX_PARAM_EPGAP, 0.0001);   // an optimality gap of 0.01 % is accepted
     CPXsetdblparam(env, CPX_PARAM_EPINT, 0.0);      // the tolerance in the returned sol is 0 (no 0.99999...)
+
+    if (hotstart) {
+        vns(inst, &inst->optimal_solution, 4000, 30, 100);
+        check_tour(inst, &inst->optimal_solution); //dies if the tour is not valid (TRY TO BREAK THE CODE IF VNS DOESN'T WORK OR EXPIRES TIME)
+
+        int    *mip_indices = (int *)    malloc(inst->n_vertex * sizeof(int));
+        double *mip_values  = (double *) malloc(inst->n_vertex * sizeof(double));
+
+        for (int i = 0; i < inst->n_vertex; i++) {
+            int from = inst->optimal_solution.tour[i];
+            int to   = inst->optimal_solution.tour[(i + 1) % inst->n_vertex];
+            mip_indices[i] = xpos(from, to, inst);
+            mip_values[i]  = 1.0;
+        }
+
+        int beg    = 0;
+        int effort = CPX_MIPSTART_NOCHECK;
+        if (CPXaddmipstarts(env, lp, 1, inst->n_vertex, &beg, mip_indices, mip_values, &effort, NULL)) {
+            tsp_log(TSP_LOG_WARNING, "Failed to inject MIP warm start.\n");
+        } else {
+            tsp_log(TSP_LOG_INFO, "Warm start injected with cost: %lf\n", inst->optimal_solution.cost);
+        }
+
+        free(mip_indices);
+        free(mip_values);
+    }
 
     // Set the Time Limit
     double current_time = (double)time(NULL);
@@ -226,14 +250,14 @@ int TSPopt(tsp_instance_t *inst, double * cost_lb) {
     // Explicitly lock CPLEX to this number of threads so our array sizes match perfectly
     CPXsetintparam(env, CPX_PARAM_THREADS, num_threads);
 
-    // 2. Allocate the Master Struct
+    // Allocate the Master Struct
     callback_data_t cb_data;
     cb_data.inst = inst;
     cb_data.num_threads = num_threads;
     cb_data.ncols = CPXgetnumcols(env, lp);
     cb_data.workspaces = (thread_workspace_t **) malloc(num_threads * sizeof(thread_workspace_t *));
 
-    // 3. Dynamically allocate memory for each thread
+    // Dynamically allocate memory for each thread
     int ncols = cb_data.ncols;
     int max_edges = (inst->n_vertex * (inst->n_vertex - 1)) / 2; // Max size for SEC arrays
 
@@ -257,12 +281,11 @@ int TSPopt(tsp_instance_t *inst, double * cost_lb) {
         tsp_die(TSP_DEBUG_BASIC, 1, "Failed to set callback function.\n");
     }
 
-    // 5. THE ONE AND ONLY SOLVE
-    // CPLEX will now solve the entire tree. Every time it finds a subtour, 
+    // CPLEX will solve the entire tree. Every time it finds a subtour, 
     // it will pause the thread, trigger our callback, add the cut, and resume automatically!
     error = CPXmipopt(env, lp); 
 
-    // 6. Cleanup Callback Memory
+    // frees of workspace
     for (int i = 0; i < num_threads; i++) {
         free(cb_data.workspaces[i]->xstar);
         free(cb_data.workspaces[i]->succ);
@@ -311,7 +334,8 @@ int TSPopt(tsp_instance_t *inst, double * cost_lb) {
             CPXgetobjval(env, lp, &inst->optimal_solution.cost);
             tsp_log(TSP_LOG_RESULTS, "Final Tour Cost: %lf\n", inst->optimal_solution.cost);
         } else {
-            tsp_log(TSP_LOG_WARNING, "CPLEX returned a solution with %d components. This should not happen with SECs.\n", final_ncomp);
+            tsp_log(TSP_LOG_WARNING, "CPLEX returned a solution with %d components. Attempting patching...\n", final_ncomp);
+            patching_heuristic(inst, &inst->optimal_solution, final_succ, final_comp, final_ncomp);
         }
 
         free(final_succ);
@@ -336,58 +360,6 @@ int TSPopt(tsp_instance_t *inst, double * cost_lb) {
     return 0;
 }
 
-int _compute_delta_patch(tsp_instance_t* instance, int* succ, int ind1, int ind2, double * delta){
-    //we break the cycles at edges succ[ind1]->succ[ind1+1], succ[ind2]->succ[ind2+1]
-    //option 1: new edges: succ[ind1]->succ[ind2], succ[ind1+1]->succ[ind2+1]
-    double d1 = dist(succ[ind1], succ[ind2], instance)      + 
-                dist(succ[ind1+1], succ[ind2+1], instance)  - 
-                dist(succ[ind1], succ[ind1+1], instance)    - 
-                dist(succ[ind2], succ[ind2+1], instance)    ; 
-
-    //option 2: new edges: succ[ind1]->succ[ind2+1], succ[ind1+1]->succ[ind2]
-    double d2 = dist(succ[ind1], succ[ind2+1], instance)    + 
-                dist(succ[ind1+1], succ[ind2], instance)    - 
-                dist(succ[ind1], succ[ind1+1], instance)    - 
-                dist(succ[ind2], succ[ind2+1], instance)    ;
-
-    if(d1<=d2){
-        *delta = d1;
-        return 1; //we return a flag for which option we chose
-    }
-    else {
-        *delta = d2;
-        return 0;
-    }
-}
-//stub
-void patching_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int * succ, int * comp, int ncomp){
-    tsp_die(TSP_DEBUG_BASIC, !instance || !solution || ncomp<1|| !succ || !comp , "Invalid argument in patching heuristic!\n");
-    tsp_log(TSP_LOG_INFO, "Starting patching heuristic...\n");
-    //we merge everything into the first component
-    int min_ind1 = -1;
-    int min_ind2 = -1;
-    int min_delta = PLUS_INF;
-    int min_flag = -1;
-    int flag = -1;
-    for(int i = 1; i<instance->n_vertex;i++){
-        if(comp[i]!=comp[0]){
-            for(int j = i; comp[i]==comp[j+1]; j++){
-                for(int k = 0; k<i; k++){
-                    double delta;
-                    flag = _compute_delta_patch(instance,succ,j,k,&delta);
-
-                    if(delta<min_delta){
-                        min_delta = delta;
-                        min_ind1 = j;
-                        min_ind2 = k;
-                        min_flag = flag;
-                    }
-                }
-            }
-
-            //compute move
-        }
-    }
-
-    return;
+int TSPoptBendersCycle(tsp_instance_t *inst, double* best_lb){
+    return 0; //stub
 }

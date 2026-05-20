@@ -1276,3 +1276,113 @@ void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int p
 
     tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Genetic Algorithm completed! Elapsed time for the computation: %6.1lf, Champions found: %i, Cost difference: %11.4lf\n", (double)time(NULL)-starting_time, n_better_solutions, champion->cost - original_cost);
 }
+
+void _reverse_succ_segment(int start, int end, int *succ, int n) {
+    int *chain = (int *) malloc(n * sizeof(int));
+    tsp_die(TSP_DEBUG_BASIC, !chain, "Memory allocation failed in reverse_succ_segment!\n");
+
+    int len = 0;
+    int cur = start;
+    while (1) {
+        chain[len++] = cur;
+        if (cur == end) break;
+        cur = succ[cur];
+    }
+
+    for (int i = len - 1; i > 0; i--) {
+        succ[chain[i]] = chain[i - 1];
+    }
+
+    free(chain);
+}
+
+void patching_heuristic(tsp_instance_t *inst, tsp_solution_t *solution, int *succ, int *comp, int ncomp) {
+    tsp_die(TSP_DEBUG_BASIC, !inst || !solution || ncomp<1|| !succ || !comp , "Invalid argument in patching heuristic!\n");
+    if(is_time_expired(inst)){
+        tsp_log(TSP_LOG_INFO, "Timer Expired Skipping patching heuristic!\n");
+        return;
+    }
+    tsp_log(TSP_LOG_INFO, "Starting patching heuristic...\n");
+
+
+    while (ncomp > 1) {
+        if(is_time_expired(inst)){
+            tsp_log(TSP_LOG_RESULTS, "Patching Heuristic ended yielding the following results: timer expired!\n");
+            return;
+        }
+        double best_delta = PLUS_INF;
+        int best_a1 = -1, best_b1 = -1;
+        int best_reverse = 0;
+
+        for (int a1 = 0; a1 < inst->n_vertex; a1++) {
+            int a2 = succ[a1];
+            int comp_a = comp[a1];
+
+            for (int b1 = 0; b1 < inst->n_vertex; b1++) {
+                if (comp[b1] == comp_a) continue;
+                int b2 = succ[b1];
+
+                double removed = dist(a1, a2, inst) + dist(b1, b2, inst); //cost of removing 2 arcs a1->a2, b1->b2
+
+                // Option 1 (no reversal): add (a1->b2) and (b1->a2)
+                double delta1 = dist(a1, b2, inst) + dist(b1, a2, inst) - removed;
+
+                // Option 2 (reversal of B): add (a1->b1) and (a2->b2)
+                double delta2 = dist(a1, b1, inst) + dist(a2, b2, inst) - removed;
+
+                if (delta1 < best_delta) { 
+                    best_delta = delta1; 
+                    best_a1 = a1; 
+                    best_b1 = b1; 
+                    best_reverse = 0; 
+                }
+                if (delta2 < best_delta) { 
+                    best_delta = delta2; 
+                    best_a1 = a1; 
+                    best_b1 = b1; 
+                    best_reverse = 1; //flag that you need to reverse the best current arc swap
+                } 
+            }
+        }
+
+        int best_a2 = succ[best_a1];
+        int best_b2 = succ[best_b1];
+        int comp_a  = comp[best_a1];
+        int comp_b  = comp[best_b1];
+
+        if (best_reverse) {
+            _reverse_succ_segment(best_b2, best_b1, succ, inst->n_vertex);
+            succ[best_a1] = best_b1;
+            succ[best_b2] = best_a2;
+        } else {
+            succ[best_a1] = best_b2;
+            succ[best_b1] = best_a2;
+        }
+
+        for (int i = 0; i < inst->n_vertex; i++) { //set comp of component b to component a
+            if (comp[i] == comp_b) comp[i] = comp_a;
+        }
+
+        ncomp--;
+    }
+
+    // Rebuild solution from succ[]
+    if (solution->tour) free(solution->tour);
+    solution->tour    = (int *) malloc(inst->n_vertex * sizeof(int));
+    tsp_die(TSP_DEBUG_BASIC,!solution->tour, "Memory allocation failed in Patching heuristic!\n");
+    solution->n_vertex = inst->n_vertex;
+
+    double cost = 0.0;
+    int idx = 0;
+    solution->tour[0] = 0;
+    for (int i = 1; i < inst->n_vertex; i++) {
+        cost += dist(idx, succ[idx], inst);
+        solution->tour[i] = succ[idx];
+        idx = succ[idx];
+    }
+    cost += dist(idx, 0, inst);
+
+    solution->cost = cost;
+
+    tsp_log(TSP_LOG_RESULTS, "Patching Heuristic ended yielding the following results: tour found with cost: %11.5lf!\n", cost);
+}

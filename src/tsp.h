@@ -163,7 +163,8 @@ void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution,int min_tab
 void patching_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int * succ, int * comp, int ncomp);
 
 //############################################ EXACT SOLVERS #################################################
-int TSPopt(tsp_instance_t *inst, double* best_lb);
+int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double* best_lb, int hotstart);
+int TSPoptBendersCycle(tsp_instance_t *inst, double* best_lb);
 
 
 //############################ Debugging functions #################################
