@@ -374,7 +374,7 @@ void _grasp_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t*
         for(int j=i+1; j<instance->n_vertex;j++){
             _insertion_sort(instance,solution, i, best_k, k, j);
         }
-        if(rand()%100<1){ //random 20 % chance of choosing a random node in the top k nearest
+        if(rand()%100<20){ //random 20 % chance of choosing a random node in the top k nearest
             int remaining_nodes = instance->n_vertex - (i+1);
             minimum_index = best_k [rand()% (remaining_nodes<k ? remaining_nodes : k)];
             minimum_distance = dist(solution->tour[i],solution->tour[minimum_index],instance);

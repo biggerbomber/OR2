@@ -8,7 +8,7 @@
  */
 int xpos(int i, int j, tsp_instance_t *inst) { 
     if (i == j) tsp_die(TSP_DEBUG_BASIC, 1, "Error: i == j in xpos. Edges must connect distinct nodes.\n");
-    if (i > j) return xpos(j, i, inst);
+    if (i > j) { int tmp = i; i = j; j = tmp; }
     int pos = i * inst->n_vertex + j - ((i + 1) * (i + 2)) / 2;
     return pos;
 }
@@ -117,6 +117,7 @@ typedef struct {
 
 void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int* comp, int ncomp, thread_workspace_t *workspace, CPXLONG contextid) {
     int current_nnz = 0;
+    int num_cuts = 0;
     
     // We loop through every component found
     for (int k = 1; k <= ncomp; k++) {
@@ -129,36 +130,50 @@ void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int
             }
         }
 
+        if (S_k < 3 || S_k > inst->n_vertex - 3) continue; // Skip too small or too large components (S_k > n-3 is covered by the complement)
+
         // Step 2: Build the constraint using the pre-allocated workspace arrays
-        workspace->rmatbeg[k-1] = current_nnz;
+        workspace->rmatbeg[num_cuts] = current_nnz;
+        int row_nnz = 0;
+        double lhs_val = 0.0;
         for (int i = 0; i < inst->n_vertex; i++) {
             if (comp[i] != k) continue; 
             
             for (int j = i + 1; j < inst->n_vertex; j++) { 
                 if (comp[j] != k) continue; 
                 
-                workspace->index[current_nnz] = xpos(i, j, inst); 
+                int pos = xpos(i, j, inst);
+                workspace->index[current_nnz] = pos; 
                 workspace->value[current_nnz] = 1.0;              
+                lhs_val += workspace->xstar[pos];
                 current_nnz++;
+                row_nnz++;
             }
         }
 
+        if (row_nnz == 0) continue; // Should not happen if S_k >= 3
+
         // Step 3: Implement the Right-Hand Side (<= |S_k| - 1)
-        workspace->rhs[k-1] = S_k - 1.0;
-        workspace->sense[k-1] = 'L'; 
+        double rhs_val = S_k - 1.0;
+        if (lhs_val > rhs_val + 0.01) { // Only add if violated
+            workspace->rhs[num_cuts] = rhs_val;
+            workspace->sense[num_cuts] = 'L'; 
+            num_cuts++;
+        } else {
+            // Roll back NNZ if not adding the cut
+            current_nnz -= row_nnz;
+        }
     }
+
+    if (num_cuts == 0) return;
 
     // Step 4: Reject the candidate by injecting all SECs at once
     switch(contextid){
         case CPX_CALLBACKCONTEXT_CANDIDATE:
-            if (CPXcallbackrejectcandidate(context, ncomp, current_nnz, workspace->rhs, workspace->sense, workspace->rmatbeg, workspace->index, workspace->value)) {
-                tsp_die(TSP_DEBUG_BASIC, 1, "CPXcallbackrejectcandidate() failed adding SEC.\n");
-            }
+           CPXcallbackrejectcandidate(context, num_cuts, current_nnz, workspace->rhs, workspace->sense, workspace->rmatbeg, workspace->index, workspace->value);
             break;
         case CPX_CALLBACKCONTEXT_RELAXATION:
-            if (CPXcallbackaddusercuts(context, ncomp, current_nnz,workspace->rhs, workspace->sense, workspace->rmatbeg, workspace->index, workspace->value, NULL, NULL)){
-                tsp_die(TSP_DEBUG_BASIC, 1, "CPXcallbackaddusercuts() failed adding SEC.\n");
-            }
+            CPXcallbackaddusercuts(context, num_cuts, current_nnz, workspace->rhs, workspace->sense, workspace->rmatbeg, workspace->index, workspace->value, NULL, NULL);
             break;
     }
     
@@ -245,9 +260,30 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
     CPXsetintparam(env, CPX_PARAM_RANDOMSEED, inst->seed);	
     CPXsetdblparam(env, CPX_PARAM_EPGAP, 0.0001);   // an optimality gap of 0.01 % is accepted
     CPXsetdblparam(env, CPX_PARAM_EPINT, 0.0);      // the tolerance in the returned sol is 0 (no 0.99999...)
+    
+    // Crucial for Branch & Cut with generic callbacks:
+    CPXsetintparam(env, CPXPARAM_MIP_Strategy_Search, CPX_MIPSEARCH_TRADITIONAL); 
+    CPXsetintparam(env, CPXPARAM_MIP_Strategy_CallbackReducedLP, CPX_OFF); 
 
+    double original_timelimit = inst->timelimit_sec;
     if (hotstart) {
-        vns(inst, &inst->optimal_solution, 4000, 30, 100);
+        if (original_timelimit > 0) {
+            inst->timelimit_sec = original_timelimit * inst->fraction_time_for_greedy_sol;
+            tsp_log(TSP_LOG_INFO, "Hotstart time limit set to: %lf\n", inst->timelimit_sec);
+        }
+
+        if (inst->optimal_solution.tour == NULL) {
+            tsp_log(TSP_LOG_INFO, "No initial solution for hotstart. Generating one with Nearest Neighbor + 2-opt...\n");
+            nearest_neighbor_heuristic(inst, &inst->optimal_solution);
+            refining_heuristic_2opt(inst, &inst->optimal_solution);
+        }
+        
+        if (!is_time_expired(inst)) {
+            vns(inst, &inst->optimal_solution, 4000, 30, 100);
+        }
+        
+        inst->timelimit_sec = original_timelimit; // restore original limit for CPLEX residual calculation
+
         check_tour(inst, &inst->optimal_solution); //dies if the tour is not valid (TRY TO BREAK THE CODE IF VNS DOESN'T WORK OR EXPIRES TIME)
 
         int    *mip_indices = (int *)    malloc(inst->n_vertex * sizeof(int));

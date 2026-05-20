@@ -38,8 +38,8 @@ void test_exact(int argc, char** argv) {
     start_timer(&instance); 
 
     // Solve using CPLEX
-    tsp_log(TSP_LOG_INFO, "Solving TSP (Bender's Loop) using CPLEX exact solver...\n");
-    TSPopt(&instance, &lb);
+    tsp_log(TSP_LOG_INFO, "Solving TSP (Branch & Cut) using CPLEX exact solver...\n");
+    TSPoptDynamicBrancandCut(&instance, &lb, 1);
 
     // Plot and report
     plot_tsp_optimal_solution(&instance);
