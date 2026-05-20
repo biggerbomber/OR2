@@ -339,3 +339,6 @@
     - Cplex by itself is already a good heuristic, if it ends before tl, it returns the optimal solution. 
       But if it doesn't end before tl it still returns a very good solution.
     - [crazy claude slop session] 
+    - what if we fixxed edges in function of their lenght, sort edges by length, divide in 3 buckets of equal size (short, medium, large)
+      you only fix short, medium (according to some (different) probabilities...), check against normal hard fixxing where you fix random edges
+      with the same probability use performance profiling to find hyperparameters and find which is the better version
