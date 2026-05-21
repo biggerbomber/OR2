@@ -342,3 +342,39 @@
     - what if we fixxed edges in function of their lenght, sort edges by length, divide in 3 buckets of equal size (short, medium, large)
       you only fix short, medium (according to some (different) probabilities...), check against normal hard fixxing where you fix random edges
       with the same probability use performance profiling to find hyperparameters and find which is the better version
+
+21-05-26
+    - Is really randomizing the arcs that are inserted with prob. as a function of the cost really better than just randomizing??? 
+      YOU HAVE TO TEST TO SEE WHICH IS BETTER, SIGNIFICANT # INSTANCES IN THE PERFORMANCE PROFILING 
+    - Rember to rescale the probabilities to fix the same number of edges in expectation
+    - ANT-Systems, euristics that are based on the simulation of movements of colonies of ants to solve tsp. How do ants always concentrate on drops of jam
+      that falls on the ground? We want to imitate this and accumulate around the local minimum. There's some mechanism in the nature of ants that release
+      some pheromones when they move that attracts other ants. Whenever the ants move randomly the phermone remains sparse, but when they find something
+      they like they concentrate on the spot and attract other ants there. Using this we want that solutions that release more pheromones attract other
+      solutions.
+    - Simulated annealing, think about 2-opt move, take a random move:
+        - if delta<0 pr(accepting move) = 1
+        - if delta>0 pr(accepting move)=p!=0, accept according to some probability (inverse proportional to delta) 
+          one possibility is p = exp{-delta/T}, T is the usual temperature parameter
+
+      PSEUDO:
+        - T :=T0
+        - do:
+            - take random 2opt move
+            - compute delta move
+            - if delta<=0 then accept move
+            - else if rand(0,1)<=exp{-delta/T} then accept move
+            - update T (decrease it in some way)
+        - while(time limit has not expired)
+        
+        - you either need to scale p = exp{-delta/T*estimated optimal value} or T to have a sensed prob. function
+        - DIVERSIFICATION (temperature high, we accept basically anything) --> INTENSIFICATION (temperature low, we accept better moves)
+        - there's some paper that proves that simulated annealing converges to the optimal solution asyntotically (maybe in 2b years, not very practical)
+        - try to look if there's some smart solution intialiation to converge faster 
+          [GEMINI]: if you pass an already highly optimized solution to SA, with a high temperature parameter the initial diversification will destroy
+          your hardwork, best teoretical convergence nn + 2opt. Recommended SA parameters: 
+            - if cold start --> T should be set to accept 90 % of worsening moves and cooling rate c = 0.99 --> global exploration of search space
+            - if hot start --> T should be set to accept 5/10 % of woesening move and more aggressive cooling rate c = 0.90/0.95 
+              --> exploitation and refining of existing solution
+              to find the correct T0, perform a dozen of random 2optmove / 3opt swaps find the average difference in cost deltaC, if you want to allow
+              only 5% of accepting worsening move then T0 = deltaC/ln(0.05)
