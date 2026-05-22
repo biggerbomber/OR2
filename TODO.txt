@@ -378,3 +378,57 @@
               --> exploitation and refining of existing solution
               to find the correct T0, perform a dozen of random 2optmove / 3opt swaps find the average difference in cost deltaC, if you want to allow
               only 5% of accepting worsening move then T0 = deltaC/ln(0.05)
+
+22-05-26
+    [LAST ARGUMENT] next few lectures will be about arguments the professor doesn't know:
+    - Hexaly (p.k.a. local solver), a way to implement a ultra optimized heuristic 
+      (not mandatory but a chapter on the thesis of how to use hexaly would be nice).
+    - Claude usage, how to install claude code, creating sandboxes, agentic programming,...
+
+    - LOCAL BRANCHING, works really well ... but not for tsp. In tsp hardfixing works better.
+        - given a reference solution x* (known/fixed)
+        - you can search the 2opt - neigborhood by enumeration in O(n^2) and find the locally optimal solution
+        - you can expand this idea to 3opt O(n^3), ..., 20opt O(n^20), for big neigborhood searching by enumeration might not be feasibile
+        - we can search the neigborhood by transforming the neigborhood into a model and using cplex
+            - <CPLEX CONSTR> = <MODEL INPUT CONSTRAINTS> + <DELTA(x,x*)<=2k> (the solution is close enough to x*)
+              x* = [0,0,1,1,...,1,0,1], x = [1,0,1,0,...,0,0,1]
+              sum_{j: x*_j=0}{x_j} + sum_{j: x*_j=1}{1-x_j} <=2k
+              if x*_j=0 and x_j=0 then it's ok, if x_j=1 it's counted as a flip, if x*_j is 1 and x_j is 0 it's counted as a flip, it's easy to understand
+              that the above formula gives us the hamming distance between x and x*
+
+            - local branching constratint Recommended by the professor
+              sum_{j : x*_j=1}{1-x_j} <= k or sum_{j : x*_j=1}{x_j} > n - k where n = sum_{j : x*_j=1}{1}
+              it's equivalent to the previous formulation since the 2 sums are equal, setting k allows you to set the neigborhood k=2 --> 2opt, k=3-->3opt
+              professor suggests k=10/20
+            - the method was originally called softfixing we can understand why by looking at the second constraint:
+              sum_{j : x*_j=1}{x_j} > n - k , we want to fix at least n - k variables to be like x* but
+              we don't say which variables to fix like hardfixing we let cplex decide
+        
+        PSEUDO:
+            given x* initial solution (should be a very good solution)
+            build the basic TSP model
+            install callbacks
+            define initial k
+            while(time is not expired):
+                add LB-const "sum_{j : x*_j=1}{x_j} > n - k" to the cplex model
+                cpxmipopt() with a local time limit (might be 1/10 of total tl) and add x* as the mipstart (use CPXaddmipstarts)
+                x* := cpxgetx() (best solution replaces x* and we do local branching on the new best)
+                remove LB-const from cplex (remove the very last constraint)
+                update k
+            end
+
+        - k update policy:
+            - k small (e.g. 3) --> CPLEX is very fast but x* will be improved marginally
+            - k very large (e.g. 50) --> CPLEX will take too much time
+            - we need to find a good compromise (when they wrote the paper k0 = 10, now CPLEX is faster so k0 might be around 20)
+            - to update k you could use a syofisticated approach with a small ML tool that keeps track of the situation and predicts the best k
+            - otherwise you use a simple policy: 
+                - if x* was updated --> keep k to be the same
+                - if x* not updated:
+                    - x* is locally optimal --> increase k (k+=5)
+                    - time limit reached --> decrease k (k-=5)
+            - keep 2 bounds to limit k (10<=k<=50)
+            - hyper parameters : k0, stepsize (you could find the best hyperparameters with performance profiling)
+
+
+            
