@@ -441,3 +441,199 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
 int TSPoptBendersCycle(tsp_instance_t *inst, double* best_lb){
     return 0; //stub
 }
+
+void hard_fixing(){
+
+}
+
+void local_branching(tsp_instance_t* inst, tsp_solution_t* solution){
+    tsp_die(TSP_DEBUG_BASIC, !inst || !inst->points || !solution || !solution->tour, "Invalid input to local_branching\n");
+    tsp_log(TSP_LOG_INFO, "Starting Local Branching...\n");
+
+    double remaining_time = inst->timelimit_sec - ((double)time(NULL) - inst->start_time_sec);
+    double local_time_limit = remaining_time /10;
+
+    //defining hyperparameters (found through performance profiling [TODO])
+    int k = 20; // :=k0
+    int step_size = 5; 
+    
+    int error;
+    CPXENVptr env = CPXopenCPLEX(&error);
+    if (error) tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXopenCPLEX() failed.\n");
+    
+    CPXLPptr lp = CPXcreateprob(env, &error, "TSP model"); 
+    if (error) tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXcreateprob() failed.\n");
+
+    build_model(inst, env, lp);
+
+    CPXsetintparam(env, CPX_PARAM_SCRIND, (VERBOSE >= TSP_LOG_RESULTS) ? CPX_ON : CPX_OFF);
+    CPXsetintparam(env, CPX_PARAM_RANDOMSEED, inst->seed);  
+    CPXsetdblparam(env, CPX_PARAM_EPGAP, 0.0001);   
+    CPXsetdblparam(env, CPX_PARAM_EPINT, 0.0);      
+
+    // --- CALLBACK SETUP ---
+    int num_threads = 0;
+    CPXgetintparam(env, CPX_PARAM_THREADS, &num_threads);
+    if (num_threads == 0) CPXgetnumcores(env, &num_threads); 
+    CPXsetintparam(env, CPX_PARAM_THREADS, num_threads);
+
+    callback_data_t cb_data;
+    cb_data.inst = inst;
+    cb_data.num_threads = num_threads;
+    cb_data.ncols = CPXgetnumcols(env, lp);
+    cb_data.workspaces = (thread_workspace_t **) malloc(num_threads * sizeof(thread_workspace_t *));
+
+    int ncols = cb_data.ncols;
+    int max_edges = (inst->n_vertex * (inst->n_vertex - 1)) / 2; 
+    cb_data.all_indices = (int *) malloc(ncols * sizeof(int)); 
+    for (int j = 0; j < ncols; j++) cb_data.all_indices[j] = j;
+
+    for (int i = 0; i < num_threads; i++) {
+        cb_data.workspaces[i] = (thread_workspace_t *) malloc(sizeof(thread_workspace_t));
+        cb_data.workspaces[i]->thread_id = i;
+        cb_data.workspaces[i]->xstar = (double *) calloc(ncols, sizeof(double));
+        cb_data.workspaces[i]->succ = (int *) malloc(inst->n_vertex * sizeof(int));
+        cb_data.workspaces[i]->comp = (int *) malloc(inst->n_vertex * sizeof(int));
+        cb_data.workspaces[i]->index = (int *) malloc(max_edges * sizeof(int));
+        cb_data.workspaces[i]->value = (double *) malloc(max_edges * sizeof(double));
+        cb_data.workspaces[i]->rhs = (double *) malloc(inst->n_vertex * sizeof(double));
+        cb_data.workspaces[i]->sense = (char *) malloc(inst->n_vertex * sizeof(char));
+        cb_data.workspaces[i]->rmatbeg = (int *) malloc(inst->n_vertex * sizeof(int));
+    }
+
+    CPXLONG contextmask = CPX_CALLBACKCONTEXT_CANDIDATE | CPX_CALLBACKCONTEXT_RELAXATION;
+    if (CPXcallbacksetfunc(env, lp, contextmask, branch_and_cut_callback, &cb_data)) {
+        tsp_die(TSP_DEBUG_BASIC, 1, "Failed to set callback function.\n");
+    }
+    // --- END CALLBACK SETUP ---
+
+    int    *mip_indices = (int *)    malloc(inst->n_vertex * sizeof(int));
+    double *mip_values  = (double *) malloc(inst->n_vertex * sizeof(double));
+    int *rmatind = (int *) malloc(inst->n_vertex * sizeof(int));
+    double *rmatval = (double *) malloc(inst->n_vertex * sizeof(double));
+    double *x = (double *) calloc(ncols, sizeof(double));
+    double best_cost = solution->cost;
+    double rhs;
+    char *cname[1];
+    cname[0] = (char *) malloc(100 * sizeof(char));
+    int *temp_succ = (int *) malloc(inst->n_vertex * sizeof(int));
+    int *temp_comp = (int *) malloc(inst->n_vertex * sizeof(int));
+
+    while(!is_time_expired(inst)){
+
+        //adding hotstart with best current solution
+        for (int i = 0; i < inst->n_vertex; i++) {
+            int from = solution->tour[i];
+            int to   = solution->tour[(i + 1) % inst->n_vertex];
+            mip_indices[i] = xpos(from, to, inst);
+            mip_values[i]  = 1.0;
+        }
+
+        rhs = (double)(inst->n_vertex - k); 
+
+        int beg    = 0;
+        int effort = CPX_MIPSTART_NOCHECK;
+        if (CPXaddmipstarts(env, lp, 1, inst->n_vertex, &beg, mip_indices, mip_values, &effort, NULL)) {
+            tsp_log(TSP_LOG_WARNING, "Failed to inject MIP warm start.\n");
+        } else {
+            tsp_log(TSP_LOG_INFO, "Warm start injected with cost: %lf\n", solution->cost);
+        }
+
+        //adding the LB contraint
+
+        for (int i = 0; i < inst->n_vertex; i++) {
+            int from = solution->tour[i];
+            int to = solution->tour[(i + 1) % inst->n_vertex];
+            
+            rmatind[i] = xpos(from, to, inst); 
+            rmatval[i] = 1.0;
+        }
+
+        char sense = 'G';             // 'G' means Greater than or equal (>=)
+        int rmatbeg = 0;
+
+        sprintf(cname[0], "local_branching_k%d", k);
+
+        if (CPXaddrows(env, lp, 0, 1, inst->n_vertex, &rhs, &sense, &rmatbeg, rmatind, rmatval, NULL, cname)) {
+            tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXaddrows failed.\n");
+        }
+
+        //setting time for local search
+        double current_global_remaining = inst->timelimit_sec - ((double)time(NULL) - inst->start_time_sec);
+        double actual_tilim = (local_time_limit < current_global_remaining) ? local_time_limit : current_global_remaining;
+        int last_row_index = CPXgetnumrows(env, lp) -1;
+
+        if (actual_tilim <= EPSILON) {
+            if (CPXdelrows(env, lp, last_row_index, last_row_index)) { //delete the last added row before exiting
+                tsp_log(TSP_LOG_WARNING, "Error: Failed to delete Local Branching constraint.\n");
+            }
+            break; // Out of time, exit the loop!
+        }
+        CPXsetdblparam(env, CPX_PARAM_TILIM, actual_tilim);
+
+        error = CPXmipopt(env, lp);
+        if (CPXgetx(env, lp, x, 0, ncols - 1) == 0){
+            double current_cost;
+            CPXgetobjval(env, lp, &current_cost);
+            if(current_cost < best_cost - EPSILON){
+                tsp_log(TSP_LOG_INFO, "LB found better solution! Cost: %lf\n", current_cost);
+                best_cost = current_cost;
+                solution->cost = current_cost;
+
+                // UPDATE THE REFERENCE TOUR so the next neighborhood is centered here
+                int temp_ncomp = 0;
+                
+                build_sol(x, inst, temp_succ, temp_comp, &temp_ncomp);
+                
+                if (temp_ncomp == 1) {
+                    solution->tour[0] = 0;
+                    int idx = 0;
+                    for(int i = 1; i < inst->n_vertex; i++){
+                        solution->tour[i] = temp_succ[idx];
+                        idx = temp_succ[idx];
+                    }
+                }
+            }
+            else if(k+step_size<=50){//current solution has the same cost (it's my previous best solution) and k stays within the bounds
+                k+=step_size;
+            }
+            
+        }
+        else if(k-step_size>=10){//we didn't find an integer solution in the timelimit and k stays within the bounds
+            k-=step_size;   
+        }
+
+        //remove last row
+        if (CPXdelrows(env, lp, last_row_index, last_row_index)) {
+            tsp_log(TSP_LOG_WARNING, "Error: Failed to delete Local Branching constraint.\n");
+        }
+    }
+
+    // --- CLEANUP ---
+    for (int i = 0; i < num_threads; i++) {
+        free(cb_data.workspaces[i]->xstar);
+        free(cb_data.workspaces[i]->succ);
+        free(cb_data.workspaces[i]->comp);
+        free(cb_data.workspaces[i]->index);
+        free(cb_data.workspaces[i]->value);
+        free(cb_data.workspaces[i]->rhs);
+        free(cb_data.workspaces[i]->sense);
+        free(cb_data.workspaces[i]->rmatbeg);
+        free(cb_data.workspaces[i]);
+    }
+    
+    free(cb_data.workspaces);
+    free(cb_data.all_indices);
+
+    free(temp_succ);
+    free(temp_comp);  
+    free(cname[0]);
+    free(x);
+    free(rmatval);
+    free(rmatind);
+    free(mip_indices);
+    free(mip_values);
+    
+    CPXfreeprob(env, &lp);
+    CPXcloseCPLEX(&env);
+}
