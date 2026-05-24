@@ -446,7 +446,7 @@ void hard_fixing(){
 
 }
 
-void local_branching(tsp_instance_t* inst, tsp_solution_t* solution){
+void local_branching(tsp_instance_t* inst, tsp_solution_t* solution, int k, int step_size){
     tsp_die(TSP_DEBUG_BASIC, !inst || !inst->points || !solution || !solution->tour, "Invalid input to local_branching\n");
     tsp_log(TSP_LOG_INFO, "Starting Local Branching...\n");
 
@@ -454,8 +454,8 @@ void local_branching(tsp_instance_t* inst, tsp_solution_t* solution){
     double local_time_limit = remaining_time /10;
 
     //defining hyperparameters (found through performance profiling [TODO])
-    int k = 20; // :=k0
-    int step_size = 5; 
+    //k = 20  :=k0
+    //step_size = 5; 
     
     int error;
     CPXENVptr env = CPXopenCPLEX(&error);

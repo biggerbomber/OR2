@@ -25,7 +25,7 @@ int _update_incumbent(tsp_instance_t * instance, tsp_solution_t* candidate) {
 
 double  _compute_delta_2opt(tsp_instance_t* instance, tsp_solution_t* solution, int idx_a, int idx_b){
     tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution->tour,    "Invalid input to __int_compute_delta_2opt\n");
-    tsp_die(TSP_DEBUG_BASIC, idx_a < 0 || idx_b < 0 || idx_a >= instance->optimal_solution.n_vertex || idx_b >= instance->optimal_solution.n_vertex, "Invalid indices for __int_compute_delta_2opt\n");
+    tsp_die(TSP_DEBUG_BASIC, idx_a < 0 || idx_b < 0 || idx_a >= solution->n_vertex || idx_b >= solution->n_vertex, "Invalid indices for __int_compute_delta_2opt\n");
 
     int n = solution->n_vertex;
 
@@ -1385,4 +1385,87 @@ void patching_heuristic(tsp_instance_t *inst, tsp_solution_t *solution, int *suc
     solution->cost = cost;
 
     tsp_log(TSP_LOG_RESULTS, "Patching Heuristic ended yielding the following results: tour found with cost: %11.5lf!\n", cost);
+}
+
+double _compute_average_delta_2opt(tsp_instance_t* instance, tsp_solution_t* solution, int n_moves){
+    double sum = 0;
+    for (int i = 0; i < n_moves; i++) {
+        int idx1 = rand() % instance->n_vertex;
+        int idx2 = rand() % instance->n_vertex;
+        while (idx2 == idx1) {
+            idx2 = rand() % instance->n_vertex;
+        }
+        sum += _compute_delta_2opt(instance, solution, idx1, idx2);
+    }
+    return sum / n_moves;
+}
+
+void simulated_annealing(tsp_instance_t* instance, tsp_solution_t* solution, int hotstart){
+    tsp_die(TSP_DEBUG_BASIC, !instance || !instance->points || !solution || !solution->tour, "Invalid input to simulated annealing heuristic\n");
+    tsp_die(TSP_DEBUG_CAREFULL, check_tour(instance, solution), "Initial solution is not valid in simulated annealing heuristic\n");
+
+    tsp_log(TSP_LOG_INFO, "Starting Simulated Annealing...\n");
+    //flag hotstart tells us if the solution passed is already a good solution 
+    //it allows us to know how to set our initial temperature and cooling rate
+
+    double initial_cost = solution->cost;
+    double average_delta = _compute_average_delta_2opt(instance, solution, 100); //compute the average delta of 1000 random 2-opt moves
+    int idx1, idx2;
+    double delta, temp, cooling_rate;
+    tsp_solution_t candidate;
+    init_solution(&candidate);
+    copy_solution(&candidate, solution);
+    int epoch_length = instance->n_vertex * 10; // Number of moves per temperature level
+    int current_epoch = 0;
+
+    if(hotstart){
+        temp = -average_delta / log(0.1); //set initial temperature to accept 10% of the worsening moves at the start
+        cooling_rate = 0.99; //slow cooling for good initial solution (more exploitation)
+    }
+    else{
+        temp = -average_delta / log(0.95); //set initial temperature to accept 95% of the worsening moves at the start (more exploration if we start with a bad solution)
+        cooling_rate = 0.95; //faster cooling for bad initial solution (we get to intensification faster)
+    }
+
+    while(!is_time_expired(instance)){
+        //get random 2-opt move
+        idx1 = 0; idx2 = 0;
+        while(idx2 == idx1){
+            idx1 = rand() % instance->n_vertex;
+            idx2 = rand() % instance->n_vertex;
+        }
+        if(idx1 > idx2){ //ensure idx1 < idx2 
+            int tmp = idx1;
+            idx1 = idx2;
+            idx2 = tmp;
+        }
+
+        delta = _compute_delta_2opt(instance, &candidate, idx1, idx2);
+
+        if(delta <0){
+            _apply_2opt_move(instance, &candidate, idx1, idx2, delta);
+
+            if(candidate.cost < solution->cost){
+                copy_solution(solution, &candidate);
+            }     
+        }
+        else{
+            double random_val = (double)rand() / RAND_MAX;
+
+            if(random_val <= exp(-delta / temp) ){
+                _apply_2opt_move(instance, &candidate, idx1, idx2, delta);
+            }
+
+        }
+
+        //update temperature
+        current_epoch++;
+        if (current_epoch >= epoch_length) {
+            temp *= cooling_rate;
+            current_epoch = 0; // Reset for the next temperature level
+        }
+    }
+
+    free_tsp_solution(&candidate);
+    tsp_log(TSP_LOG_RESULTS, "Simulated Annealing completed! Best solution found with cost: %11.5lf, cost improvement: %11.5lf\n", solution->cost, initial_cost -  solution->cost);
 }

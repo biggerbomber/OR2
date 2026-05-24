@@ -141,7 +141,7 @@ void add_cost_point(tsp_instance_t* instance, double current_cost, double best_c
 void close_cost_plot(tsp_instance_t* instance);
 
 
-//############################################ HEURISTICS #################################################
+//############################################ CONSTRUCTION HEURISTICS #################################################
 
 //greedy construction: nearest_neighbor iterating over all starting nodes and finding the best solution
 void nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* solution);
@@ -152,7 +152,13 @@ void grasp_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* 
 //greedy construction: takes as input an istance and calculates the extra mileage solution for that istance, the initial m-cycle is calculated internally
 void extra_mileage_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, enum tsp_extra_mileage_init_type_t init_type);
 
+void patching_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int * succ, int * comp, int ncomp);
+
+//############################################ REFINING HEURISTICS #################################################
+
 void refining_heuristic_2opt(tsp_instance_t* instance, tsp_solution_t* solution);
+
+//############################################ METAHEURISTICS #################################################
 
 void vns(tsp_instance_t* instance, tsp_solution_t* solution, int max_no_improv, int max_no_improv_perturb, int k_max);
 
@@ -160,7 +166,7 @@ void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int p
 
 void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution,int min_taboo_tenure, int max_taboo_tenure, double slope);
 
-void patching_heuristic(tsp_instance_t* instance, tsp_solution_t* solution, int * succ, int * comp, int ncomp);
+void simulated_annealing(tsp_instance_t* instance, tsp_solution_t* solution, int hotstart);
 
 //############################################ EXACT SOLVERS #################################################
 
@@ -168,11 +174,11 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double* best_lb, int hotstart
 
 int TSPoptBendersCycle(tsp_instance_t *inst, double* best_lb);
 
-//############################################ MATHEURISTICS SOLVERS #################################################
+//############################################ MATHEURISTICS  #################################################
 
 void hard_fixing();
 
-void local_branching(tsp_instance_t* instance, tsp_solution_t* solution);
+void local_branching(tsp_instance_t* instance, tsp_solution_t* solution, int k, int step_size);
 
 //############################ Debugging functions #################################
 
