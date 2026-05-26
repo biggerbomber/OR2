@@ -2,11 +2,13 @@
 cmake_minimum_required(VERSION 3.10)
 
 # Project name
-project(TSP)
+project(TSP C CXX)
 
-# Set the C standard
+# Set the C/C++ standard
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED True)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED True)
 
 # --- CPLEX CONFIGURATION ---
 # Define CPLEX paths based on your installation
@@ -33,20 +35,41 @@ if(NOT CPLEX_LIBRARY)
     message(FATAL_ERROR "libcplex.a not found in ${CPLEX_LIB_DIR}")
 endif()
 
+# --- HEXALY CONFIGURATION ---
+set(HEXALY_ROOT_DIR "/opt/hexaly_14_5")
+set(HEXALY_INCLUDE_DIR "${HEXALY_ROOT_DIR}/include")
+set(HEXALY_LIB_DIR "${HEXALY_ROOT_DIR}/bin")
+
+if(NOT EXISTS "${HEXALY_INCLUDE_DIR}")
+    message(FATAL_ERROR "Hexaly include directory not found: ${HEXALY_INCLUDE_DIR}")
+endif()
+
+find_library(HEXALY_LIBRARY
+    NAMES hexaly145
+    PATHS "${HEXALY_LIB_DIR}"
+    NO_DEFAULT_PATH
+)
+
+if(NOT HEXALY_LIBRARY)
+    message(FATAL_ERROR "Hexaly library not found in ${HEXALY_LIB_DIR}")
+endif()
+
 # Add the source files
 set(SRC_DIR "${CMAKE_SOURCE_DIR}/src")
-file(GLOB SOURCES "${SRC_DIR}/*.c")
+file(GLOB SOURCES "${SRC_DIR}/*.c" "${SRC_DIR}/*.cpp")
 
 # Include the header files directory
 include_directories("${SRC_DIR}")
 include_directories("${CPLEX_INCLUDE_DIR}")
+include_directories("${HEXALY_INCLUDE_DIR}")
 
 # Add the executable
 add_executable(${PROJECT_NAME} ${SOURCES})
 
-# Link CPLEX and required system libraries
+# Link CPLEX, Hexaly and required system libraries
 target_link_libraries(${PROJECT_NAME} PRIVATE 
     ${CPLEX_LIBRARY}
+    ${HEXALY_LIBRARY}
     pthread
     m
     dl
