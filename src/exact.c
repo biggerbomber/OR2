@@ -267,24 +267,26 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
 
     double original_timelimit = inst->timelimit_sec;
     if (hotstart) {
-        if (original_timelimit > 0) {
-            inst->timelimit_sec = original_timelimit * inst->fraction_time_for_greedy_sol;
-            tsp_log(TSP_LOG_INFO, "Hotstart time limit set to: %lf\n", inst->timelimit_sec);
-        }
+        // Give heuristics a max of 10% of the total time budget
+        double hotstart_budget = original_timelimit * 0.10;
+        if (hotstart_budget < 5.0) hotstart_budget = 5.0; // Minimum for decent heuristic
+        
+        inst->timelimit_sec = hotstart_budget;
+        tsp_log(TSP_LOG_INFO, "Hotstart budget set to: %.2lf seconds\n", inst->timelimit_sec);
 
         if (inst->optimal_solution.tour == NULL) {
-            tsp_log(TSP_LOG_INFO, "No initial solution for hotstart. Generating one with Nearest Neighbor + 2-opt...\n");
+            tsp_log(TSP_LOG_INFO, "Generating hotstart: Multistart Nearest Neighbor + 2-opt...\n");
+            // nearest_neighbor_heuristic already performs multistart GRASP(k=1)
             nearest_neighbor_heuristic(inst, &inst->optimal_solution);
-            refining_heuristic_2opt(inst, &inst->optimal_solution);
+            
+            if (!is_time_expired(inst)) {
+                refining_heuristic_2opt(inst, &inst->optimal_solution);
+            }
         }
         
-        if (!is_time_expired(inst)) {
-            vns(inst, &inst->optimal_solution, 4000, 30, 100);
-        }
-        
-        inst->timelimit_sec = original_timelimit; // restore original limit for CPLEX residual calculation
+        inst->timelimit_sec = original_timelimit; 
 
-        check_tour(inst, &inst->optimal_solution); //dies if the tour is not valid (TRY TO BREAK THE CODE IF VNS DOESN'T WORK OR EXPIRES TIME)
+        check_tour(inst, &inst->optimal_solution); 
 
         int    *mip_indices = (int *)    malloc(inst->n_vertex * sizeof(int));
         double *mip_values  = (double *) malloc(inst->n_vertex * sizeof(double));

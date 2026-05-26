@@ -15,7 +15,8 @@ enum tsp_instance_refining_sol_type_t{
     TSP_2OPT = 0,                //refining heuristic based on 2-opt moves
     TSP_VNS = 1,         //refining heuristic based on VNS
     TSP_TABOO = 2,               //refining heuristic based on taboo search
-    TSP_GEN_ALG = 3              //refining heuristic based on genetic algorithm
+    TSP_GEN_ALG = 3,              //refining heuristic based on genetic algorithm
+    TSP_HEXALY = 4               //Hexaly solver
 };
 
 enum tsp_extra_mileage_init_type_t{

@@ -180,6 +180,14 @@ void hard_fixing();
 
 void local_branching(tsp_instance_t* instance, tsp_solution_t* solution, int k, int step_size);
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+void solve_hexaly(tsp_instance_t* instance, tsp_solution_t* solution);
+#ifdef __cplusplus
+}
+#endif
+
 //############################ Debugging functions #################################
 
 // Check whether the solution is a valid tour and whether the cost is correct

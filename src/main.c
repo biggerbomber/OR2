@@ -4,6 +4,73 @@
 
 int parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name);
 
+/*
+  | berlin52 │ 52            │ EUC_2D           │
+  │ kroA200  │ 200           │ EUC_2D           │
+  │ d493     │ 493           │ EUC_2D           │
+  │ pr1002   │ 1002          │ EUC_2D           |
+
+   1 ./build/TSP -f berlin52 --compare -tl 60
+   2 ./build/TSP -f kroA200 --compare -tl 60
+   3 ./build/TSP -f d493 --compare -tl 60
+   4 ./build/TSP -f pr1002 --compare -tl 60
+
+*/
+
+void compare_solvers(int argc, char** argv) {
+    tsp_instance_t instance;
+    init_instance(&instance);
+    char file_name[100] = {0};
+    parse_command_line(argc, argv, &instance, file_name);
+
+    if (instance.generate_randomly) {
+        generate_random_instance(&instance);
+    } else {
+        load_tsp_instance(&instance, file_name);
+    }
+    compute_distances_matrix(&instance);
+
+    double lb = 0;
+    tsp_solution_t sol_cplex, sol_hexaly;
+    init_solution(&sol_cplex);
+    init_solution(&sol_hexaly);
+    sol_cplex.tour = (int*)malloc((instance.n_vertex + 1) * sizeof(int));
+    sol_hexaly.tour = (int*)malloc((instance.n_vertex + 1) * sizeof(int));
+    sol_cplex.n_vertex = instance.n_vertex;
+    sol_hexaly.n_vertex = instance.n_vertex;
+
+    // 1. Solve with CPLEX
+    tsp_log(TSP_LOG_INFO, "Benchmarking CPLEX (Branch & Cut) with Hotstart...\n");
+    start_timer(&instance);
+    double start_cplex = (double)time(NULL);
+    TSPoptDynamicBrancandCut(&instance, &lb, 1);
+    double end_cplex = (double)time(NULL); // Simple time tracking for bench
+    double time_cplex = end_cplex - start_cplex;
+    copy_solution(&sol_cplex, &instance.optimal_solution);
+
+    // 2. Solve with Hexaly
+    tsp_log(TSP_LOG_INFO, "Benchmarking Hexaly...\n");
+    start_timer(&instance);
+    double start_hexaly = instance.start_time_sec;
+    solve_hexaly(&instance, &sol_hexaly);
+    double end_hexaly = (double)time(NULL);
+    double time_hexaly = end_hexaly - start_hexaly;
+
+    // Report
+    tsp_log(TSP_LOG_RESULTS, "\n--------------------------------------------------\n");
+    tsp_log(TSP_LOG_RESULTS, "SOLVER COMPARISON REPORT:\n");
+    tsp_log(TSP_LOG_RESULTS, "CPLEX  - Cost: %10.2f | Time: %6.2fs\n", sol_cplex.cost, time_cplex);
+    tsp_log(TSP_LOG_RESULTS, "Hexaly - Cost: %10.2f | Time: %6.2fs\n", sol_hexaly.cost, time_hexaly);
+    
+    double gap = 100.0 * (sol_hexaly.cost - sol_cplex.cost) / sol_cplex.cost;
+    tsp_log(TSP_LOG_RESULTS, "Relative Gap: %.4f%%\n", gap);
+    tsp_log(TSP_LOG_RESULTS, "--------------------------------------------------\n");
+
+    free_tsp_solution(&sol_cplex);
+    free_tsp_solution(&sol_hexaly);
+    free_tsp_instance(&instance);
+}
+
 void test_exact(int argc, char** argv) {
     double lb=0;
     tsp_instance_t instance;
@@ -168,11 +235,16 @@ int run(int argc, char** argv) {
         refining_heuristic_2opt(&instance, &candidate);
         genetic_algorithm(&instance, &candidate, 100, 10000);
         break;
+    case TSP_HEXALY:
+        tsp_log(TSP_LOG_INFO, "Solving with Hexaly...\n");
+        solve_hexaly(&instance, &candidate);
+        break;
     default:
         tsp_die(TSP_DEBUG_BASIC, 1, "Invalid refining solution type specified in instance\n");
         break;
     }
 
+    copy_solution(&instance.optimal_solution, &candidate);
     plot_tsp_optimal_solution(&instance);
     check_optimal_tour(&instance);
 
@@ -189,11 +261,13 @@ int main(int argc, char **argv) {
     tsp_instance_t dummy_inst;
     init_instance(&dummy_inst);
     char dummy_file[100] = {0};
-    int is_exact = parse_command_line(argc, argv, &dummy_inst, dummy_file);
+    int mode = parse_command_line(argc, argv, &dummy_inst, dummy_file);
     free_tsp_instance(&dummy_inst);
 
-    if (is_exact) {
+    if (mode == 1) {
         test_exact(argc, argv);
+    } else if (mode == 2) {
+        compare_solvers(argc, argv);
     } else {
         run(argc, argv);
     }
@@ -210,16 +284,16 @@ int parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_n
     int load_from_file = 0;
     int generate_random = 0;   
     int do_refining = 0;
-    int is_exact = 0;
+    int is_exact = 0; // 0: heuristic, 1: exact, 2: compare
 
     int help = 0; if ( argc < 1 ) help = 1;	
 
-	for ( int i = 1; i < argc; i++ ) 
-	{ 
-		if ( strcmp(argv[i],"-file") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 	            
-		if ( strcmp(argv[i],"-input") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 			    
-		if ( strcmp(argv[i],"-f") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 				    
-		if ( strcmp(argv[i],"-time_limit") == 0 ) { inst->timelimit_sec = atof(argv[++i]); continue; }	                    
+    for ( int i = 1; i < argc; i++ ) 
+    { 
+    if ( strcmp(argv[i],"-file") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 	            
+    if ( strcmp(argv[i],"-input") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 			    
+    if ( strcmp(argv[i],"-f") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 				    
+    if ( strcmp(argv[i],"-time_limit") == 0 ) { inst->timelimit_sec = atof(argv[++i]); continue; }	                    
         if ( strcmp(argv[i],"-tl") == 0 ) { inst->timelimit_sec= atof(argv[++i]) ; continue; }                              
         if ( strcmp(argv[i],"-n") == 0 ) {  inst->n_vertex = atoi(argv[++i]); generate_random = 1;continue; } 				
         if ( strcmp(argv[i],"-seed") == 0 ) {  inst->seed = atoi(argv[++i]); continue; }                                    
@@ -233,30 +307,32 @@ int parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_n
                 i++;
             }
             continue; 
-        }                                                   
+        }
+        if ( strcmp(argv[i], "--compare") == 0 ) { is_exact = 2; continue; }
         if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									                    
-		if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									                    
-		
+    if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									                    
+
         printf("Other type of arguments: %s\n", argv[i]);
     }      
 
-    
-	if ( help || (VERBOSE >= TSP_LOG_INFO) )		
-	{
-		printf("\n\navailable parameters (vers. 03-mar-2026) --------------------------------------------------\n\n");
-		printf("-file|-input|-f %s\n", !strcmp(file_name,"") ? file_name : "none"); 
-		printf("-time_limit|-tl %lf\n", inst->timelimit_sec ); 
+
+    if ( help || (VERBOSE >= TSP_LOG_INFO) )		
+    {
+    printf("\n\navailable parameters (vers. 03-mar-2026) --------------------------------------------------\n\n");
+    printf("-file|-input|-f %s\n", !strcmp(file_name,"") ? file_name : "none"); 
+    printf("-time_limit|-tl %lf\n", inst->timelimit_sec ); 
         printf("-n %d\n", inst->n_vertex);
         printf("-seed %d\n", inst->seed); 
         printf("-gen_time %lf\n", inst->fraction_time_for_greedy_sol);
         printf("-cnstr %s\n", inst->greedy_sol_type == TSP_NEAREST_NEIGHBOR ? "nn" : "em");
         printf("-refinement %s\n", inst->refining_sol_type == TSP_2OPT ? "2opt" : "none");
-        printf("-exact %s\n", is_exact ? "yes" : "no");
-		printf("\nenter -help or --help for help\n");
-		printf("----------------------------------------------------------------------------------------------\n\n");
-	}    
-
+        printf("-exact %s\n", is_exact == 1 ? "yes" : (is_exact == 2 ? "compare" : "no"));
+        printf("--compare (benchmarks CPLEX vs Hexaly)\n");
+    printf("\nenter -help or --help for help\n");
+    printf("----------------------------------------------------------------------------------------------\n\n");
+    }
     tsp_die(_DIE, !(load_from_file || generate_random), "No valid instance generator specified, either -file or -n must be specified\n");
+    
     if(load_from_file)
     {
         inst->generate_randomly = 0;

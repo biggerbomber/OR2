@@ -15,6 +15,7 @@ enum tsp_instance_refining_sol_type_t parse_refining_sol_type(const char* str){
     if(strcmp(str, "vns") == 0) return TSP_VNS;
     if(strcmp(str, "taboo") == 0) return TSP_TABOO;
     if(strcmp(str, "gen_alg") == 0) return TSP_GEN_ALG;
+    if(strcmp(str, "hexaly") == 0) return TSP_HEXALY;
     tsp_die(_DIE, 1, "Invalid refining solution type: %s\n", str);
     return -1; // to silence compiler warning
 }
