@@ -953,7 +953,52 @@ static void test_exact_branch_and_cut(void) {
 }
 
 /*
- * TEST 17: Hard Fixing (Matheuristic)
+ * TEST 17: Benders Decomposition (Iterative SECs)
+ * ----------------------------------------------
+ * Runs the Benders-style iterative solver on a small instance (eil51)
+ * and verifies:
+ *   - Valid tour
+ *   - Cost within 1% of optimum
+ *   - Lower bound consistency
+ *
+ * Why this proves correctness:
+ *   Benders decomposition adds SECs only when subtours are found in the
+ *   integer solution.  If the cut generation (Delta(S) >= 2) is wrong,
+ *   the solver will never reach feasibility or will return a subtour.
+ */
+static void test_benders_cycle(void) {
+    TEST_BEGIN("test_benders_cycle");
+
+    tsp_instance_t inst;
+    tsp_solution_t opt;
+    make_tsplib_instance(&inst, &opt, "eil51", 120);
+
+    tsp_solution_t sol;
+    init_solution(&sol);
+
+    double lb = 0;
+    TSPoptBendersCycle(&inst, &sol, &lb, 1);
+
+    validate_tour(&inst, &sol);
+
+    double ratio = sol.cost / opt.cost;
+    TEST_ASSERT(ratio <= 1.01,
+                "Benders on eil51: ratio=%.4f > 1.01 (cost=%.2f, opt=%.2f)",
+                ratio, sol.cost, opt.cost);
+
+    if (lb < 1e+74) {
+        TEST_ASSERT(lb <= sol.cost + 1.0,
+                    "LB (%.2f) > solution cost (%.2f)", lb, sol.cost);
+    }
+
+    free_tsp_solution(&sol);
+    free_tsp_solution(&opt);
+    free_tsp_instance(&inst);
+    TEST_END();
+}
+
+/*
+ * TEST 18: Hard Fixing (Matheuristic)
  * ------------------------------------
  * Runs Hard Fixing on a small instance with a pre-computed NN+2opt
  * solution and verifies non-degradation + tour validity.
@@ -996,7 +1041,7 @@ static void test_hard_fixing(void) {
 }
 
 /*
- * TEST 18: Local Branching (Matheuristic)
+ * TEST 19: Local Branching (Matheuristic)
  * ----------------------------------------
  * Runs Local Branching on a small instance and verifies non-degradation
  * + tour validity.
@@ -1039,7 +1084,7 @@ static void test_local_branching(void) {
 }
 
 /*
- * TEST 19: TSPLIB file loading and optimal solution verification
+ * TEST 20: TSPLIB file loading and optimal solution verification
  * ---------------------------------------------------------------
  * Loads three TSPLIB instances with their known optimal tours and
  * verifies that:

@@ -20,7 +20,7 @@
 #include "enums.h"
 
 
-#define VERBOSE TSP_LOG_INFO          // LOG LEVEL USED DURING THE EXECUTION
+#define VERBOSE TSP_LOG_RESULTS          // LOG LEVEL USED DURING THE EXECUTION
 #define DEBUG   TSP_DEBUG_PEDANTIC // DEBUG LEVEL USED DURING THE EXECUTION
 #define IS_DISTANCES_ENABLED 1      // DISABLES THE USE OF _DISTANCES MATRIX IF SET TO 0
 #define PLOT_PRINT_LABELS 0           // ENABLES THE PRINTING OF VERTEX LABELS IN THE PLOT IF SET TO 1
@@ -172,7 +172,7 @@ void simulated_annealing(tsp_instance_t* instance, tsp_solution_t* solution, int
 
 int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double* best_lb, int hotstart);
 
-int TSPoptBendersCycle(tsp_instance_t *inst, double* best_lb);
+int TSPoptBendersCycle(tsp_instance_t *inst, tsp_solution_t *solution, double* best_lb, int hotstart);
 
 //############################################ MATHEURISTICS  #################################################
 

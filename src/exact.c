@@ -297,6 +297,60 @@ int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG con
     return 0; // 0 successfull callback, let CPLEX continue
 }
 
+void _add_CPX_mip_start(CPXENVptr env, CPXLPptr lp, tsp_instance_t *inst, tsp_solution_t *sol) {
+    if (!sol || !sol->tour) return;
+
+    int *mip_indices = (int *) malloc(inst->n_vertex * sizeof(int));
+    double *mip_values  = (double *) malloc(inst->n_vertex * sizeof(double));
+
+    for (int i = 0; i < inst->n_vertex; i++) {
+        int from = sol->tour[i];
+        int to   = sol->tour[(i + 1) % inst->n_vertex];
+        mip_indices[i] = xpos(from, to, inst);
+        mip_values[i]  = 1.0;
+    }
+
+    int beg = 0;
+    int effort = CPX_MIPSTART_NOCHECK;
+    if (CPXaddmipstarts(env, lp, 1, inst->n_vertex, &beg, mip_indices, mip_values, &effort, NULL)) {
+        tsp_log(TSP_LOG_WARNING, "Failed to inject MIP warm start.\n");
+    } else {
+        tsp_log(TSP_LOG_INFO, "Warm start injected with cost: %lf\n", sol->cost);
+    }
+
+    free(mip_indices);
+    free(mip_values);
+}
+
+void _set_CPX_hotstart(tsp_instance_t *inst, CPXENVptr env, CPXLPptr lp, int flag, double original_timelimit) {
+
+    if(!flag) return; // no hotstart
+
+    // Give heuristics a max of 10% of the total time budget
+        double hotstart_budget = original_timelimit * 0.10;
+        if (hotstart_budget < 5.0) hotstart_budget = 5.0; // Minimum for decent heuristic
+        
+        inst->timelimit_sec = hotstart_budget;
+        tsp_log(TSP_LOG_INFO, "Hotstart budget set to: %.2lf seconds\n", inst->timelimit_sec);
+
+        if (inst->optimal_solution.tour == NULL) {
+            tsp_log(TSP_LOG_INFO, "Generating hotstart: Multistart Nearest Neighbor + 2-opt...\n");
+            // nearest_neighbor_heuristic already performs multistart GRASP(k=1)
+            nearest_neighbor_heuristic(inst, &inst->optimal_solution);
+            
+            if (!is_time_expired(inst)) {
+                refining_heuristic_2opt(inst, &inst->optimal_solution);
+            }
+        }
+        
+        inst->timelimit_sec = original_timelimit; 
+
+        check_tour(inst, &inst->optimal_solution); 
+
+        _add_CPX_mip_start(env, lp, inst, &inst->optimal_solution);
+
+}
+
 int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstart) { 
     tsp_log(TSP_LOG_RESULTS, "Starting CPLEX Exact Solver (Branch & Cut with SECs)...\n");
     if(is_time_expired(inst)){ 
@@ -323,49 +377,7 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
     CPXsetintparam(env, CPXPARAM_MIP_Strategy_CallbackReducedLP, CPX_OFF); 
 
     double original_timelimit = inst->timelimit_sec;
-    if (hotstart) {
-        // Give heuristics a max of 10% of the total time budget
-        double hotstart_budget = original_timelimit * 0.10;
-        if (hotstart_budget < 5.0) hotstart_budget = 5.0; // Minimum for decent heuristic
-        
-        inst->timelimit_sec = hotstart_budget;
-        tsp_log(TSP_LOG_INFO, "Hotstart budget set to: %.2lf seconds\n", inst->timelimit_sec);
-
-        if (inst->optimal_solution.tour == NULL) {
-            tsp_log(TSP_LOG_INFO, "Generating hotstart: Multistart Nearest Neighbor + 2-opt...\n");
-            // nearest_neighbor_heuristic already performs multistart GRASP(k=1)
-            nearest_neighbor_heuristic(inst, &inst->optimal_solution);
-            
-            if (!is_time_expired(inst)) {
-                refining_heuristic_2opt(inst, &inst->optimal_solution);
-            }
-        }
-        
-        inst->timelimit_sec = original_timelimit; 
-
-        check_tour(inst, &inst->optimal_solution); 
-
-        int    *mip_indices = (int *)    malloc(inst->n_vertex * sizeof(int));
-        double *mip_values  = (double *) malloc(inst->n_vertex * sizeof(double));
-
-        for (int i = 0; i < inst->n_vertex; i++) {
-            int from = inst->optimal_solution.tour[i];
-            int to   = inst->optimal_solution.tour[(i + 1) % inst->n_vertex];
-            mip_indices[i] = xpos(from, to, inst);
-            mip_values[i]  = 1.0;
-        }
-
-        int beg    = 0;
-        int effort = CPX_MIPSTART_NOCHECK;
-        if (CPXaddmipstarts(env, lp, 1, inst->n_vertex, &beg, mip_indices, mip_values, &effort, NULL)) {
-            tsp_log(TSP_LOG_WARNING, "Failed to inject MIP warm start.\n");
-        } else {
-            tsp_log(TSP_LOG_INFO, "Warm start injected with cost: %lf\n", inst->optimal_solution.cost);
-        }
-
-        free(mip_indices);
-        free(mip_values);
-    }
+    _set_CPX_hotstart(inst, env, lp, hotstart, original_timelimit);
 
     // Set the Time Limit
     double current_time = (double)time(NULL);
@@ -484,7 +496,7 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
     // Always get the best lower bound available
     double lb_val;
     if (CPXgetbestobjval(env, lp, &lb_val) == 0) {
-        *cost_lb = (lb_val < 1e+74) ? lb_val : PLUS_INF;
+        *cost_lb = (lb_val < CPX_INFBOUND) ? lb_val : PLUS_INF;
     } else {
         *cost_lb = PLUS_INF;
     }
@@ -497,8 +509,160 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
     return 0;
 }
 
-int TSPoptBendersCycle(tsp_instance_t *inst, double* best_lb){
-    return 0; //stub
+int TSPoptBendersCycle(tsp_instance_t *inst, tsp_solution_t *solution, double* best_lb, int hotstart){
+    tsp_die(TSP_DEBUG_BASIC, !inst || !inst->points , "Invalid input to TSPoptBendersCycle\n");
+    tsp_log(TSP_LOG_RESULTS, "Starting Benders Cycle...\n");
+    if(is_time_expired(inst)){
+        *best_lb = PLUS_INF;
+        return 0;
+    }
+
+    int error;
+    CPXENVptr env = CPXopenCPLEX(&error);
+    if (error) tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXopenCPLEX() failed.\n");
+    
+    CPXLPptr lp = CPXcreateprob(env, &error, "TSP model"); 
+    if (error) tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXcreateprob() failed.\n");
+
+    build_model(inst, env, lp);
+
+    CPXsetintparam(env, CPX_PARAM_SCRIND, (VERBOSE >= TSP_LOG_RESULTS) ? CPX_ON : CPX_OFF);
+    CPXsetintparam(env, CPX_PARAM_RANDOMSEED, inst->seed);	
+    CPXsetdblparam(env, CPX_PARAM_EPGAP, 0.0001);   // an optimality gap of 0.01 % is accepted
+    CPXsetdblparam(env, CPX_PARAM_EPINT, 0.0); 
+    
+    double original_timelimit = inst->timelimit_sec;
+    _set_CPX_hotstart(inst, env, lp, hotstart, original_timelimit);
+
+    int ncols = CPXgetnumcols(env, lp);
+    double *xstar = (double *) malloc(ncols * sizeof(double));
+    int *succ = (int *) malloc(inst->n_vertex * sizeof(int));
+    int *comp = (int *) malloc(inst->n_vertex * sizeof(int));
+    int *rmatbeg = (int *) malloc(inst->n_vertex * sizeof(int));
+    double *rhs = (double *) malloc(inst->n_vertex * sizeof(double));
+    char *sense = (char *) malloc(inst->n_vertex * sizeof(char));
+    int max_nz = inst->n_vertex * inst->n_vertex; 
+    int *rmatind = (int *) malloc(max_nz * sizeof(int));
+    double *rmatval = (double *) malloc(max_nz * sizeof(double));
+
+    while (!is_time_expired(inst)) {
+        double current_time = (double)time(NULL);
+        double delta_time = current_time - inst->start_time_sec;
+        double remaining = inst->timelimit_sec - delta_time;
+        if (remaining <= EPSILON) remaining = EPSILON;
+        CPXsetdblparam(env, CPX_PARAM_TILIM, remaining);
+
+        error = CPXmipopt(env, lp);
+        if (error) {
+            tsp_log(TSP_LOG_WARNING, "CPXmipopt failed.\n");
+            break;
+        }
+
+        int status = CPXgetstat(env, lp);
+        if (status == CPXMIP_TIME_LIM_FEAS || status == CPXMIP_TIME_LIM_INFEAS) {
+            tsp_log(TSP_LOG_INFO, "Time limit reached.\n");
+            break;
+        }
+
+        if (CPXgetx(env, lp, xstar, 0, ncols - 1) != 0) {
+            tsp_log(TSP_LOG_WARNING, "No integer solution found.\n");
+            break;
+        }
+
+        int ncomp = 0;
+        build_sol(xstar, inst, succ, comp, &ncomp);
+
+        if (ncomp == 1) {
+            tsp_log(TSP_LOG_INFO, "Optimal solution found!\n");
+            
+            if (solution->tour) free(solution->tour);
+            solution->tour = (int *) malloc(inst->n_vertex * sizeof(int));
+            solution->n_vertex = inst->n_vertex;
+
+            solution->tour[0] = 0;
+            int idx = 0;
+            for(int i = 1; i < inst->n_vertex; i++){
+                solution->tour[i] = succ[idx];
+                idx = succ[idx];
+            }
+
+            CPXgetobjval(env, lp, &solution->cost);
+            tsp_log(TSP_LOG_RESULTS, "Final Tour Cost: %lf\n", solution->cost);
+            break;
+        }
+
+        // Add Benders Cuts
+        tsp_log(TSP_LOG_INFO, "Found %d subtours. Adding SECs...\n", ncomp);
+        
+        tsp_solution_t heur = {0};
+        patching_heuristic(inst, &heur, succ, comp, ncomp);
+
+        if (solution->tour == NULL || heur.cost < solution->cost) {
+            tsp_log(TSP_LOG_INFO, "Patching heuristic found better solution (cost: %lf).\n", heur.cost);
+            if (solution->tour == NULL) {
+                solution->tour = (int *) malloc(inst->n_vertex * sizeof(int));
+                solution->n_vertex = inst->n_vertex;
+            }
+            for (int i = 0; i < inst->n_vertex; i++) {
+                solution->tour[i] = heur.tour[i];
+            }
+            solution->cost = heur.cost;
+        }
+
+        _add_CPX_mip_start(env, lp, inst, &heur);
+
+        free(heur.tour);
+
+        int current_nnz = 0;
+        int num_cuts = 0;
+        
+        for (int k = 1; k <= ncomp; k++) {
+            rmatbeg[num_cuts] = current_nnz;
+            rhs[num_cuts] = 2.0;
+            sense[num_cuts] = 'G'; // Delta(S) >= 2
+
+            for (int i = 0; i < inst->n_vertex; i++) {
+                if (comp[i] == k) {
+                    for (int j = 0; j < inst->n_vertex; j++) {
+                        if (comp[j] != k) {
+                            rmatind[current_nnz] = xpos(i, j, inst);
+                            rmatval[current_nnz] = 1.0;
+                            current_nnz++;
+                        }
+                    }
+                }
+            }
+            num_cuts++;
+        }
+
+        if (num_cuts > 0) {
+            if (CPXaddrows(env, lp, 0, num_cuts, current_nnz, rhs, sense, rmatbeg, rmatind, rmatval, NULL, NULL)) {
+                tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXaddrows failed.\n");
+            }
+        }
+    }
+
+    double lb_val;
+    if (CPXgetbestobjval(env, lp, &lb_val) == 0) {
+        *best_lb = (lb_val < CPX_INFBOUND) ? lb_val : PLUS_INF;
+    } else {
+        *best_lb = PLUS_INF;
+    }
+    if (VERBOSE >= TSP_LOG_INFO) tsp_log(TSP_LOG_INFO, "Final Lower Bound: %lf\n", *best_lb);
+
+    free(xstar);
+    free(succ);
+    free(comp);
+    free(rmatbeg);
+    free(rhs);
+    free(sense);
+    free(rmatind);
+    free(rmatval);
+
+    CPXfreeprob(env, &lp);
+    CPXcloseCPLEX(&env);
+
+    return 0;
 }
 
 typedef struct {
@@ -541,8 +705,6 @@ void hard_fixing(tsp_instance_t* inst, tsp_solution_t* solution, double p){
 
     edge_t *edges = (edge_t *) malloc(inst->n_vertex * sizeof(edge_t));
     int ncols = cb_data.ncols;
-    int *mip_indices = (int *) malloc(inst->n_vertex * sizeof(int));
-    double *mip_values = (double *) malloc(inst->n_vertex * sizeof(double));
     int *fixed_indices = (int *) malloc(inst->n_vertex * sizeof(int));
     char *lu = (char *) malloc(inst->n_vertex * sizeof(char));
     double *bd = (double *) malloc(inst->n_vertex * sizeof(double));
@@ -562,13 +724,7 @@ void hard_fixing(tsp_instance_t* inst, tsp_solution_t* solution, double p){
         qsort(edges, inst->n_vertex, sizeof(edge_t), compare_edges);
 
         // 2. Set hotstart
-        for (int i = 0; i < inst->n_vertex; i++) {
-            mip_indices[i] = xpos(edges[i].from, edges[i].to, inst);
-            mip_values[i] = 1.0;
-        }
-        int beg = 0;
-        int effort = CPX_MIPSTART_NOCHECK;
-        CPXaddmipstarts(env, lp, 1, inst->n_vertex, &beg, mip_indices, mip_values, &effort, NULL);
+        _add_CPX_mip_start(env, lp, inst, solution);
 
         // 3. Fix edges with probability 3/2 * p in the lowest 2/3 of the list
         int n_fixed = 0;
@@ -626,8 +782,6 @@ void hard_fixing(tsp_instance_t* inst, tsp_solution_t* solution, double p){
 
     // Cleanup
     free(edges);
-    free(mip_indices);
-    free(mip_values);
     free(fixed_indices);
     free(lu);
     free(bd);
@@ -672,8 +826,6 @@ void local_branching(tsp_instance_t* inst, tsp_solution_t* solution, int k, int 
     // --- END CALLBACK SETUP ---
 
     int ncols = cb_data.ncols;
-    int    *mip_indices = (int *)    malloc(inst->n_vertex * sizeof(int));
-    double *mip_values  = (double *) malloc(inst->n_vertex * sizeof(double));
     int *rmatind = (int *) malloc(inst->n_vertex * sizeof(int));
     double *rmatval = (double *) malloc(inst->n_vertex * sizeof(double));
     double *x = (double *) calloc(ncols, sizeof(double));
@@ -687,22 +839,9 @@ void local_branching(tsp_instance_t* inst, tsp_solution_t* solution, int k, int 
     while(!is_time_expired(inst)){
 
         //adding hotstart with best current solution
-        for (int i = 0; i < inst->n_vertex; i++) {
-            int from = solution->tour[i];
-            int to   = solution->tour[(i + 1) % inst->n_vertex];
-            mip_indices[i] = xpos(from, to, inst);
-            mip_values[i]  = 1.0;
-        }
+        _add_CPX_mip_start(env, lp, inst, solution);
 
         rhs = (double)(inst->n_vertex - k); 
-
-        int beg    = 0;
-        int effort = CPX_MIPSTART_NOCHECK;
-        if (CPXaddmipstarts(env, lp, 1, inst->n_vertex, &beg, mip_indices, mip_values, &effort, NULL)) {
-            tsp_log(TSP_LOG_WARNING, "Failed to inject MIP warm start.\n");
-        } else {
-            tsp_log(TSP_LOG_INFO, "Warm start injected with cost: %lf\n", solution->cost);
-        }
 
         //adding the LB contraint
 
@@ -783,8 +922,6 @@ void local_branching(tsp_instance_t* inst, tsp_solution_t* solution, int k, int 
     free(x);
     free(rmatval);
     free(rmatind);
-    free(mip_indices);
-    free(mip_values);
     
     CPXfreeprob(env, &lp);
     CPXcloseCPLEX(&env);
