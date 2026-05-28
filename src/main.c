@@ -5,10 +5,10 @@
 int parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name);
 
 /*
-  | berlin52 │ 52            │ EUC_2D           │
-  │ kroA200  │ 200           │ EUC_2D           │
-  │ d493     │ 493           │ EUC_2D           │
-  │ pr1002   │ 1002          │ EUC_2D           |
+  | berlin52 │ 52            │ EUC_2D           │ GAP =
+  │ kroA200  │ 200           │ EUC_2D           │ GAP =
+  │ d493     │ 493           │ EUC_2D           │ GAP =
+  │ pr1002   │ 1002          │ EUC_2D           │ GAP =
 
    1 ./build/TSP -f berlin52 --compare -tl 60
    2 ./build/TSP -f kroA200 --compare -tl 60
@@ -257,6 +257,12 @@ int run(int argc, char** argv) {
 
 int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IONBF, 0);
+
+    /* ── Run test suite if --test is passed ── */
+    if (argc >= 2 && strcmp(argv[1], "--test") == 0) {
+        run_test_suite();
+        return 0;
+    }
 
     tsp_instance_t dummy_inst;
     init_instance(&dummy_inst);

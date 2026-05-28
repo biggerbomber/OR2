@@ -115,6 +115,63 @@ typedef struct {
     thread_workspace_t **workspaces; // Array of pointers to thread workspaces
 } callback_data_t;
 
+// Forward declarations
+void _setup_callback_data(CPXENVptr env, CPXLPptr lp, tsp_instance_t *inst, callback_data_t *cb_data);
+void _free_callback_data(callback_data_t *cb_data);
+void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int* comp, int ncomp, thread_workspace_t *workspace, CPXLONG contextid);
+int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG contextid, void *cbhandle);
+
+void _setup_callback_data(CPXENVptr env, CPXLPptr lp, tsp_instance_t *inst, callback_data_t *cb_data) {
+    int num_threads = 0;
+    CPXgetintparam(env, CPX_PARAM_THREADS, &num_threads);
+    if (num_threads == 0) CPXgetnumcores(env, &num_threads); 
+    CPXsetintparam(env, CPX_PARAM_THREADS, num_threads);
+
+    cb_data->inst = inst;
+    cb_data->num_threads = num_threads;
+    cb_data->ncols = CPXgetnumcols(env, lp);
+    cb_data->workspaces = (thread_workspace_t **) malloc(num_threads * sizeof(thread_workspace_t *));
+
+    int ncols = cb_data->ncols;
+    int max_edges = (inst->n_vertex * (inst->n_vertex - 1)) / 2; 
+    cb_data->all_indices = (int *) malloc(ncols * sizeof(int)); 
+    for (int j = 0; j < ncols; j++) cb_data->all_indices[j] = j;
+
+    for (int i = 0; i < num_threads; i++) {
+        cb_data->workspaces[i] = (thread_workspace_t *) malloc(sizeof(thread_workspace_t));
+        cb_data->workspaces[i]->thread_id = i;
+        cb_data->workspaces[i]->xstar = (double *) calloc(ncols, sizeof(double));
+        cb_data->workspaces[i]->succ = (int *) malloc(inst->n_vertex * sizeof(int));
+        cb_data->workspaces[i]->comp = (int *) malloc(inst->n_vertex * sizeof(int));
+        cb_data->workspaces[i]->index = (int *) malloc(max_edges * sizeof(int));
+        cb_data->workspaces[i]->value = (double *) malloc(max_edges * sizeof(double));
+        cb_data->workspaces[i]->rhs = (double *) malloc(inst->n_vertex * sizeof(double));
+        cb_data->workspaces[i]->sense = (char *) malloc(inst->n_vertex * sizeof(char));
+        cb_data->workspaces[i]->rmatbeg = (int *) malloc(inst->n_vertex * sizeof(int));
+    }
+
+    CPXLONG contextmask = CPX_CALLBACKCONTEXT_CANDIDATE | CPX_CALLBACKCONTEXT_RELAXATION;
+    if (CPXcallbacksetfunc(env, lp, contextmask, branch_and_cut_callback, cb_data)) {
+        tsp_die(TSP_DEBUG_BASIC, 1, "Failed to set callback function.\n");
+    }
+}
+
+void _free_callback_data(callback_data_t *cb_data) {
+    for (int i = 0; i < cb_data->num_threads; i++) {
+        free(cb_data->workspaces[i]->xstar);
+        free(cb_data->workspaces[i]->succ);
+        free(cb_data->workspaces[i]->comp);
+        free(cb_data->workspaces[i]->index);
+        free(cb_data->workspaces[i]->value);
+        free(cb_data->workspaces[i]->rhs);
+        free(cb_data->workspaces[i]->sense);
+        free(cb_data->workspaces[i]->rmatbeg);
+        free(cb_data->workspaces[i]);
+    }
+    free(cb_data->workspaces);
+    free(cb_data->all_indices);
+}
+
 void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int* comp, int ncomp, thread_workspace_t *workspace, CPXLONG contextid) {
     int current_nnz = 0;
     int num_cuts = 0;
@@ -444,8 +501,144 @@ int TSPoptBendersCycle(tsp_instance_t *inst, double* best_lb){
     return 0; //stub
 }
 
-void hard_fixing(){
+typedef struct {
+    int from;
+    int to;
+    double cost;
+} edge_t;
 
+int compare_edges(const void* a, const void* b) {
+    edge_t* edgeA = (edge_t*)a;
+    edge_t* edgeB = (edge_t*)b;
+    if (edgeA->cost < edgeB->cost) return -1;
+    if (edgeA->cost > edgeB->cost) return 1;
+    return 0;
+}
+
+void hard_fixing(tsp_instance_t* inst, tsp_solution_t* solution, double p){
+    tsp_die(TSP_DEBUG_BASIC, !inst || !inst->points || !solution || !solution->tour, "Invalid input to hard_fixing\n");
+    tsp_log(TSP_LOG_INFO, "Starting Hard Fixing with p = %lf...\n", p);
+
+    double initial_cost = solution->cost;
+    int error;
+    CPXENVptr env = CPXopenCPLEX(&error);
+    if (error) tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXopenCPLEX() failed.\n");
+    
+    CPXLPptr lp = CPXcreateprob(env, &error, "TSP model"); 
+    if (error) tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXcreateprob() failed.\n");
+
+    build_model(inst, env, lp);
+
+    CPXsetintparam(env, CPX_PARAM_SCRIND, (VERBOSE >= TSP_LOG_RESULTS) ? CPX_ON : CPX_OFF);
+    CPXsetintparam(env, CPX_PARAM_RANDOMSEED, inst->seed);  
+    CPXsetdblparam(env, CPX_PARAM_EPGAP, 0.0001);   
+    CPXsetdblparam(env, CPX_PARAM_EPINT, 0.0);      
+
+    // --- CALLBACK SETUP ---
+    callback_data_t cb_data;
+    _setup_callback_data(env, lp, inst, &cb_data);
+    // --- END CALLBACK SETUP ---
+
+    edge_t *edges = (edge_t *) malloc(inst->n_vertex * sizeof(edge_t));
+    int ncols = cb_data.ncols;
+    int *mip_indices = (int *) malloc(inst->n_vertex * sizeof(int));
+    double *mip_values = (double *) malloc(inst->n_vertex * sizeof(double));
+    int *fixed_indices = (int *) malloc(inst->n_vertex * sizeof(int));
+    char *lu = (char *) malloc(inst->n_vertex * sizeof(char));
+    double *bd = (double *) malloc(inst->n_vertex * sizeof(double));
+    double *x = (double *) calloc(ncols, sizeof(double));
+    int *temp_succ = (int *) malloc(inst->n_vertex * sizeof(int));
+    int *temp_comp = (int *) malloc(inst->n_vertex * sizeof(int));
+
+    srand(inst->seed);
+
+    while(!is_time_expired(inst)){
+        // 1. Sort edges in the current tour
+        for (int i = 0; i < inst->n_vertex; i++) {
+            edges[i].from = solution->tour[i];
+            edges[i].to = solution->tour[(i + 1) % inst->n_vertex];
+            edges[i].cost = dist(edges[i].from, edges[i].to, inst);
+        }
+        qsort(edges, inst->n_vertex, sizeof(edge_t), compare_edges);
+
+        // 2. Set hotstart
+        for (int i = 0; i < inst->n_vertex; i++) {
+            mip_indices[i] = xpos(edges[i].from, edges[i].to, inst);
+            mip_values[i] = 1.0;
+        }
+        int beg = 0;
+        int effort = CPX_MIPSTART_NOCHECK;
+        CPXaddmipstarts(env, lp, 1, inst->n_vertex, &beg, mip_indices, mip_values, &effort, NULL);
+
+        // 3. Fix edges with probability 3/2 * p in the lowest 2/3 of the list
+        int n_fixed = 0;
+        int candidates = (2 * inst->n_vertex) / 3;
+        double fixing_prob = 1.5 * p;
+
+        for (int i = 0; i < candidates; i++) {
+            if ((double)rand() / RAND_MAX < fixing_prob) {
+                fixed_indices[n_fixed] = xpos(edges[i].from, edges[i].to, inst);
+                lu[n_fixed] = 'L'; // Lower bound
+                bd[n_fixed] = 1.0;
+                n_fixed++;
+            }
+        }
+        if (n_fixed > 0) {
+            CPXchgbds(env, lp, n_fixed, fixed_indices, lu, bd);
+        }
+
+        // 4. Solve the model
+        double remaining = inst->timelimit_sec - ((double)time(NULL) - inst->start_time_sec);
+        if (remaining <= EPSILON) break;
+        CPXsetdblparam(env, CPX_PARAM_TILIM, remaining / 10.0); // local time limit
+
+        error = CPXmipopt(env, lp);
+        if (!error) {
+            double current_cost;
+            if (CPXgetobjval(env, lp, &current_cost) == 0) {
+                if (current_cost < solution->cost - EPSILON) {
+                    tsp_log(TSP_LOG_INFO, "Hard Fixing found better solution! Cost: %lf (Improvement: %lf)\n", 
+                            current_cost, solution->cost - current_cost);
+                    solution->cost = current_cost;
+                    if (CPXgetx(env, lp, x, 0, ncols - 1) == 0) {
+                        int temp_ncomp = 0;
+                        build_sol(x, inst, temp_succ, temp_comp, &temp_ncomp);
+                        if (temp_ncomp == 1) {
+                            int curr = 0;
+                            for (int i = 0; i < inst->n_vertex; i++) {
+                                solution->tour[i] = curr;
+                                curr = temp_succ[curr];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Unset fixing constraints
+        if (n_fixed > 0) {
+            for (int i = 0; i < n_fixed; i++) bd[i] = 0.0;
+            CPXchgbds(env, lp, n_fixed, fixed_indices, lu, bd);
+        }
+    }
+
+    tsp_log(TSP_LOG_RESULTS, "Hard Fixing finished. Total improvement in cost: %lf\n", initial_cost - solution->cost);
+
+    // Cleanup
+    free(edges);
+    free(mip_indices);
+    free(mip_values);
+    free(fixed_indices);
+    free(lu);
+    free(bd);
+    free(x);
+    free(temp_succ);
+    free(temp_comp);
+
+    _free_callback_data(&cb_data);
+
+    CPXfreeprob(env, &lp);
+    CPXcloseCPLEX(&env);
 }
 
 void local_branching(tsp_instance_t* inst, tsp_solution_t* solution, int k, int step_size){
@@ -474,41 +667,11 @@ void local_branching(tsp_instance_t* inst, tsp_solution_t* solution, int k, int 
     CPXsetdblparam(env, CPX_PARAM_EPINT, 0.0);      
 
     // --- CALLBACK SETUP ---
-    int num_threads = 0;
-    CPXgetintparam(env, CPX_PARAM_THREADS, &num_threads);
-    if (num_threads == 0) CPXgetnumcores(env, &num_threads); 
-    CPXsetintparam(env, CPX_PARAM_THREADS, num_threads);
-
     callback_data_t cb_data;
-    cb_data.inst = inst;
-    cb_data.num_threads = num_threads;
-    cb_data.ncols = CPXgetnumcols(env, lp);
-    cb_data.workspaces = (thread_workspace_t **) malloc(num_threads * sizeof(thread_workspace_t *));
-
-    int ncols = cb_data.ncols;
-    int max_edges = (inst->n_vertex * (inst->n_vertex - 1)) / 2; 
-    cb_data.all_indices = (int *) malloc(ncols * sizeof(int)); 
-    for (int j = 0; j < ncols; j++) cb_data.all_indices[j] = j;
-
-    for (int i = 0; i < num_threads; i++) {
-        cb_data.workspaces[i] = (thread_workspace_t *) malloc(sizeof(thread_workspace_t));
-        cb_data.workspaces[i]->thread_id = i;
-        cb_data.workspaces[i]->xstar = (double *) calloc(ncols, sizeof(double));
-        cb_data.workspaces[i]->succ = (int *) malloc(inst->n_vertex * sizeof(int));
-        cb_data.workspaces[i]->comp = (int *) malloc(inst->n_vertex * sizeof(int));
-        cb_data.workspaces[i]->index = (int *) malloc(max_edges * sizeof(int));
-        cb_data.workspaces[i]->value = (double *) malloc(max_edges * sizeof(double));
-        cb_data.workspaces[i]->rhs = (double *) malloc(inst->n_vertex * sizeof(double));
-        cb_data.workspaces[i]->sense = (char *) malloc(inst->n_vertex * sizeof(char));
-        cb_data.workspaces[i]->rmatbeg = (int *) malloc(inst->n_vertex * sizeof(int));
-    }
-
-    CPXLONG contextmask = CPX_CALLBACKCONTEXT_CANDIDATE | CPX_CALLBACKCONTEXT_RELAXATION;
-    if (CPXcallbacksetfunc(env, lp, contextmask, branch_and_cut_callback, &cb_data)) {
-        tsp_die(TSP_DEBUG_BASIC, 1, "Failed to set callback function.\n");
-    }
+    _setup_callback_data(env, lp, inst, &cb_data);
     // --- END CALLBACK SETUP ---
 
+    int ncols = cb_data.ncols;
     int    *mip_indices = (int *)    malloc(inst->n_vertex * sizeof(int));
     double *mip_values  = (double *) malloc(inst->n_vertex * sizeof(double));
     int *rmatind = (int *) malloc(inst->n_vertex * sizeof(int));
@@ -612,21 +775,8 @@ void local_branching(tsp_instance_t* inst, tsp_solution_t* solution, int k, int 
     }
 
     // --- CLEANUP ---
-    for (int i = 0; i < num_threads; i++) {
-        free(cb_data.workspaces[i]->xstar);
-        free(cb_data.workspaces[i]->succ);
-        free(cb_data.workspaces[i]->comp);
-        free(cb_data.workspaces[i]->index);
-        free(cb_data.workspaces[i]->value);
-        free(cb_data.workspaces[i]->rhs);
-        free(cb_data.workspaces[i]->sense);
-        free(cb_data.workspaces[i]->rmatbeg);
-        free(cb_data.workspaces[i]);
-    }
+    _free_callback_data(&cb_data);
     
-    free(cb_data.workspaces);
-    free(cb_data.all_indices);
-
     free(temp_succ);
     free(temp_comp);  
     free(cname[0]);

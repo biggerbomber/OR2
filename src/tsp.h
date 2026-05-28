@@ -176,7 +176,7 @@ int TSPoptBendersCycle(tsp_instance_t *inst, double* best_lb);
 
 //############################################ MATHEURISTICS  #################################################
 
-void hard_fixing();
+void hard_fixing(tsp_instance_t* inst, tsp_solution_t* solution, double p);
 
 void local_branching(tsp_instance_t* instance, tsp_solution_t* solution, int k, int step_size);
 
@@ -187,6 +187,9 @@ void solve_hexaly(tsp_instance_t* instance, tsp_solution_t* solution);
 #ifdef __cplusplus
 }
 #endif
+
+//############################ Test Suite ##########################################
+void run_test_suite(void);
 
 //############################ Debugging functions #################################
 
