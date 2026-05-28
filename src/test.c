@@ -1188,6 +1188,7 @@ void run_test_suite(void) {
     printf(_PAINT(COLOR_BOLD COLOR_WHITE, "\n─── Exact Solver & Patching ───") "\n");
     test_patching_heuristic();
     test_exact_branch_and_cut();
+    test_benders_cycle();
 
     /* --- Group 6: Matheuristics --- */
     printf(_PAINT(COLOR_BOLD COLOR_WHITE, "\n─── Matheuristics ───") "\n");
