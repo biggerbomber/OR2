@@ -94,7 +94,7 @@ extern "C" {
             model.close();
 
             // 6. Set execution parameters (e.g., stop after 10 seconds for the live demo)
-            optimizer.getParam().setTimeLimit(10); 
+            optimizer.getParam().setTimeLimit(instance->timelimit_sec > 0 ? instance->timelimit_sec : 10.0); 
             
             // Execute local search engine
             optimizer.solve();
