@@ -252,7 +252,7 @@ void taboo_search(tsp_instance_t* instance, tsp_solution_t* solution,int min_tab
         return;
     }
 
-    int * taboo_list = (int*)malloc(instance->n_vertex * sizeof(int));
+    int * taboo_list = (int*)safe_malloc(instance->n_vertex * sizeof(int));
     for(int i=0; i<instance->n_vertex; i++){ taboo_list[i] = -0x7fffff; }
     
     do{
@@ -351,10 +351,10 @@ void _grasp_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t*
  
 
     solution->n_vertex = instance->n_vertex;
-    solution->tour = (int*)malloc(instance->n_vertex * sizeof(int));
+    solution->tour = (int*)safe_malloc(instance->n_vertex * sizeof(int));
     solution->cost = 0.0;
 
-    int * best_k = (int*) malloc(sizeof(int) * k);
+    int * best_k = (int*) safe_malloc(sizeof(int) * k);
     
     tsp_die(TSP_DEBUG_BASIC, !solution->tour, "Memory allocation for shuffled_starting_nodes failed!\n");
     
@@ -427,7 +427,7 @@ void grasp_nearest_neighbor_heuristic(tsp_instance_t* instance, tsp_solution_t* 
         return;
     }
     
-    int* shuffled_starting_nodes = (int*)malloc(instance->n_vertex * sizeof(int));
+    int* shuffled_starting_nodes = (int*)safe_malloc(instance->n_vertex * sizeof(int));
     tsp_die(TSP_DEBUG_BASIC,    !shuffled_starting_nodes, "Memory allocation for shuffled_starting_nodes failed!\n");
 
 
@@ -513,7 +513,7 @@ int _convex_hull(tsp_instance_t* instance, tsp_solution_t* solution) {
     solution->n_vertex = n;
     
     // Allocazione del tour a permutazione
-    solution->tour = (int*)malloc(n * sizeof(int));
+    solution->tour = (int*)safe_malloc(n * sizeof(int));
     tsp_die(TSP_DEBUG_BASIC, !solution->tour, "Memory allocation failed for solution tour\n");
     solution->cost = 0;
 
@@ -526,7 +526,7 @@ int _convex_hull(tsp_instance_t* instance, tsp_solution_t* solution) {
     if (n < 3) return 0; // Return m=0 se non ci sono abbastanza punti
 
     // B. COPY POINTS FOR SORTING
-    hull_point_t* pts = (hull_point_t*)malloc(n * sizeof(hull_point_t));
+    hull_point_t* pts = (hull_point_t*)safe_malloc(n * sizeof(hull_point_t));
     for (int i = 0; i < n; i++) {
         pts[i].id = i;
         pts[i].v.x = instance->points[i].x; 
@@ -537,7 +537,7 @@ int _convex_hull(tsp_instance_t* instance, tsp_solution_t* solution) {
     qsort(pts, n, sizeof(hull_point_t), _cmp_points);
 
     // D. MONOTONE CHAIN ALGORITHM
-    int* hull = (int*)malloc(2 * n * sizeof(int));
+    int* hull = (int*)safe_malloc(2 * n * sizeof(int));
     int k = 0;
 
     // Build Lower Hull
@@ -588,7 +588,7 @@ int _longest_edge(tsp_instance_t* instance, tsp_solution_t* solution){
 
     int n = instance->n_vertex;
     solution->n_vertex = n;
-    solution->tour = (int*)malloc(n * sizeof(int));
+    solution->tour = (int*)safe_malloc(n * sizeof(int));
     solution->cost=0;
 
     double max_distance= 0;
@@ -672,9 +672,9 @@ int _find_array_index(int * array, int n ,int target){
 
 void _init_cache(tsp_instance_t* instance, tsp_solution_t* solution, tsp_em_cache_t* cache, int initial_m){
     int n =solution->n_vertex;
-    cache->partition = (int*)malloc(n * sizeof(int));
-    cache->best_insertion_node = (int*)malloc(n * sizeof(int));
-    cache->best_extra_mileage = (double*)malloc(n*sizeof(double));
+    cache->partition = (int*)safe_malloc(n * sizeof(int));
+    cache->best_insertion_node = (int*)safe_malloc(n * sizeof(int));
+    cache->best_extra_mileage = (double*)safe_malloc(n*sizeof(double));
 
     //We create a partition of nodes [A,B], A contains the m cycle nodes given by the convex_hull heuristic, while B contains all the other nodes
 
@@ -920,7 +920,7 @@ void _apply_kick_3opt(tsp_instance_t* instance, tsp_solution_t* solution){
     int size_seg2 = idxs[1] - idxs[0];
     int size_seg3 = idxs[2] - idxs[1];
    
-    int * tmp_buffer = (int*)malloc((size_seg2 + size_seg3) * sizeof(int));
+    int * tmp_buffer = (int*)safe_malloc((size_seg2 + size_seg3) * sizeof(int));
     
     for(int i=0; i<size_seg3; i++){
         tmp_buffer[i] = solution->tour[idxs[1]+1+i];
@@ -1010,7 +1010,7 @@ tsp_solution_t* _generate_population(tsp_instance_t* instance, tsp_solution_t* c
     tsp_log(TSP_LOG_WARNING, "[GEN_ALG] Generating population \n");
     tsp_die(TSP_DEBUG_BASIC,!champion || !champion->tour || population_size<=0, "Invalid arguments to _generate_population function\n");
 
-    tsp_solution_t* population = (tsp_solution_t*)malloc(population_size * sizeof(tsp_solution_t));
+    tsp_solution_t* population = (tsp_solution_t*)safe_malloc(population_size * sizeof(tsp_solution_t));
     clock_t start_time;
     for(int i =0 ; i < population_size; i++){
         if(i==0 || i == 50)
@@ -1088,7 +1088,7 @@ void _update_population(tsp_instance_t * instance, tsp_solution_t * population, 
 
     int original_size = *population_size;
 
-    int * dead = (int*)malloc((original_size)*sizeof(int));
+    int * dead = (int*)safe_malloc((original_size)*sizeof(int));
     memset(dead, 0, original_size * sizeof(int));
 
     //KILL HALF THE POPULATION (AT RANDOM WITH INVERSE PROBABILILITY TO THE COST OF THE SOLUTION)
@@ -1131,7 +1131,7 @@ void _update_population(tsp_instance_t * instance, tsp_solution_t * population, 
 
     //BREED SURVIVORS TO FILL THE POPULATIONS
 
-    int * visited = (int*)malloc(instance->n_vertex * sizeof(int));
+    int * visited = (int*)safe_malloc(instance->n_vertex * sizeof(int));
     int size;
     for(int i = original_size/2; i < original_size; i++){
         if(is_time_expired(instance)){
@@ -1278,7 +1278,7 @@ void genetic_algorithm(tsp_instance_t* instance, tsp_solution_t* champion, int p
 }
 
 void _reverse_succ_segment(int start, int end, int *succ, int n) {
-    int *chain = (int *) malloc(n * sizeof(int));
+    int *chain = (int *) safe_malloc(n * sizeof(int));
     tsp_die(TSP_DEBUG_BASIC, !chain, "Memory allocation failed in reverse_succ_segment!\n");
 
     int len = 0;
@@ -1368,7 +1368,7 @@ void patching_heuristic(tsp_instance_t *inst, tsp_solution_t *solution, int *suc
 
     // Rebuild solution from succ[]
     if (solution->tour) free(solution->tour);
-    solution->tour    = (int *) malloc(inst->n_vertex * sizeof(int));
+    solution->tour    = (int *) safe_malloc(inst->n_vertex * sizeof(int));
     tsp_die(TSP_DEBUG_BASIC,!solution->tour, "Memory allocation failed in Patching heuristic!\n");
     solution->n_vertex = inst->n_vertex;
 

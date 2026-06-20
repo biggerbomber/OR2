@@ -16,8 +16,25 @@
 #include <stdarg.h>
 #include <unistd.h>
 
-
 #include "enums.h"
+
+static inline void* safe_malloc(size_t size) {
+    void* ptr = malloc(size);
+    if (!ptr && size > 0) {
+        fprintf(stderr, "[ERROR] Memory allocation failed for %zu bytes\n", size);
+        exit(1);
+    }
+    return ptr;
+}
+
+static inline void* safe_calloc(size_t num, size_t size) {
+    void* ptr = calloc(num, size);
+    if (!ptr && size > 0 && num > 0) {
+        fprintf(stderr, "[ERROR] Memory allocation failed for %zu items of %zu bytes\n", num, size);
+        exit(1);
+    }
+    return ptr;
+}
 
 
 #define VERBOSE TSP_LOG_RESULTS          // LOG LEVEL USED DURING THE EXECUTION

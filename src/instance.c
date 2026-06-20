@@ -85,7 +85,7 @@ void load_tsp_instance(tsp_instance_t* instance, const char* problem_name) {
 
     
     //allocate memory for the points
-    vertex_t* points = (vertex_t*)malloc(instance->n_vertex * sizeof(vertex_t));
+    vertex_t* points = (vertex_t*)safe_malloc(instance->n_vertex * sizeof(vertex_t));
 
     tsp_die(TSP_DEBUG_BASIC,!points,"Error: Memory allocation failed for points array.\n");
 
@@ -191,11 +191,7 @@ void __int_load_tsp_solution(tsp_instance_t* instance, tsp_solution_t* solution,
 
         
     //allocate memory for the tour
-    int* tour = (int*)malloc(solution->n_vertex * sizeof(int));
-    
-    if(!tour){
-        tsp_die(_DIE,1,"Error: Memory allocation failed for tour array.\n");
-    }
+    int* tour = (int*)safe_malloc(solution->n_vertex * sizeof(int));
 
     //read the tour
     for(int i=0; i<solution->n_vertex; i++){
@@ -313,7 +309,7 @@ void generate_random_instance(tsp_instance_t* instance){
 
     srand(instance->seed);
     
-    instance->points = (vertex_t*) malloc(instance->n_vertex * sizeof(vertex_t));
+    instance->points = (vertex_t*) safe_malloc(instance->n_vertex * sizeof(vertex_t));
     tsp_die(TSP_DEBUG_BASIC, !instance->points, "Memory allocation for points failed!\n");
     
 
@@ -334,7 +330,7 @@ void copy_solution(tsp_solution_t* dest, tsp_solution_t* src){
     dest->cost = src->cost;
 
     if(!dest->tour){
-        dest->tour = (int*)malloc(dest->n_vertex * sizeof(int));
+        dest->tour = (int*)safe_malloc(dest->n_vertex * sizeof(int));
         tsp_die(TSP_DEBUG_BASIC, !dest->tour, "Memory allocation for destination tour failed!\n");
     }
 

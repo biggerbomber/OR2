@@ -4,3 +4,4 @@ tsp_cost_plot_*.tmp
 .vscode
 cplex.log
 *.lp
+.agents
