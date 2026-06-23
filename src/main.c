@@ -3,7 +3,8 @@
 
 
 int parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_name);
-
+char g_tune_method[100] = {0};
+void tune_hyperparameters(char* method);
 /*
   | berlin52 │ 52            │ EUC_2D           │ GAP =
   │ kroA200  │ 200           │ EUC_2D           │ GAP =
@@ -270,7 +271,9 @@ int main(int argc, char **argv) {
     int mode = parse_command_line(argc, argv, &dummy_inst, dummy_file);
     free_tsp_instance(&dummy_inst);
 
-    if (mode == 1) {
+    if (mode == 3) {
+        tune_hyperparameters(g_tune_method);
+    } else if (mode == 1) {
         test_exact(argc, argv);
     } else if (mode == 2) {
         compare_solvers(argc, argv);
@@ -315,6 +318,11 @@ int parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_n
             continue; 
         }
         if ( strcmp(argv[i], "--compare") == 0 ) { is_exact = 2; continue; }
+        if ( strcmp(argv[i], "--tune") == 0 ) {
+            is_exact = 3;
+            if (i+1 < argc) { strcpy(g_tune_method, argv[++i]); }
+            continue;
+        }
         if ( strcmp(argv[i],"-help") == 0 ) { help = 1; continue; } 									                    
     if ( strcmp(argv[i],"--help") == 0 ) { help = 1; continue; } 									                    
 
@@ -337,7 +345,9 @@ int parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_n
     printf("\nenter -help or --help for help\n");
     printf("----------------------------------------------------------------------------------------------\n\n");
     }
-    tsp_die(_DIE, !(load_from_file || generate_random), "No valid instance generator specified, either -file or -n must be specified\n");
+    if (is_exact != 3) {
+        tsp_die(_DIE, !(load_from_file || generate_random), "No valid instance generator specified, either -file or -n must be specified\n");
+    }
     
     if(load_from_file)
     {
@@ -360,4 +370,131 @@ int parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_n
     }
 
     return is_exact;
+}
+
+#include <time.h>
+
+void tune_hyperparameters(char* method) {
+    FILE* cost_file = NULL;
+    FILE* time_file = NULL;
+
+    int n_params = 5;
+    double params[5];
+    char param_names[5][20];
+    
+    int m_idx = -1; // 0=GRASP, 1=VNS, 2=GA, 3=TABOO, 4=HF, 5=LB
+
+    if (strcmp(method, "GRASP") == 0) {
+        m_idx = 0;
+        cost_file = fopen("grasp_tune_cost.csv", "w");
+        time_file = fopen("grasp_tune_time.csv", "w");
+        params[0]=1; params[1]=2; params[2]=3; params[3]=5; params[4]=10;
+        for(int i=0;i<5;i++) sprintf(param_names[i], "k=%.0f", params[i]);
+    } else if (strcmp(method, "VNS") == 0) {
+        m_idx = 1;
+        cost_file = fopen("vns_tune_cost.csv", "w");
+        time_file = fopen("vns_tune_time.csv", "w");
+        params[0]=5; params[1]=10; params[2]=20; params[3]=50; params[4]=100;
+        for(int i=0;i<5;i++) sprintf(param_names[i], "k_max=%.0f", params[i]);
+    } else if (strcmp(method, "GENETIC_ALGORITHM") == 0) {
+        m_idx = 2;
+        cost_file = fopen("ga_tune_cost.csv", "w");
+        time_file = fopen("ga_tune_time.csv", "w");
+        params[0]=10; params[1]=50; params[2]=100; params[3]=200; params[4]=500;
+        for(int i=0;i<5;i++) sprintf(param_names[i], "pop=%.0f", params[i]);
+    } else if (strcmp(method, "TABOO_SEARCH") == 0) {
+        m_idx = 3;
+        cost_file = fopen("taboo_tune_cost.csv", "w");
+        time_file = fopen("taboo_tune_time.csv", "w");
+        params[0]=20; params[1]=50; params[2]=80; params[3]=150; params[4]=300;
+        for(int i=0;i<5;i++) sprintf(param_names[i], "tenure=%.0f", params[i]);
+    } else if (strcmp(method, "HARD_FIXING") == 0) {
+        m_idx = 4;
+        cost_file = fopen("hf_tune_cost.csv", "w");
+        time_file = fopen("hf_tune_time.csv", "w");
+        params[0]=0.1; params[1]=0.3; params[2]=0.5; params[3]=0.7; params[4]=0.9;
+        for(int i=0;i<5;i++) sprintf(param_names[i], "p=%.1f", params[i]);
+    } else if (strcmp(method, "LOCAL_BRANCHING") == 0) {
+        m_idx = 5;
+        cost_file = fopen("lb_tune_cost.csv", "w");
+        time_file = fopen("lb_tune_time.csv", "w");
+        params[0]=5; params[1]=10; params[2]=20; params[3]=30; params[4]=50;
+        for(int i=0;i<5;i++) sprintf(param_names[i], "k=%.0f", params[i]);
+    } else {
+        printf("Tuning for %s is not implemented yet.\n", method);
+        return;
+    }
+
+    if (!cost_file || !time_file) {
+        printf("Failed to open CSV files.\n");
+        return;
+    }
+
+    // Write headers
+    fprintf(cost_file, "5,%s,%s,%s,%s,%s\n", param_names[0], param_names[1], param_names[2], param_names[3], param_names[4]);
+    fprintf(time_file, "5,%s,%s,%s,%s,%s\n", param_names[0], param_names[1], param_names[2], param_names[3], param_names[4]);
+
+    srand(12345); // Global seed for random n_vertex generation
+
+    for (int i = 0; i < 75; i++) {
+        int size_tier = i / 25;
+        int n_vertex;
+        if (size_tier == 0) n_vertex = 50 + (rand() % 51);
+        else if (size_tier == 1) n_vertex = 100 + (rand() % 201);
+        else n_vertex = 300 + (rand() % 501);
+
+        tsp_instance_t instance;
+        init_instance(&instance);
+        instance.n_vertex = n_vertex;
+        instance.seed = i + 1;
+        
+        generate_random_instance(&instance);
+        if (IS_DISTANCES_ENABLED) {
+            compute_distances_matrix(&instance);
+        }
+
+        fprintf(cost_file, "inst_%d_%d", i, n_vertex);
+        fprintf(time_file, "inst_%d_%d", i, n_vertex);
+
+        for (int j = 0; j < n_params; j++) {
+            tsp_solution_t sol;
+            init_solution(&sol);
+            sol.n_vertex = instance.n_vertex;
+            sol.tour = (int*)safe_malloc((sol.n_vertex + 1) * sizeof(int));
+            
+            // Generate a starting solution for refining heuristics
+            if (m_idx != 0) {
+                nearest_neighbor_heuristic(&instance, &sol);
+            }
+
+            double start_time = (double)clock() / CLOCKS_PER_SEC;
+            
+            if (m_idx == 0) grasp_nearest_neighbor_heuristic(&instance, &sol, (int)params[j]);
+            else if (m_idx == 1) vns(&instance, &sol, 4000, 30, (int)params[j]);
+            else if (m_idx == 2) genetic_algorithm(&instance, &sol, (int)params[j], 1000);
+            else if (m_idx == 3) taboo_search(&instance, &sol, 0, (int)params[j], 0.5);
+            else if (m_idx == 4) hard_fixing(&instance, &sol, params[j]);
+            else if (m_idx == 5) local_branching(&instance, &sol, (int)params[j], 5);
+            
+            double end_time = (double)clock() / CLOCKS_PER_SEC;
+            double elapsed = end_time - start_time;
+            
+            fprintf(cost_file, ",%lf", sol.cost);
+            fprintf(time_file, ",%lf", elapsed);
+            
+            free_tsp_solution(&sol);
+        }
+        
+        fprintf(cost_file, "\n");
+        fprintf(time_file, "\n");
+        fflush(cost_file);
+        fflush(time_file);
+
+        free_tsp_instance(&instance);
+        printf("Tuned instance %d/%d (n=%d) for %s\n", i+1, 75, n_vertex, method);
+    }
+
+    fclose(cost_file);
+    fclose(time_file);
+    printf("Tuning complete. Results written to %s_tune_cost.csv and %s_tune_time.csv\n", method, method);
 }

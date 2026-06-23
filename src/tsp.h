@@ -18,24 +18,6 @@
 
 #include "enums.h"
 
-static inline void* safe_malloc(size_t size) {
-    void* ptr = malloc(size);
-    if (!ptr && size > 0) {
-        fprintf(stderr, "[ERROR] Memory allocation failed for %zu bytes\n", size);
-        exit(1);
-    }
-    return ptr;
-}
-
-static inline void* safe_calloc(size_t num, size_t size) {
-    void* ptr = calloc(num, size);
-    if (!ptr && size > 0 && num > 0) {
-        fprintf(stderr, "[ERROR] Memory allocation failed for %zu items of %zu bytes\n", num, size);
-        exit(1);
-    }
-    return ptr;
-}
-
 
 #define VERBOSE TSP_LOG_RESULTS          // LOG LEVEL USED DURING THE EXECUTION
 #define DEBUG   TSP_DEBUG_PEDANTIC // DEBUG LEVEL USED DURING THE EXECUTION
@@ -240,5 +222,22 @@ static inline void tsp_log(enum tsp_loglevel_t log_level, const char *error_str,
     }
 }
 
+static inline void* safe_malloc(size_t size) {
+    void* ptr = malloc(size);
+    if (!ptr && size > 0) {
+        fprintf(stderr, "[ERROR] Memory allocation failed for %zu bytes\n", size);
+        exit(1);
+    }
+    return ptr;
+}
+
+static inline void* safe_calloc(size_t num, size_t size) {
+    void* ptr = calloc(num, size);
+    if (!ptr && size > 0 && num > 0) {
+        fprintf(stderr, "[ERROR] Memory allocation failed for %zu items of %zu bytes\n", num, size);
+        exit(1);
+    }
+    return ptr;
+}
 
 #endif  /* TSP_H_ */
