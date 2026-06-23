@@ -60,12 +60,13 @@ double compute_cost_tour(tsp_instance_t* instance, tsp_solution_t* solution){
 void compute_distances_matrix(tsp_instance_t* instance){
     tsp_log(TSP_LOG_INFO, "Computing distances matrix...\n");
     tsp_die(TSP_DEBUG_BASIC,(!instance),"Invalid parameters!\n");
+    tsp_die(TSP_DEBUG_BASIC,(!instance->points || instance->n_vertex <= 0),"Instance has no points or invalid n_vertex for distance matrix computation!\n");
     if(instance->_distances){tsp_log(TSP_LOG_WARNING,"_distances field is not null: recomputing\n"); free(instance->_distances);}
     //instance is correctly defined while _distances is null
 
     int n = instance->n_vertex;
 
-    instance->_distances=(double*)malloc(n * n * sizeof(double));
+    instance->_distances=(double*)safe_malloc(n * n * sizeof(double));
     tsp_die(TSP_DEBUG_BASIC, !instance->_distances,"Memory allocation for _distances failed!\n");
     
     for(int i =0; i<n; i++){

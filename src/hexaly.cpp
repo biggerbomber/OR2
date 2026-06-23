@@ -107,7 +107,7 @@ extern "C" {
                 solution->tour[i] = (int)tour_collection.get(i);
             }
             // Ensure you close the loop array marker if your C code expects it at index [n]
-            solution->tour[n] = tour_collection.get(0); 
+            // Note: tour array is sized n_vertex; closing the loop is implicit in the permutation representation.
 
             std::cout << "\n[Hexaly Solved] Vertices: " << n 
                       << " | Found Objective: " << solution->cost << std::endl;

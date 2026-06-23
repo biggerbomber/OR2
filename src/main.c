@@ -34,8 +34,8 @@ void compare_solvers(int argc, char** argv) {
     tsp_solution_t sol_cplex, sol_hexaly;
     init_solution(&sol_cplex);
     init_solution(&sol_hexaly);
-    sol_cplex.tour = (int*)malloc((instance.n_vertex + 1) * sizeof(int));
-    sol_hexaly.tour = (int*)malloc((instance.n_vertex + 1) * sizeof(int));
+    sol_cplex.tour = (int*)safe_malloc((instance.n_vertex + 1) * sizeof(int));
+    sol_hexaly.tour = (int*)safe_malloc((instance.n_vertex + 1) * sizeof(int));
     sol_cplex.n_vertex = instance.n_vertex;
     sol_hexaly.n_vertex = instance.n_vertex;
 
@@ -212,7 +212,7 @@ int run(int argc, char** argv) {
     tsp_solution_t candidate;
     init_solution(&candidate);
 
-    candidate.tour = (int*)malloc(instance.n_vertex * sizeof(int));
+    candidate.tour = (int*)safe_malloc(instance.n_vertex * sizeof(int));
     copy_solution(&candidate, &instance.optimal_solution);
 
     //refining heuristic
@@ -296,16 +296,16 @@ int parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_n
 
     for ( int i = 1; i < argc; i++ ) 
     { 
-    if ( strcmp(argv[i],"-file") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 	            
-    if ( strcmp(argv[i],"-input") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 			    
-    if ( strcmp(argv[i],"-f") == 0 ) { strcpy(file_name, argv[++i]); load_from_file = 1; continue; } 				    
-    if ( strcmp(argv[i],"-time_limit") == 0 ) { inst->timelimit_sec = atof(argv[++i]); continue; }	                    
-        if ( strcmp(argv[i],"-tl") == 0 ) { inst->timelimit_sec= atof(argv[++i]) ; continue; }                              
-        if ( strcmp(argv[i],"-n") == 0 ) {  inst->n_vertex = atoi(argv[++i]); generate_random = 1;continue; } 				
-        if ( strcmp(argv[i],"-seed") == 0 ) {  inst->seed = atoi(argv[++i]); continue; }                                    
-        if ( strcmp(argv[i],"-ref") == 0 ) {inst->refining_sol_type = parse_refining_sol_type(argv[++i]); do_refining = 1; continue; }	            
-        if ( strcmp(argv[i], "-gen_time") == 0 ) { inst->fraction_time_for_greedy_sol = atof(argv[++i]); continue; }        
-        if ( strcmp(argv[i], "-cnstr") == 0 ) { inst->greedy_sol_type = parse_greedy_sol_type(argv[++i]); continue; }       
+        if ( strcmp(argv[i],"-file") == 0 ) { if (i+1 < argc) { strcpy(file_name, argv[++i]); load_from_file = 1; } continue; } 	            
+        if ( strcmp(argv[i],"-input") == 0 ) { if (i+1 < argc) { strcpy(file_name, argv[++i]); load_from_file = 1; } continue; } 			    
+        if ( strcmp(argv[i],"-f") == 0 ) { if (i+1 < argc) { strcpy(file_name, argv[++i]); load_from_file = 1; } continue; } 				    
+        if ( strcmp(argv[i],"-time_limit") == 0 ) { if (i+1 < argc) { inst->timelimit_sec = atof(argv[++i]); } continue; }	                    
+        if ( strcmp(argv[i],"-tl") == 0 ) { if (i+1 < argc) { inst->timelimit_sec= atof(argv[++i]); } continue; }                              
+        if ( strcmp(argv[i],"-n") == 0 ) { if (i+1 < argc) { inst->n_vertex = atoi(argv[++i]); generate_random = 1; } continue; } 				
+        if ( strcmp(argv[i],"-seed") == 0 ) { if (i+1 < argc) { inst->seed = atoi(argv[++i]); } continue; }                                    
+        if ( strcmp(argv[i],"-ref") == 0 ) { if (i+1 < argc) { inst->refining_sol_type = parse_refining_sol_type(argv[++i]); do_refining = 1; } continue; }	            
+        if ( strcmp(argv[i], "-gen_time") == 0 ) { if (i+1 < argc) { inst->fraction_time_for_greedy_sol = atof(argv[++i]); } continue; }        
+        if ( strcmp(argv[i], "-cnstr") == 0 ) { if (i+1 < argc) { inst->greedy_sol_type = parse_greedy_sol_type(argv[++i]); } continue; }       
         if ( strcmp(argv[i],"-exact") == 0 ) { 
             is_exact = 1; 
             if (i+1 < argc && (strcmp(argv[i+1], "yes") == 0 || strcmp(argv[i+1], "no") == 0)) {

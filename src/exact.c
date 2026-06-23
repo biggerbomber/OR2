@@ -18,8 +18,8 @@ int xpos(int i, int j, tsp_instance_t *inst) {
  */
 void build_model(tsp_instance_t *inst, CPXENVptr env, CPXLPptr lp) {    
     char binary = 'B'; 
-    char **cname = (char **) calloc(1, sizeof(char *));
-    cname[0] = (char *) calloc(100, sizeof(char));
+    char **cname = (char **) safe_calloc(1, sizeof(char *));
+    cname[0] = (char *) safe_calloc(100, sizeof(char));
 
     for (int i = 0; i < inst->n_vertex; i++) {
         for (int j = i + 1; j < inst->n_vertex; j++) {
@@ -33,8 +33,8 @@ void build_model(tsp_instance_t *inst, CPXENVptr env, CPXLPptr lp) {
         }
     } 
 
-    int *index = (int *) calloc(inst->n_vertex, sizeof(int));
-    double *value = (double *) calloc(inst->n_vertex, sizeof(double));
+    int *index = (int *) safe_calloc(inst->n_vertex, sizeof(int));
+    double *value = (double *) safe_calloc(inst->n_vertex, sizeof(double));
 
     for (int h = 0; h < inst->n_vertex; h++) {
         double rhs = 2.0;
@@ -130,24 +130,24 @@ void _setup_callback_data(CPXENVptr env, CPXLPptr lp, tsp_instance_t *inst, call
     cb_data->inst = inst;
     cb_data->num_threads = num_threads;
     cb_data->ncols = CPXgetnumcols(env, lp);
-    cb_data->workspaces = (thread_workspace_t **) malloc(num_threads * sizeof(thread_workspace_t *));
+    cb_data->workspaces = (thread_workspace_t **) safe_malloc(num_threads * sizeof(thread_workspace_t *));
 
     int ncols = cb_data->ncols;
     int max_edges = (inst->n_vertex * (inst->n_vertex - 1)) / 2; 
-    cb_data->all_indices = (int *) malloc(ncols * sizeof(int)); 
+    cb_data->all_indices = (int *) safe_malloc(ncols * sizeof(int)); 
     for (int j = 0; j < ncols; j++) cb_data->all_indices[j] = j;
 
     for (int i = 0; i < num_threads; i++) {
-        cb_data->workspaces[i] = (thread_workspace_t *) malloc(sizeof(thread_workspace_t));
+        cb_data->workspaces[i] = (thread_workspace_t *) safe_malloc(sizeof(thread_workspace_t));
         cb_data->workspaces[i]->thread_id = i;
-        cb_data->workspaces[i]->xstar = (double *) calloc(ncols, sizeof(double));
-        cb_data->workspaces[i]->succ = (int *) malloc(inst->n_vertex * sizeof(int));
-        cb_data->workspaces[i]->comp = (int *) malloc(inst->n_vertex * sizeof(int));
-        cb_data->workspaces[i]->index = (int *) malloc(max_edges * sizeof(int));
-        cb_data->workspaces[i]->value = (double *) malloc(max_edges * sizeof(double));
-        cb_data->workspaces[i]->rhs = (double *) malloc(inst->n_vertex * sizeof(double));
-        cb_data->workspaces[i]->sense = (char *) malloc(inst->n_vertex * sizeof(char));
-        cb_data->workspaces[i]->rmatbeg = (int *) malloc(inst->n_vertex * sizeof(int));
+        cb_data->workspaces[i]->xstar = (double *) safe_calloc(ncols, sizeof(double));
+        cb_data->workspaces[i]->succ = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+        cb_data->workspaces[i]->comp = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+        cb_data->workspaces[i]->index = (int *) safe_malloc(max_edges * sizeof(int));
+        cb_data->workspaces[i]->value = (double *) safe_malloc(max_edges * sizeof(double));
+        cb_data->workspaces[i]->rhs = (double *) safe_malloc(inst->n_vertex * sizeof(double));
+        cb_data->workspaces[i]->sense = (char *) safe_malloc(inst->n_vertex * sizeof(char));
+        cb_data->workspaces[i]->rmatbeg = (int *) safe_malloc(inst->n_vertex * sizeof(int));
     }
 
     CPXLONG contextmask = CPX_CALLBACKCONTEXT_CANDIDATE | CPX_CALLBACKCONTEXT_RELAXATION;
@@ -300,8 +300,8 @@ int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG con
 void _add_CPX_mip_start(CPXENVptr env, CPXLPptr lp, tsp_instance_t *inst, tsp_solution_t *sol) {
     if (!sol || !sol->tour) return;
 
-    int *mip_indices = (int *) malloc(inst->n_vertex * sizeof(int));
-    double *mip_values  = (double *) malloc(inst->n_vertex * sizeof(double));
+    int *mip_indices = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+    double *mip_values  = (double *) safe_malloc(inst->n_vertex * sizeof(double));
 
     for (int i = 0; i < inst->n_vertex; i++) {
         int from = sol->tour[i];
@@ -401,25 +401,25 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
     cb_data.inst = inst;
     cb_data.num_threads = num_threads;
     cb_data.ncols = CPXgetnumcols(env, lp);
-    cb_data.workspaces = (thread_workspace_t **) malloc(num_threads * sizeof(thread_workspace_t *));
+    cb_data.workspaces = (thread_workspace_t **) safe_malloc(num_threads * sizeof(thread_workspace_t *));
 
     // Dynamically allocate memory for each thread
     int ncols = cb_data.ncols;
     int max_edges = (inst->n_vertex * (inst->n_vertex - 1)) / 2; // Max size for SEC arrays
-    cb_data.all_indices = (int *) malloc(ncols * sizeof(int)); //needed for solution posting
+    cb_data.all_indices = (int *) safe_malloc(ncols * sizeof(int)); //needed for solution posting
     for (int j = 0; j < ncols; j++) cb_data.all_indices[j] = j;
 
     for (int i = 0; i < num_threads; i++) {
-        cb_data.workspaces[i] = (thread_workspace_t *) malloc(sizeof(thread_workspace_t));
+        cb_data.workspaces[i] = (thread_workspace_t *) safe_malloc(sizeof(thread_workspace_t));
         cb_data.workspaces[i]->thread_id = i;
-        cb_data.workspaces[i]->xstar = (double *) calloc(ncols, sizeof(double));
-        cb_data.workspaces[i]->succ = (int *) malloc(inst->n_vertex * sizeof(int));
-        cb_data.workspaces[i]->comp = (int *) malloc(inst->n_vertex * sizeof(int));
-        cb_data.workspaces[i]->index = (int *) malloc(max_edges * sizeof(int));
-        cb_data.workspaces[i]->value = (double *) malloc(max_edges * sizeof(double));
-        cb_data.workspaces[i]->rhs = (double *) malloc(inst->n_vertex * sizeof(double));
-        cb_data.workspaces[i]->sense = (char *) malloc(inst->n_vertex * sizeof(char));
-        cb_data.workspaces[i]->rmatbeg = (int *) malloc(inst->n_vertex * sizeof(int));
+        cb_data.workspaces[i]->xstar = (double *) safe_calloc(ncols, sizeof(double));
+        cb_data.workspaces[i]->succ = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+        cb_data.workspaces[i]->comp = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+        cb_data.workspaces[i]->index = (int *) safe_malloc(max_edges * sizeof(int));
+        cb_data.workspaces[i]->value = (double *) safe_malloc(max_edges * sizeof(double));
+        cb_data.workspaces[i]->rhs = (double *) safe_malloc(inst->n_vertex * sizeof(double));
+        cb_data.workspaces[i]->sense = (char *) safe_malloc(inst->n_vertex * sizeof(char));
+        cb_data.workspaces[i]->rmatbeg = (int *) safe_malloc(inst->n_vertex * sizeof(int));
     }
 
     // 4. Attach the Callback
@@ -450,7 +450,7 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
 
     int status = CPXgetstat(env, lp);
     ncols = CPXgetnumcols(env, lp);
-    double *final_xstar = (double *) calloc(ncols, sizeof(double));
+    double *final_xstar = (double *) safe_calloc(ncols, sizeof(double));
 
     if (status == CPXMIP_TIME_LIM_FEAS || status == CPXMIP_TIME_LIM_INFEAS) {
         tsp_log(TSP_LOG_INFO, "Time limit reached.\n");
@@ -461,8 +461,8 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
     // Attempt to get the best valid solution found (if any)
     if (CPXgetx(env, lp, final_xstar, 0, ncols - 1) == 0) {
         // We have a solution! Let's build it.
-        int *final_succ = (int *) malloc(inst->n_vertex * sizeof(int));
-        int *final_comp = (int *) malloc(inst->n_vertex * sizeof(int));
+        int *final_succ = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+        int *final_comp = (int *) safe_malloc(inst->n_vertex * sizeof(int));
         int final_ncomp = 0;
         
         build_sol(final_xstar, inst, final_succ, final_comp, &final_ncomp);
@@ -470,7 +470,7 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
         if (final_ncomp == 1) {
             // Save to incumbent
             if (inst->optimal_solution.tour) free(inst->optimal_solution.tour);
-            inst->optimal_solution.tour = (int *) malloc(inst->n_vertex * sizeof(int));
+            inst->optimal_solution.tour = (int *) safe_malloc(inst->n_vertex * sizeof(int));
             inst->optimal_solution.n_vertex = inst->n_vertex;
 
             inst->optimal_solution.tour[0] = 0;
@@ -535,15 +535,15 @@ int TSPoptBendersCycle(tsp_instance_t *inst, tsp_solution_t *solution, double* b
     _set_CPX_hotstart(inst, env, lp, hotstart, original_timelimit);
 
     int ncols = CPXgetnumcols(env, lp);
-    double *xstar = (double *) malloc(ncols * sizeof(double));
-    int *succ = (int *) malloc(inst->n_vertex * sizeof(int));
-    int *comp = (int *) malloc(inst->n_vertex * sizeof(int));
-    int *rmatbeg = (int *) malloc(inst->n_vertex * sizeof(int));
-    double *rhs = (double *) malloc(inst->n_vertex * sizeof(double));
-    char *sense = (char *) malloc(inst->n_vertex * sizeof(char));
+    double *xstar = (double *) safe_malloc(ncols * sizeof(double));
+    int *succ = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+    int *comp = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+    int *rmatbeg = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+    double *rhs = (double *) safe_malloc(inst->n_vertex * sizeof(double));
+    char *sense = (char *) safe_malloc(inst->n_vertex * sizeof(char));
     int max_nz = inst->n_vertex * inst->n_vertex; 
-    int *rmatind = (int *) malloc(max_nz * sizeof(int));
-    double *rmatval = (double *) malloc(max_nz * sizeof(double));
+    int *rmatind = (int *) safe_malloc(max_nz * sizeof(int));
+    double *rmatval = (double *) safe_malloc(max_nz * sizeof(double));
 
     while (!is_time_expired(inst)) {
         double current_time = (double)time(NULL);
@@ -576,7 +576,7 @@ int TSPoptBendersCycle(tsp_instance_t *inst, tsp_solution_t *solution, double* b
             tsp_log(TSP_LOG_INFO, "Optimal solution found!\n");
             
             if (solution->tour) free(solution->tour);
-            solution->tour = (int *) malloc(inst->n_vertex * sizeof(int));
+            solution->tour = (int *) safe_malloc(inst->n_vertex * sizeof(int));
             solution->n_vertex = inst->n_vertex;
 
             solution->tour[0] = 0;
@@ -600,7 +600,7 @@ int TSPoptBendersCycle(tsp_instance_t *inst, tsp_solution_t *solution, double* b
         if (solution->tour == NULL || heur.cost < solution->cost) {
             tsp_log(TSP_LOG_INFO, "Patching heuristic found better solution (cost: %lf).\n", heur.cost);
             if (solution->tour == NULL) {
-                solution->tour = (int *) malloc(inst->n_vertex * sizeof(int));
+                solution->tour = (int *) safe_malloc(inst->n_vertex * sizeof(int));
                 solution->n_vertex = inst->n_vertex;
             }
             for (int i = 0; i < inst->n_vertex; i++) {
@@ -703,14 +703,14 @@ void hard_fixing(tsp_instance_t* inst, tsp_solution_t* solution, double p){
     _setup_callback_data(env, lp, inst, &cb_data);
     // --- END CALLBACK SETUP ---
 
-    edge_t *edges = (edge_t *) malloc(inst->n_vertex * sizeof(edge_t));
+    edge_t *edges = (edge_t *) safe_malloc(inst->n_vertex * sizeof(edge_t));
     int ncols = cb_data.ncols;
-    int *fixed_indices = (int *) malloc(inst->n_vertex * sizeof(int));
-    char *lu = (char *) malloc(inst->n_vertex * sizeof(char));
-    double *bd = (double *) malloc(inst->n_vertex * sizeof(double));
-    double *x = (double *) calloc(ncols, sizeof(double));
-    int *temp_succ = (int *) malloc(inst->n_vertex * sizeof(int));
-    int *temp_comp = (int *) malloc(inst->n_vertex * sizeof(int));
+    int *fixed_indices = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+    char *lu = (char *) safe_malloc(inst->n_vertex * sizeof(char));
+    double *bd = (double *) safe_malloc(inst->n_vertex * sizeof(double));
+    double *x = (double *) safe_calloc(ncols, sizeof(double));
+    int *temp_succ = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+    int *temp_comp = (int *) safe_malloc(inst->n_vertex * sizeof(int));
 
     srand(inst->seed);
 
@@ -826,15 +826,15 @@ void local_branching(tsp_instance_t* inst, tsp_solution_t* solution, int k, int 
     // --- END CALLBACK SETUP ---
 
     int ncols = cb_data.ncols;
-    int *rmatind = (int *) malloc(inst->n_vertex * sizeof(int));
-    double *rmatval = (double *) malloc(inst->n_vertex * sizeof(double));
-    double *x = (double *) calloc(ncols, sizeof(double));
+    int *rmatind = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+    double *rmatval = (double *) safe_malloc(inst->n_vertex * sizeof(double));
+    double *x = (double *) safe_calloc(ncols, sizeof(double));
     double best_cost = solution->cost;
     double rhs;
     char *cname[1];
-    cname[0] = (char *) malloc(100 * sizeof(char));
-    int *temp_succ = (int *) malloc(inst->n_vertex * sizeof(int));
-    int *temp_comp = (int *) malloc(inst->n_vertex * sizeof(int));
+    cname[0] = (char *) safe_malloc(100 * sizeof(char));
+    int *temp_succ = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+    int *temp_comp = (int *) safe_malloc(inst->n_vertex * sizeof(int));
 
     while(!is_time_expired(inst)){
 

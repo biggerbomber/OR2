@@ -172,7 +172,7 @@ static int validate_tour(tsp_instance_t* inst, tsp_solution_t* sol) {
 
     /* 3. every vertex appears exactly once */
     int n = inst->n_vertex;
-    int* visited = (int*)calloc(n, sizeof(int));
+    int* visited = (int*)safe_calloc(n, sizeof(int));
     for (int i = 0; i < n; i++) {
         int v = sol->tour[i];
         TEST_ASSERT(v >= 0 && v < n,
@@ -289,7 +289,7 @@ static void test_compute_cost_tour(void) {
     tsp_instance_t inst;
     init_instance(&inst);
     inst.n_vertex = 3;
-    inst.points = (vertex_t*)malloc(3 * sizeof(vertex_t));
+    inst.points = (vertex_t*)safe_malloc(3 * sizeof(vertex_t));
     inst.points[0] = (vertex_t){0.0, 0.0};
     inst.points[1] = (vertex_t){3.0, 0.0};
     inst.points[2] = (vertex_t){0.0, 4.0};
@@ -298,7 +298,7 @@ static void test_compute_cost_tour(void) {
     tsp_solution_t sol;
     init_solution(&sol);
     sol.n_vertex = 3;
-    sol.tour = (int*)malloc(3 * sizeof(int));
+    sol.tour = (int*)safe_malloc(3 * sizeof(int));
     sol.tour[0] = 0; sol.tour[1] = 1; sol.tour[2] = 2;
 
     double cost = compute_cost_tour(&inst, &sol);
@@ -336,7 +336,7 @@ static void test_copy_solution(void) {
 
     /* Build a simple identity tour */
     original.n_vertex = inst.n_vertex;
-    original.tour = (int*)malloc(inst.n_vertex * sizeof(int));
+    original.tour = (int*)safe_malloc(inst.n_vertex * sizeof(int));
     for (int i = 0; i < inst.n_vertex; i++) original.tour[i] = i;
     original.cost = compute_cost_tour(&inst, &original);
 
@@ -878,8 +878,8 @@ static void test_patching_heuristic(void) {
     int half = n / 2;
 
     /* Create 2 separate cycles in successor representation */
-    int* succ = (int*)malloc(n * sizeof(int));
-    int* comp = (int*)malloc(n * sizeof(int));
+    int* succ = (int*)safe_malloc(n * sizeof(int));
+    int* comp = (int*)safe_malloc(n * sizeof(int));
 
     /* Component 1: 0 -> 1 -> ... -> half-1 -> 0 */
     for (int i = 0; i < half - 1; i++) succ[i] = i + 1;
