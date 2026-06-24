@@ -3,14 +3,15 @@ set -e
 
 METHODS=("GRASP" "VNS" "GENETIC_ALGORITHM" "TABOO_SEARCH" "HARD_FIXING" "LOCAL_BRANCHING")
 
-echo "Starting parameter tuning for all methods..."
+echo "Starting parameter tuning for all methods in PARALLEL..."
 
 for method in "${METHODS[@]}"; do
-    echo "========================================="
-    echo "Tuning $method"
-    echo "========================================="
-    ../build/TSP --tune "$method"
+    echo "Launching tuning for $method in the background..."
+    ../build/TSP --tune "$method" > "${method}_tuning.log" 2>&1 &
 done
+
+echo "All 6 methods launched! Waiting for them to finish... (You can check their progress in the *_tuning.log files)"
+wait
 
 echo "========================================="
 echo "All tuning runs completed successfully!"

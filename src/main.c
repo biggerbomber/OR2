@@ -439,14 +439,23 @@ void tune_hyperparameters(char* method) {
     for (int i = 0; i < 75; i++) {
         int size_tier = i / 25;
         int n_vertex;
-        if (size_tier == 0) n_vertex = 50 + (rand() % 51);
-        else if (size_tier == 1) n_vertex = 100 + (rand() % 201);
-        else n_vertex = 300 + (rand() % 501);
+        double timelimit;
+        if (size_tier == 0) {
+            n_vertex = 20 + (rand() % 81);
+            timelimit = 6.0;
+        } else if (size_tier == 1) {
+            n_vertex = 200 + (rand() % 301);
+            timelimit = 60.0;
+        } else {
+            n_vertex = 1000 + (rand() % 1001);
+            timelimit = 600.0;
+        }
 
         tsp_instance_t instance;
         init_instance(&instance);
         instance.n_vertex = n_vertex;
         instance.seed = i + 1;
+        instance.timelimit_sec = timelimit;
         
         generate_random_instance(&instance);
         if (IS_DISTANCES_ENABLED) {
@@ -462,6 +471,9 @@ void tune_hyperparameters(char* method) {
             sol.n_vertex = instance.n_vertex;
             sol.tour = (int*)safe_malloc((sol.n_vertex + 1) * sizeof(int));
             
+            reset_timer(&instance);
+            start_timer(&instance);
+
             // Generate a starting solution for refining heuristics
             if (m_idx != 0) {
                 nearest_neighbor_heuristic(&instance, &sol);
