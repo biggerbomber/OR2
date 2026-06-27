@@ -1,9 +1,9 @@
 #!/bin/bash
 set -e
 
-METHODS=("GRASP" "VNS" "GENETIC_ALGORITHM" "TABOO_SEARCH" "HARD_FIXING" "LOCAL_BRANCHING")
+METHODS=("LOCAL_BRANCHING")
 
-echo "Starting parameter tuning for all methods in PARALLEL..."
+echo "Starting parameter tuning for LOCAL_BRANCHING..."
 
 for method in "${METHODS[@]}"; do
     echo "Launching tuning for $method in the background..."

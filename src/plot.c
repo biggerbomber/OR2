@@ -3,6 +3,7 @@
 
 
 void init_plot(tsp_instance_t* instance, enum tsp_plot_type_t pt){
+    return; // TODO: remove after testings
     tsp_die(TSP_DEBUG_BASIC, !instance || is_plot_open(instance), "Invalid input to init_plot or plot already initialized\n");
 
 
@@ -149,6 +150,7 @@ int is_plot_open(const tsp_instance_t* instance){
 
 
 void init_cost_plot(tsp_instance_t* instance) {
+    return; // TODO: remove after testings
     char command[] = "env -i DISPLAY=\"$DISPLAY\" PATH=\"$PATH\" XAUTHORITY=\"$XAUTHORITY\" HOME=\"$HOME\" gnuplot -persist";
     instance->gnuplotCostPipe = popen(command, "w");
     tsp_die(TSP_DEBUG_BASIC, !instance->gnuplotCostPipe, "Error: Unable to open Gnuplot for cost plot.\n");

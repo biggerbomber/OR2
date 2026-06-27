@@ -241,8 +241,13 @@ int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG con
     tsp_instance_t *inst = cb_data->inst;
 
     // get thread id and dedicated memory for this thred
-    int thread_id;
-    CPXcallbackgetinfoint(context, CPXCALLBACKINFO_THREADID, &thread_id);
+    int thread_id = 0;
+    if (CPXcallbackgetinfoint(context, CPXCALLBACKINFO_THREADID, &thread_id)) {
+        thread_id = 0;
+    }
+    if (thread_id < 0 || thread_id >= cb_data->num_threads) {
+        thread_id = 0;
+    }
     thread_workspace_t *my_workspace = cb_data->workspaces[thread_id];
     
     int ncols = cb_data->ncols;
@@ -390,18 +395,17 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
     int num_threads = 0;
     CPXgetintparam(env, CPX_PARAM_THREADS, &num_threads);
     if (num_threads == 0) {
-        // If CPLEX is set to Auto (0), find out how many physical cores we have
         CPXgetnumcores(env, &num_threads); 
     }
-    // Explicitly lock CPLEX to this number of threads so our array sizes match perfectly
     CPXsetintparam(env, CPX_PARAM_THREADS, num_threads);
+    int max_workspaces = 128; // Safe upper bound for CPLEX thread IDs
 
     // Allocate the Master Struct
     callback_data_t cb_data;
     cb_data.inst = inst;
-    cb_data.num_threads = num_threads;
+    cb_data.num_threads = max_workspaces;
     cb_data.ncols = CPXgetnumcols(env, lp);
-    cb_data.workspaces = (thread_workspace_t **) safe_malloc(num_threads * sizeof(thread_workspace_t *));
+    cb_data.workspaces = (thread_workspace_t **) safe_malloc(max_workspaces * sizeof(thread_workspace_t *));
 
     // Dynamically allocate memory for each thread
     int ncols = cb_data.ncols;
@@ -409,7 +413,7 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
     cb_data.all_indices = (int *) safe_malloc(ncols * sizeof(int)); //needed for solution posting
     for (int j = 0; j < ncols; j++) cb_data.all_indices[j] = j;
 
-    for (int i = 0; i < num_threads; i++) {
+    for (int i = 0; i < max_workspaces; i++) {
         cb_data.workspaces[i] = (thread_workspace_t *) safe_malloc(sizeof(thread_workspace_t));
         cb_data.workspaces[i]->thread_id = i;
         cb_data.workspaces[i]->xstar = (double *) safe_calloc(ncols, sizeof(double));
@@ -434,7 +438,7 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
     error = CPXmipopt(env, lp); 
 
     // frees of workspace
-    for (int i = 0; i < num_threads; i++) {
+    for (int i = 0; i < cb_data.num_threads; i++) {
         free(cb_data.workspaces[i]->xstar);
         free(cb_data.workspaces[i]->succ);
         free(cb_data.workspaces[i]->comp);

@@ -461,7 +461,7 @@ void tune_hyperparameters(char* method) {
         if (IS_DISTANCES_ENABLED) {
             compute_distances_matrix(&instance);
         }
-
+        // Run tuning for each parameter value
         fprintf(cost_file, "inst_%d_%d", i, n_vertex);
         fprintf(time_file, "inst_%d_%d", i, n_vertex);
 
