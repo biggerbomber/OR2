@@ -5,3 +5,4 @@ tsp_cost_plot_*.tmp
 cplex.log
 *.lp
 .agents
+.history

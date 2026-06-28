@@ -282,6 +282,11 @@ int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG con
                 tsp_solution_t heur = {0};
                 patching_heuristic(inst, &heur, my_workspace->succ, my_workspace->comp, ncomp);
 
+                if(is_time_expired(inst)){
+                    free(heur.tour);
+                    return 0;
+                }
+                
                 // convert tour back to xstar format, reusing my_workspace->xstar
                 memset(my_workspace->xstar, 0, ncols * sizeof(double));
                 for (int i = 0; i < inst->n_vertex; i++) {

@@ -442,7 +442,7 @@ void tune_hyperparameters(char* method) {
         double timelimit;
         if (size_tier == 0) {
             n_vertex = 20 + (rand() % 81);
-            timelimit = 6.0;
+            timelimit = 10.0;
         } else if (size_tier == 1) {
             n_vertex = 200 + (rand() % 301);
             timelimit = 60.0;
