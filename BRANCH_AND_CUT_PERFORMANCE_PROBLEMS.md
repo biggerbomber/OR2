@@ -1,5 +1,20 @@
 # Branch-and-Cut Performance Problems
 
+## Resolution status
+
+The issues below have been addressed in the current implementation:
+
+- Callback workspaces now follow the actual CPLEX thread count instead of a fixed count of 128.
+- Fractional solutions use a capacitated global min-cut separator adapted from Concorde rather than the near-integrality scan.
+- Patching, callback logging, and dense heuristic-solution submission were removed from the relaxation callback.
+- Model columns are submitted to CPLEX in one batch.
+- Generic callbacks now use CPLEX's default search and reduced-LP settings.
+- Unexpected callback thread IDs return an error instead of sharing workspace zero.
+
+Fractional min-cut separation intentionally runs at every relaxation and emits at most 16 unique cuts per invocation. This is an aggressive setting: it strengthens the relaxation but can spend more time in separation on large instances. Candidate SEC rejection remains enabled independently to preserve exactness.
+
+The separator in `src/concorde.c` retains Concorde's academic-use notice. This project must therefore remain within academic research or coursework unless separate permission is obtained from the Concorde authors.
+
 The current branch-and-cut implementation contains several performance bottlenecks. The most important problems are in `src/exact.c` and `src/heuristic.c`.
 
 ## 1. Excessive per-thread memory allocation

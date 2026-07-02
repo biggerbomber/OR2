@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-PROFILE_GROUPS=()
+PROFILE_GROUPS=("EXACT")
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "Starting performance profile comparisons..."

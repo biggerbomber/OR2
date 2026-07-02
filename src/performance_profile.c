@@ -11,8 +11,8 @@ static double wall_time(void) {
 }
 
 static int instance_size(int index, int exact) {
-    int lower[3] = {20, exact ? 101 : 200, exact ? 301 : 501};
-    int upper[3] = {100, exact ? 300 : 500, exact ? 500 : 1000};
+    int lower[3] = {20, exact ? 50 : 200, exact ? 150 : 501};
+    int upper[3] = {50, exact ? 150 : 500, exact ? 300 : 1000};
     int tier = index / 5;
 
     srand(12345 + index);
@@ -87,12 +87,19 @@ static double run_exact(int method, int n_vertex, int seed) {
     tsp_solution_t solution;
     double lower_bound = 0.0;
     initialize_instance(&instance, n_vertex, seed);
+    instance.timelimit_sec = 600;
     init_solution(&solution);
 
     double start = wall_time();
     start_timer(&instance);
-    if (method == 0) TSPoptBendersCycle(&instance, &solution, &lower_bound, 1);
-    else TSPoptDynamicBrancandCut(&instance, &lower_bound, 1);
+    if (method == 0) {  
+        TSPoptBendersCycle(&instance, &solution, &lower_bound, 1);
+        printf("[benders cost] : %f, ", solution.cost);
+    }
+    else {
+        TSPoptDynamicBrancandCut(&instance, &lower_bound, 1);
+        printf(" [b&c cost] : %f \n", instance.optimal_solution.cost);
+    }
     double elapsed = wall_time() - start;
 
     free_tsp_solution(&solution);

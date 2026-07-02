@@ -1,5 +1,6 @@
 #include <ilcplex/cplex.h>
 #include "tsp.h"
+#include "concorde.h"
 
 #define CPX_MAX_NODES 2100000000
 
@@ -18,28 +19,36 @@ int xpos(int i, int j, tsp_instance_t *inst) {
  */
 void build_model(tsp_instance_t *inst, CPXENVptr env, CPXLPptr lp) {    
     char binary = 'B'; 
-    char **cname = (char **) safe_calloc(1, sizeof(char *));
-    cname[0] = (char *) safe_calloc(100, sizeof(char));
-
+    int ncols = (inst->n_vertex * (inst->n_vertex - 1)) / 2;
+    double *obj = (double *) safe_malloc((size_t)ncols * sizeof(double));
+    double *lb = (double *) safe_calloc((size_t)ncols, sizeof(double));
+    double *ub = (double *) safe_malloc((size_t)ncols * sizeof(double));
+    char *ctype = (char *) safe_malloc((size_t)ncols * sizeof(char));
+    int col = 0;
     for (int i = 0; i < inst->n_vertex; i++) {
         for (int j = i + 1; j < inst->n_vertex; j++) {
-            sprintf(cname[0], "x(%d,%d)", i + 1, j + 1);
-            double obj = dist(i, j, inst); 
-            double lb = 0.0;
-            double ub = 1.0;
-            if (CPXnewcols(env, lp, 1, &obj, &lb, &ub, &binary, cname)) {
-                tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXnewcols failed.\n");
-            }
+            obj[col] = dist(i, j, inst);
+            ub[col] = 1.0;
+            ctype[col] = binary;
+            col++;
         }
-    } 
+    }
+    if (CPXnewcols(env, lp, ncols, obj, lb, ub, ctype, NULL)) {
+        tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXnewcols failed.\n");
+    }
+    free(obj);
+    free(lb);
+    free(ub);
+    free(ctype);
 
     int *index = (int *) safe_calloc(inst->n_vertex, sizeof(int));
     double *value = (double *) safe_calloc(inst->n_vertex, sizeof(double));
+    char cname[100];
 
     for (int h = 0; h < inst->n_vertex; h++) {
         double rhs = 2.0;
         char sense = 'E'; 
-        sprintf(cname[0], "degree(%d)", h + 1);   
+        sprintf(cname, "degree(%d)", h + 1);
         int nnz = 0;
         for (int i = 0; i < inst->n_vertex; i++) {
             if (i == h) continue;
@@ -48,16 +57,14 @@ void build_model(tsp_instance_t *inst, CPXENVptr env, CPXLPptr lp) {
             nnz++;
         }
         int izero = 0;
-        if (CPXaddrows(env, lp, 0, 1, nnz, &rhs, &sense, &izero, index, value, NULL, &cname[0])) {
+        char *rowname = cname;
+        if (CPXaddrows(env, lp, 0, 1, nnz, &rhs, &sense, &izero, index, value, NULL, &rowname)) {
             tsp_die(TSP_DEBUG_BASIC, 1, "Error: CPXaddrows failed.\n");
         }
     } 
 
     free(value);
     free(index);
-    free(cname[0]);
-    free(cname);
-
     if (VERBOSE >= TSP_LOG_INFO) CPXwriteprob(env, lp, "model.lp", NULL);
 }
 
@@ -104,6 +111,9 @@ typedef struct {
     double *rhs;  // For CPLEX cut RHS
     char *sense;  // For CPLEX cut sense
     int *rmatbeg; // For CPLEX cut row starts
+    int *edge_list; // Sparse support graph (end0, end1 pairs)
+    double *edge_capacity;
+    unsigned char *membership;
 } thread_workspace_t;
 
 // 2. The Master Struct passed to CPLEX
@@ -111,7 +121,6 @@ typedef struct {
     tsp_instance_t *inst;
     int num_threads;
     int ncols;
-    int* all_indices;
     thread_workspace_t **workspaces; // Array of pointers to thread workspaces
 } callback_data_t;
 
@@ -134,9 +143,6 @@ void _setup_callback_data(CPXENVptr env, CPXLPptr lp, tsp_instance_t *inst, call
 
     int ncols = cb_data->ncols;
     int max_edges = (inst->n_vertex * (inst->n_vertex - 1)) / 2; 
-    cb_data->all_indices = (int *) safe_malloc(ncols * sizeof(int)); 
-    for (int j = 0; j < ncols; j++) cb_data->all_indices[j] = j;
-
     for (int i = 0; i < num_threads; i++) {
         cb_data->workspaces[i] = (thread_workspace_t *) safe_malloc(sizeof(thread_workspace_t));
         cb_data->workspaces[i]->thread_id = i;
@@ -148,6 +154,9 @@ void _setup_callback_data(CPXENVptr env, CPXLPptr lp, tsp_instance_t *inst, call
         cb_data->workspaces[i]->rhs = (double *) safe_malloc(inst->n_vertex * sizeof(double));
         cb_data->workspaces[i]->sense = (char *) safe_malloc(inst->n_vertex * sizeof(char));
         cb_data->workspaces[i]->rmatbeg = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+        cb_data->workspaces[i]->edge_list = (int *) safe_malloc((size_t)2 * ncols * sizeof(int));
+        cb_data->workspaces[i]->edge_capacity = (double *) safe_malloc((size_t)ncols * sizeof(double));
+        cb_data->workspaces[i]->membership = (unsigned char *) safe_malloc((size_t)inst->n_vertex);
     }
 
     CPXLONG contextmask = CPX_CALLBACKCONTEXT_CANDIDATE | CPX_CALLBACKCONTEXT_RELAXATION;
@@ -166,10 +175,12 @@ void _free_callback_data(callback_data_t *cb_data) {
         free(cb_data->workspaces[i]->rhs);
         free(cb_data->workspaces[i]->sense);
         free(cb_data->workspaces[i]->rmatbeg);
+        free(cb_data->workspaces[i]->edge_list);
+        free(cb_data->workspaces[i]->edge_capacity);
+        free(cb_data->workspaces[i]->membership);
         free(cb_data->workspaces[i]);
     }
     free(cb_data->workspaces);
-    free(cb_data->all_indices);
 }
 
 void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int* comp, int ncomp, thread_workspace_t *workspace, CPXLONG contextid) {
@@ -236,6 +247,81 @@ void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int
     
 }
 
+#define MAX_FRACTIONAL_CUTS 16
+#define SUPPORT_EPSILON 1e-9
+
+typedef struct {
+    CPXCALLBACKCONTEXTptr context;
+    tsp_instance_t *inst;
+    thread_workspace_t *workspace;
+    int cplex_error;
+} fractional_cut_data_t;
+
+static int add_fractional_sec(double cut_value, int cut_count,
+                              const int *cut_nodes, void *user_data) {
+    (void)cut_value;
+    fractional_cut_data_t *data = (fractional_cut_data_t *)user_data;
+    tsp_instance_t *inst = data->inst;
+    thread_workspace_t *workspace = data->workspace;
+
+    if (cut_count < 2 || cut_count > inst->n_vertex - 2) return 0;
+    memset(workspace->membership, 0, (size_t)inst->n_vertex);
+    for (int i = 0; i < cut_count; ++i) {
+        int node = cut_nodes[i];
+        if (node < 0 || node >= inst->n_vertex) return 1;
+        workspace->membership[node] = 1;
+    }
+
+    int nnz = 0;
+    for (int i = 0; i < inst->n_vertex; ++i) {
+        for (int j = i + 1; j < inst->n_vertex; ++j) {
+            if (workspace->membership[i] == workspace->membership[j]) continue;
+            workspace->index[nnz] = xpos(i, j, inst);
+            workspace->value[nnz] = 1.0;
+            nnz++;
+        }
+    }
+    if (nnz == 0) return 0;
+
+    double rhs = 2.0;
+    char sense = 'G';
+    int rmatbeg = 0;
+    int purgeable = CPX_USECUT_PURGE;
+    int local = 0;
+    data->cplex_error = CPXcallbackaddusercuts(
+        data->context, 1, nnz, &rhs, &sense, &rmatbeg,
+        workspace->index, workspace->value, &purgeable, &local);
+    return data->cplex_error != 0;
+}
+
+static int separate_fractional_solution(CPXCALLBACKCONTEXTptr context,
+                                        tsp_instance_t *inst,
+                                        thread_workspace_t *workspace,
+                                        int ncols) {
+    int edge_count = 0;
+    for (int i = 0; i < inst->n_vertex; ++i) {
+        for (int j = i + 1; j < inst->n_vertex; ++j) {
+            int pos = xpos(i, j, inst);
+            double x = workspace->xstar[pos];
+            if (x <= SUPPORT_EPSILON) continue;
+            workspace->edge_list[2 * edge_count] = i;
+            workspace->edge_list[2 * edge_count + 1] = j;
+            workspace->edge_capacity[edge_count] = x;
+            edge_count++;
+        }
+    }
+
+    fractional_cut_data_t data = {context, inst, workspace, 0};
+    int cuts_found = 0;
+    int error = concorde_violated_cuts(
+        inst->n_vertex, edge_count, workspace->edge_list,
+        workspace->edge_capacity, 2.0 - EPSILON, MAX_FRACTIONAL_CUTS,
+        add_fractional_sec, &data, &cuts_found);
+    (void)ncols;
+    if (data.cplex_error) return data.cplex_error;
+    return error;
+}
+
 int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG contextid, void *cbhandle) {
     callback_data_t *cb_data = (callback_data_t *)cbhandle;
     tsp_instance_t *inst = cb_data->inst;
@@ -243,10 +329,10 @@ int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG con
     // get thread id and dedicated memory for this thred
     int thread_id = 0;
     if (CPXcallbackgetinfoint(context, CPXCALLBACKINFO_THREADID, &thread_id)) {
-        thread_id = 0;
+        return 1;
     }
     if (thread_id < 0 || thread_id >= cb_data->num_threads) {
-        thread_id = 0;
+        return 1;
     }
     thread_workspace_t *my_workspace = cb_data->workspaces[thread_id];
     
@@ -255,7 +341,8 @@ int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG con
     switch(contextid){
         case CPX_CALLBACKCONTEXT_CANDIDATE: {
             double objval;
-            CPXcallbackgetcandidatepoint(context, my_workspace->xstar, 0, ncols - 1, &objval);
+            int error = CPXcallbackgetcandidatepoint(context, my_workspace->xstar, 0, ncols - 1, &objval);
+            if (error) return error;
             int ncomp = 0;
             build_sol(my_workspace->xstar, inst, my_workspace->succ, my_workspace->comp, &ncomp);
             if (ncomp > 1) {
@@ -265,41 +352,10 @@ int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG con
         }
         case CPX_CALLBACKCONTEXT_RELAXATION: {
             double objval;
-            CPXcallbackgetrelaxationpoint(context, my_workspace->xstar, 0, ncols - 1, &objval);
-            // Skip highly fractional solutions — build_sol is unreliable on them
-            double max_frac = 0.0;
-            for (int i = 0; i < ncols; i++) {
-                double frac = fabs(my_workspace->xstar[i] - round(my_workspace->xstar[i]));
-                if (frac > max_frac) max_frac = frac;
-            }
-            if (max_frac > 0.1) break; // too fractional, skip
-            int ncomp = 0;
-            build_sol(my_workspace->xstar, inst, my_workspace->succ, my_workspace->comp, &ncomp);
-            if (ncomp > 1) {
-                sec_adder_callback(context, inst, my_workspace->comp, ncomp, my_workspace, contextid);
-
-                //patch the heuristic, update the lowerbound
-                tsp_solution_t heur = {0};
-                patching_heuristic(inst, &heur, my_workspace->succ, my_workspace->comp, ncomp);
-
-                if(is_time_expired(inst)){
-                    free(heur.tour);
-                    return 0;
-                }
-                
-                // convert tour back to xstar format, reusing my_workspace->xstar
-                memset(my_workspace->xstar, 0, ncols * sizeof(double));
-                for (int i = 0; i < inst->n_vertex; i++) {
-                    int from = heur.tour[i];
-                    int to   = heur.tour[(i + 1) % inst->n_vertex];
-                    my_workspace->xstar[xpos(from, to, inst)] = 1.0;
-                }
-
-                // need a pre-filled 0..ncols-1 index array — only extra field needed
-                CPXcallbackpostheursoln(context, ncols, cb_data->all_indices, my_workspace->xstar, heur.cost, CPXCALLBACKSOLUTION_NOCHECK);
-
-                free(heur.tour);
-            }
+            int error = CPXcallbackgetrelaxationpoint(context, my_workspace->xstar, 0, ncols - 1, &objval);
+            if (error) return error;
+            error = separate_fractional_solution(context, inst, my_workspace, ncols);
+            if (error) return error;
             break;
         }
     }
@@ -382,10 +438,6 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
     CPXsetdblparam(env, CPX_PARAM_EPGAP, 0.0001);   // an optimality gap of 0.01 % is accepted
     CPXsetdblparam(env, CPX_PARAM_EPINT, 0.0);      // the tolerance in the returned sol is 0 (no 0.99999...)
     
-    // Crucial for Branch & Cut with generic callbacks:
-    CPXsetintparam(env, CPXPARAM_MIP_Strategy_Search, CPX_MIPSEARCH_TRADITIONAL); 
-    CPXsetintparam(env, CPXPARAM_MIP_Strategy_CallbackReducedLP, CPX_OFF); 
-
     double original_timelimit = inst->timelimit_sec;
     _set_CPX_hotstart(inst, env, lp, hotstart, original_timelimit);
 
@@ -397,65 +449,15 @@ int TSPoptDynamicBrancandCut(tsp_instance_t *inst, double * cost_lb, int hotstar
     if (residual_time <= 1.0) residual_time = 1.0; // Failsafe
     CPXsetdblparam(env, CPX_PARAM_TILIM, residual_time);
 
-    int num_threads = 0;
-    CPXgetintparam(env, CPX_PARAM_THREADS, &num_threads);
-    if (num_threads == 0) {
-        CPXgetnumcores(env, &num_threads); 
-    }
-    CPXsetintparam(env, CPX_PARAM_THREADS, num_threads);
-    int max_workspaces = 128; // Safe upper bound for CPLEX thread IDs
-
-    // Allocate the Master Struct
     callback_data_t cb_data;
-    cb_data.inst = inst;
-    cb_data.num_threads = max_workspaces;
-    cb_data.ncols = CPXgetnumcols(env, lp);
-    cb_data.workspaces = (thread_workspace_t **) safe_malloc(max_workspaces * sizeof(thread_workspace_t *));
-
-    // Dynamically allocate memory for each thread
+    _setup_callback_data(env, lp, inst, &cb_data);
     int ncols = cb_data.ncols;
-    int max_edges = (inst->n_vertex * (inst->n_vertex - 1)) / 2; // Max size for SEC arrays
-    cb_data.all_indices = (int *) safe_malloc(ncols * sizeof(int)); //needed for solution posting
-    for (int j = 0; j < ncols; j++) cb_data.all_indices[j] = j;
-
-    for (int i = 0; i < max_workspaces; i++) {
-        cb_data.workspaces[i] = (thread_workspace_t *) safe_malloc(sizeof(thread_workspace_t));
-        cb_data.workspaces[i]->thread_id = i;
-        cb_data.workspaces[i]->xstar = (double *) safe_calloc(ncols, sizeof(double));
-        cb_data.workspaces[i]->succ = (int *) safe_malloc(inst->n_vertex * sizeof(int));
-        cb_data.workspaces[i]->comp = (int *) safe_malloc(inst->n_vertex * sizeof(int));
-        cb_data.workspaces[i]->index = (int *) safe_malloc(max_edges * sizeof(int));
-        cb_data.workspaces[i]->value = (double *) safe_malloc(max_edges * sizeof(double));
-        cb_data.workspaces[i]->rhs = (double *) safe_malloc(inst->n_vertex * sizeof(double));
-        cb_data.workspaces[i]->sense = (char *) safe_malloc(inst->n_vertex * sizeof(char));
-        cb_data.workspaces[i]->rmatbeg = (int *) safe_malloc(inst->n_vertex * sizeof(int));
-    }
-
-    // 4. Attach the Callback
-    // We tell CPLEX we want to be called for Candidate solutions
-    CPXLONG contextmask = CPX_CALLBACKCONTEXT_CANDIDATE | CPX_CALLBACKCONTEXT_RELAXATION;
-    if (CPXcallbacksetfunc(env, lp, contextmask, branch_and_cut_callback, &cb_data)) {
-        tsp_die(TSP_DEBUG_BASIC, 1, "Failed to set callback function.\n");
-    }
 
     // CPLEX will solve the entire tree. Every time it finds a subtour, 
     // it will pause the thread, trigger our callback, add the cut, and resume automatically!
     error = CPXmipopt(env, lp); 
 
-    // frees of workspace
-    for (int i = 0; i < cb_data.num_threads; i++) {
-        free(cb_data.workspaces[i]->xstar);
-        free(cb_data.workspaces[i]->succ);
-        free(cb_data.workspaces[i]->comp);
-        free(cb_data.workspaces[i]->index);
-        free(cb_data.workspaces[i]->value);
-        free(cb_data.workspaces[i]->rhs);
-        free(cb_data.workspaces[i]->sense);
-        free(cb_data.workspaces[i]->rmatbeg);
-        free(cb_data.workspaces[i]);
-    }
-    free(cb_data.workspaces);
-    free(cb_data.all_indices);
+    _free_callback_data(&cb_data);
 
     int status = CPXgetstat(env, lp);
     ncols = CPXgetnumcols(env, lp);
@@ -602,9 +604,19 @@ int TSPoptBendersCycle(tsp_instance_t *inst, tsp_solution_t *solution, double* b
 
         // Add Benders Cuts
         tsp_log(TSP_LOG_INFO, "Found %d subtours. Adding SECs...\n", ncomp);
-        
+
+        /* patching_heuristic merges components in-place.  Preserve the
+         * original successor and component arrays because they are needed
+         * below to construct the SECs for the disconnected MIP solution. */
+        int *patch_succ = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+        int *patch_comp = (int *) safe_malloc(inst->n_vertex * sizeof(int));
+        memcpy(patch_succ, succ, inst->n_vertex * sizeof(int));
+        memcpy(patch_comp, comp, inst->n_vertex * sizeof(int));
+
         tsp_solution_t heur = {0};
-        patching_heuristic(inst, &heur, succ, comp, ncomp);
+        patching_heuristic(inst, &heur, patch_succ, patch_comp, ncomp);
+        free(patch_succ);
+        free(patch_comp);
 
         if (solution->tour == NULL || heur.cost < solution->cost) {
             tsp_log(TSP_LOG_INFO, "Patching heuristic found better solution (cost: %lf).\n", heur.cost);

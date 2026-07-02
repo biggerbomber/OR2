@@ -95,6 +95,7 @@
  */
 
 #include "tsp.h"
+#include "concorde.h"
 #include <assert.h>
 #include <string.h>
 #include <float.h>
@@ -103,6 +104,27 @@
 
 static int g_tests_run    = 0;
 static int g_tests_passed = 0;
+
+typedef struct {
+    int n;
+    int calls;
+    unsigned long long masks[16];
+    double smallest_value;
+} cut_test_data_t;
+
+static int collect_test_cut(double value, int count, const int *nodes,
+                            void *user_data) {
+    cut_test_data_t *data = (cut_test_data_t *)user_data;
+    unsigned long long mask = 0;
+    for (int i = 0; i < count; ++i) {
+        if (nodes[i] < 0 || nodes[i] >= data->n || nodes[i] >= 64) return 1;
+        mask |= 1ULL << nodes[i];
+    }
+    if (data->calls < 16) data->masks[data->calls] = mask;
+    data->calls++;
+    if (value < data->smallest_value) data->smallest_value = value;
+    return 0;
+}
 
 #define TEST_ASSERT(cond, fmt, ...)                                          \
     do {                                                                      \
@@ -310,6 +332,48 @@ static void test_compute_cost_tour(void) {
     free(inst.points);
     inst.points = NULL;
     inst._distances = NULL;
+
+    TEST_END();
+}
+
+static void test_concorde_separator(void) {
+    TEST_BEGIN("test_concorde_separator");
+
+    /* A connected 4-cycle has cuts of capacity 0.8. */
+    const int cycle_edges[] = {0, 1, 1, 2, 2, 3, 3, 0};
+    const double weak_caps[] = {0.4, 0.4, 0.4, 0.4};
+    cut_test_data_t weak = {.n = 4, .smallest_value = DBL_MAX};
+    int found = 0;
+    int error = concorde_violated_cuts(4, 4, cycle_edges, weak_caps,
+                                        2.0 - EPSILON, 1,
+                                        collect_test_cut, &weak, &found);
+    TEST_ASSERT(error == 0, "separator failed on connected graph");
+    TEST_ASSERT(found == 1 && weak.calls == 1,
+                "cut cap not respected: found=%d calls=%d", found, weak.calls);
+    TEST_ASSERT(weak.smallest_value < 2.0 - EPSILON,
+                "expected a violated connected cut, got %.9f", weak.smallest_value);
+
+    /* K4 with unit capacities has global min-cut 3 and no violated SEC. */
+    const int complete_edges[] = {0, 1, 0, 2, 0, 3, 1, 2, 1, 3, 2, 3};
+    const double strong_caps[] = {1, 1, 1, 1, 1, 1};
+    cut_test_data_t strong = {.n = 4, .smallest_value = DBL_MAX};
+    found = 0;
+    error = concorde_violated_cuts(4, 6, complete_edges, strong_caps,
+                                    2.0 - EPSILON, 8,
+                                    collect_test_cut, &strong, &found);
+    TEST_ASSERT(error == 0 && found == 0 && strong.calls == 0,
+                "separator reported a non-violated cut");
+
+    /* Two disconnected support components must yield a zero-capacity cut. */
+    const int disconnected_edges[] = {0, 1, 2, 3};
+    const double disconnected_caps[] = {1.0, 1.0};
+    cut_test_data_t disconnected = {.n = 4, .smallest_value = DBL_MAX};
+    found = 0;
+    error = concorde_violated_cuts(4, 2, disconnected_edges,
+                                    disconnected_caps, 2.0 - EPSILON, 8,
+                                    collect_test_cut, &disconnected, &found);
+    TEST_ASSERT(error == 0 && found > 0 && disconnected.smallest_value < EPSILON,
+                "disconnected support did not produce a zero cut");
 
     TEST_END();
 }
@@ -1162,6 +1226,7 @@ void run_test_suite(void) {
     test_euclidean_distance();
     test_compute_distances_matrix();
     test_compute_cost_tour();
+    test_concorde_separator();
     test_copy_solution();
     test_lifecycle();
     test_tsplib_loading();

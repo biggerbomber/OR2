@@ -1,15 +1,30 @@
-Exact instance 1/15 completed (n=98)
-Exact instance 2/15 completed (n=64)
-Exact instance 3/15 completed (n=50)
-Exact instance 4/15 completed (n=91)
-Exact instance 5/15 completed (n=97)
-Exact instance 6/15 completed (n=103)
-Exact instance 7/15 completed (n=213)
-Exact instance 8/15 completed (n=153)
-Exact instance 9/15 completed (n=273)
-Exact instance 10/15 completed (n=275)
-Exact instance 11/15 completed (n=372)
-Exact instance 12/15 completed (n=382)
-Exact instance 13/15 completed (n=450)
-Exact instance 14/15 completed (n=324)
-Exact instance 15/15 completed (n=447)
+[benders cost] : 55677.000000,  [b&c cost] : 55677.000000 
+Exact instance 1/15 completed (n=43)
+[benders cost] : 39700.000000,  [b&c cost] : 39700.000000 
+Exact instance 2/15 completed (n=22)
+[benders cost] : 47040.000000,  [b&c cost] : 47040.000000 
+Exact instance 3/15 completed (n=35)
+[benders cost] : 52980.000000,  [b&c cost] : 52980.000000 
+Exact instance 4/15 completed (n=47)
+[benders cost] : 55119.000000,  [b&c cost] : 55119.000000 
+Exact instance 5/15 completed (n=45)
+[benders cost] : 87186.000000,  [b&c cost] : 87186.000000 
+Exact instance 6/15 completed (n=124)
+[benders cost] : 75167.000000,  [b&c cost] : 75167.000000 
+Exact instance 7/15 completed (n=85)
+[benders cost] : 63489.000000,  [b&c cost] : 63489.000000 
+Exact instance 8/15 completed (n=66)
+[benders cost] : 63833.000000,  [b&c cost] : 63833.000000 
+Exact instance 9/15 completed (n=60)
+[benders cost] : 64542.000000,  [b&c cost] : 64542.000000 
+Exact instance 10/15 completed (n=59)
+[benders cost] : 96733.000000,  [b&c cost] : 96733.000000 
+Exact instance 11/15 completed (n=159)
+[benders cost] : 101052.000000,  [b&c cost] : 101052.000000 
+Exact instance 12/15 completed (n=176)
+[benders cost] : 112403.000000,  [b&c cost] : 112403.000000 
+Exact instance 13/15 completed (n=243)
+[benders cost] : 106061.000000,  [b&c cost] : 106061.000000 
+Exact instance 14/15 completed (n=175)
+[benders cost] : 124638.000000,  [b&c cost] : 124638.000000 
+Exact instance 15/15 completed (n=271)
