@@ -11,8 +11,8 @@ static double wall_time(void) {
 }
 
 static int instance_size(int index, int exact) {
-    int lower[3] = {20, exact ? 101 : 200, exact ? 201 : 501};
-    int upper[3] = {100, exact ? 200 : 500, exact ? 300 : 1000};
+    int lower[3] = {20, exact ? 101 : 200, exact ? 301 : 501};
+    int upper[3] = {100, exact ? 300 : 500, exact ? 500 : 1000};
     int tier = index / 5;
 
     srand(12345 + index);
@@ -191,11 +191,44 @@ static int generate_exact_profile(void) {
     return 0;
 }
 
+static int generate_hexaly_profile(void) {
+    FILE* cost_file = fopen("hexaly_cost.csv", "w");
+    if (!cost_file) {
+        fprintf(stderr, "Failed to open Hexaly performance profile CSV file.\n");
+        return 1;
+    }
+
+    fprintf(cost_file, "1,Hexaly\n");
+    for (int i = 0; i < PERFPROF_INSTANCES; i++) {
+        int n_vertex = instance_size(i, 0);
+        tsp_instance_t instance;
+        tsp_solution_t solution;
+        initialize_instance(&instance, n_vertex, i + 1);
+        init_solution(&solution);
+        solution.n_vertex = n_vertex;
+        solution.tour = (int*)safe_malloc(n_vertex * sizeof(int));
+
+        start_timer(&instance);
+        solve_hexaly(&instance, &solution);
+
+        fprintf(cost_file, "inst_%d_%d,%lf\n", i, n_vertex, solution.cost);
+        fflush(cost_file);
+        printf("Hexaly instance %d/%d completed (n=%d)\n", i + 1, PERFPROF_INSTANCES, n_vertex);
+
+        free_tsp_solution(&solution);
+        free_tsp_instance(&instance);
+    }
+
+    fclose(cost_file);
+    return 0;
+}
+
 int generate_performance_profile(const char* group) {
     if (strcmp(group, "HEURISTIC") == 0) return generate_heuristic_profile();
     if (strcmp(group, "EXACT") == 0) return generate_exact_profile();
     if (strcmp(group, "MATHEURISTIC") == 0) return generate_matheuristic_profile();
+    if (strcmp(group, "HEXALY") == 0) return generate_hexaly_profile();
 
-    fprintf(stderr, "Unknown performance profile group '%s'. Use HEURISTIC, EXACT, or MATHEURISTIC.\n", group);
+    fprintf(stderr, "Unknown performance profile group '%s'. Use HEURISTIC, EXACT, MATHEURISTIC, or HEXALY.\n", group);
     return 1;
 }

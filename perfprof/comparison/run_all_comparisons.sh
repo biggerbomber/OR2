@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-PROFILE_GROUPS=("HEURISTIC" "EXACT" "MATHEURISTIC")
+PROFILE_GROUPS=()
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "Starting performance profile comparisons..."
@@ -56,9 +56,10 @@ echo "Generating performance profile PDF plots..."
 
 python3 "$SCRIPT_DIR/../perfprof3.py" -P "Heuristic Comparison (Cost)" -X "Cost Ratio" --maxratio -1 "$SCRIPT_DIR/csv/heuristic_cost.csv" "$SCRIPT_DIR/pdf/heuristic_cost.pdf"
 python3 "$SCRIPT_DIR/../perfprof3.py" -P "Heuristic Comparison (Time)" -X "Time Ratio" -T 60 "$SCRIPT_DIR/csv/heuristic_time.csv" "$SCRIPT_DIR/pdf/heuristic_time.pdf"
-python3 "$SCRIPT_DIR/../perfprof3.py" -P "Exact Method Comparison (Time)" -X "Time Ratio" -T 60 "$SCRIPT_DIR/csv/exact_time.csv" "$SCRIPT_DIR/pdf/exact_time.pdf"
+python3 "$SCRIPT_DIR/../perfprof3.py" -P "Exact Method Comparison (Time)" -X "Time Ratio" --maxratio -1 -T 60 "$SCRIPT_DIR/csv/exact_time.csv" "$SCRIPT_DIR/pdf/exact_time.pdf"
 python3 "$SCRIPT_DIR/../perfprof3.py" -P "Matheuristic Comparison (Cost)" -X "Cost Ratio" --maxratio -1 "$SCRIPT_DIR/csv/matheuristic_cost.csv" "$SCRIPT_DIR/pdf/matheuristic_cost.pdf"
-python3 "$SCRIPT_DIR/../perfprof3.py" -P "Matheuristic Comparison (Time)" -X "Time Ratio" -T 60 "$SCRIPT_DIR/csv/matheuristic_time.csv" "$SCRIPT_DIR/pdf/matheuristic_time.pdf"
+python3 "$SCRIPT_DIR/../perfprof3.py" -P "Matheuristic Comparison (Time)" -X "Time Ratio" --maxratio -1 -T 60 "$SCRIPT_DIR/csv/matheuristic_time.csv" "$SCRIPT_DIR/pdf/matheuristic_time.pdf"
 python3 "$SCRIPT_DIR/../perfprof3.py" -P "Best Heuristic vs Matheuristics (Cost)" -X "Cost Ratio" --maxratio -1 "$SCRIPT_DIR/csv/best_heuristic_vs_matheuristic_cost.csv" "$SCRIPT_DIR/pdf/best_heuristic_vs_matheuristic_cost.pdf"
+python3 "$SCRIPT_DIR/../perfprof3.py" -P "Heuristic Comparison + Hexaly (Cost)" -X "Cost Ratio" --maxratio -1 "$SCRIPT_DIR/csv/heuristic_with_hexaly_cost.csv" "$SCRIPT_DIR/pdf/heuristic_with_hexaly_cost.pdf"
 
 echo "All performance profile PDF plots generated successfully!"

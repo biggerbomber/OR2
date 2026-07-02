@@ -350,7 +350,7 @@ int parse_command_line(int argc, char** argv, tsp_instance_t *inst, char* file_n
         printf("-refinement %s\n", inst->refining_sol_type == TSP_2OPT ? "2opt" : "none");
         printf("-exact %s\n", is_exact == 1 ? "yes" : (is_exact == 2 ? "compare" : "no"));
         printf("--compare (benchmarks CPLEX vs Hexaly)\n");
-        printf("--perfprof HEURISTIC|EXACT|MATHEURISTIC\n");
+        printf("--perfprof HEURISTIC|EXACT|MATHEURISTIC|HEXALY\n");
     printf("\nenter -help or --help for help\n");
     printf("----------------------------------------------------------------------------------------------\n\n");
     }

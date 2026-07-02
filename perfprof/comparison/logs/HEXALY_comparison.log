@@ -1,0 +1,1275 @@
+
+Model:  expressions = 3780, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  216526 itr]:        78276
+[  2 sec,  538404 itr]:        78276
+[  3 sec,  858033 itr]:        78276
+[  4 sec, 1187772 itr]:        78276
+[  5 sec, 1489503 itr]:        78276
+[  6 sec, 1814119 itr]:        78276
+[  7 sec, 2148271 itr]:        78276
+[  8 sec, 2487697 itr]:        78276
+[  9 sec, 2776264 itr]:        78276
+[ 10 sec, 3039138 itr]:        78276
+[ optimality gap     ]:      100.00%
+[ 11 sec, 3331033 itr]:        78276
+[ 12 sec, 3692554 itr]:        78276
+[ 13 sec, 4076858 itr]:        78276
+[ 14 sec, 4490479 itr]:        78276
+[ 15 sec, 4841471 itr]:        78276
+[ 16 sec, 5256909 itr]:        78276
+[ 17 sec, 5662636 itr]:        78276
+[ 18 sec, 6052497 itr]:        78276
+[ 19 sec, 6408538 itr]:        78276
+[ 20 sec, 6721323 itr]:        78276
+[ optimality gap     ]:      100.00%
+[ 21 sec, 7055545 itr]:        78276
+[ 22 sec, 7419789 itr]:        78276
+[ 23 sec, 7807681 itr]:        78276
+[ 24 sec, 8196443 itr]:        78276
+[ 25 sec, 8582792 itr]:        78276
+[ 26 sec, 8971434 itr]:        78276
+[ 27 sec, 9373237 itr]:        78276
+[ 28 sec, 9755047 itr]:        78276
+[ 29 sec, 10063249 itr]:        78276
+[ 30 sec, 10439578 itr]:        78276
+[ optimality gap      ]:      100.00%
+[ 31 sec, 10826141 itr]:        78276
+[ 32 sec, 11202365 itr]:        78276
+[ 33 sec, 11588058 itr]:        78276
+[ 34 sec, 11969257 itr]:        78276
+[ 35 sec, 12312537 itr]:        78276
+[ 36 sec, 12643549 itr]:        78276
+[ 37 sec, 13003938 itr]:        78276
+[ 38 sec, 13326683 itr]:        78276
+[ 39 sec, 13559345 itr]:        78276
+[ 40 sec, 13895141 itr]:        78276
+[ optimality gap      ]:      100.00%
+[ 41 sec, 14253815 itr]:        78276
+[ 42 sec, 14598110 itr]:        78276
+[ 43 sec, 14853049 itr]:        78276
+[ 44 sec, 15235254 itr]:        78276
+[ 45 sec, 15599138 itr]:        78276
+[ 46 sec, 15955907 itr]:        78276
+[ 47 sec, 16279135 itr]:        78276
+[ 48 sec, 16588184 itr]:        78276
+[ 49 sec, 16872712 itr]:        78276
+[ 50 sec, 17166197 itr]:        78276
+[ optimality gap      ]:      100.00%
+[ 51 sec, 17469109 itr]:        78276
+[ 52 sec, 17779755 itr]:        78276
+[ 53 sec, 18051443 itr]:        78276
+[ 54 sec, 18356931 itr]:        78276
+[ 55 sec, 18674377 itr]:        78276
+[ 56 sec, 18991431 itr]:        78276
+[ 57 sec, 19352012 itr]:        78276
+[ 58 sec, 19708430 itr]:        78276
+[ 59 sec, 20039422 itr]:        78276
+[ 60 sec, 20377998 itr]:        78276
+[ optimality gap      ]:      100.00%
+[ 60 sec, 20377998 itr]:        78276
+[ optimality gap      ]:      100.00%
+
+20377998 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =        78276
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 98 | Found Objective: 78276
+Hexaly instance 1/15 completed (n=98)
+
+Model:  expressions = 1829, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  332482 itr]:        60489
+[  2 sec,  659144 itr]:        60489
+[  3 sec,  958520 itr]:        60489
+[  4 sec, 1223162 itr]:        60489
+[  5 sec, 1566739 itr]:        60489
+[  6 sec, 1927289 itr]:        60489
+[  7 sec, 2277554 itr]:        60489
+[  8 sec, 2624566 itr]:        60489
+[  9 sec, 2977953 itr]:        60489
+[ 10 sec, 3341251 itr]:        60489
+[ optimality gap     ]:      100.00%
+[ 11 sec, 3687340 itr]:        60489
+[ 12 sec, 4033335 itr]:        60489
+[ 13 sec, 4375630 itr]:        60489
+[ 14 sec, 4708297 itr]:        60489
+[ 15 sec, 5083847 itr]:        60489
+[ 16 sec, 5411133 itr]:        60489
+[ 17 sec, 5767119 itr]:        60489
+[ 18 sec, 6115596 itr]:        60489
+[ 19 sec, 6443547 itr]:        60489
+[ 20 sec, 6794559 itr]:        60489
+[ optimality gap     ]:      100.00%
+[ 21 sec, 7122531 itr]:        60489
+[ 22 sec, 7415712 itr]:        60489
+[ 23 sec, 7758165 itr]:        60489
+[ 24 sec, 8091726 itr]:        60489
+[ 25 sec, 8409399 itr]:        60489
+[ 26 sec, 8736028 itr]:        60489
+[ 27 sec, 9080201 itr]:        60489
+[ 28 sec, 9399161 itr]:        60489
+[ 29 sec, 9704528 itr]:        60489
+[ 30 sec, 10042836 itr]:        60489
+[ optimality gap      ]:      100.00%
+[ 31 sec, 10393361 itr]:        60489
+[ 32 sec, 10744158 itr]:        60489
+[ 33 sec, 11097358 itr]:        60489
+[ 34 sec, 11435967 itr]:        60489
+[ 35 sec, 11775584 itr]:        60489
+[ 36 sec, 12111935 itr]:        60489
+[ 37 sec, 12459234 itr]:        60489
+[ 38 sec, 12784714 itr]:        60489
+[ 39 sec, 13116649 itr]:        60489
+[ 40 sec, 13423904 itr]:        60489
+[ optimality gap      ]:      100.00%
+[ 41 sec, 13739305 itr]:        60489
+[ 42 sec, 14052232 itr]:        60489
+[ 43 sec, 14358072 itr]:        60489
+[ 44 sec, 14658401 itr]:        60489
+[ 45 sec, 14950400 itr]:        60489
+[ 46 sec, 15277383 itr]:        60489
+[ 47 sec, 15577036 itr]:        60489
+[ 48 sec, 15881664 itr]:        60489
+[ 49 sec, 16191917 itr]:        60489
+[ 50 sec, 16511544 itr]:        60489
+[ optimality gap      ]:      100.00%
+[ 51 sec, 16792058 itr]:        60489
+[ 52 sec, 17104029 itr]:        60489
+[ 53 sec, 17405933 itr]:        60489
+[ 54 sec, 17719315 itr]:        60489
+[ 55 sec, 18050336 itr]:        60489
+[ 56 sec, 18359128 itr]:        60489
+[ 57 sec, 18640089 itr]:        60489
+[ 58 sec, 18961517 itr]:        60489
+[ 59 sec, 19289650 itr]:        60489
+[ 60 sec, 19632095 itr]:        60489
+[ optimality gap      ]:      100.00%
+[ 60 sec, 19632095 itr]:        60489
+[ optimality gap      ]:      100.00%
+
+19632095 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =        60489
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 64 | Found Objective: 60489
+Hexaly instance 2/15 completed (n=64)
+
+Model:  expressions = 1165, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  343026 itr]:        56397
+[  2 sec,  685335 itr]:        56397
+[  3 sec, 1042298 itr]:        56397
+[  4 sec, 1388480 itr]:        56397
+[  5 sec, 1751357 itr]:        56397
+[  6 sec, 2107412 itr]:        56397
+[  7 sec, 2471229 itr]:        56397
+[  8 sec, 2838393 itr]:        56397
+[  9 sec, 3221405 itr]:        56397
+[ 10 sec, 3607014 itr]:        56397
+[ optimality gap     ]:      100.00%
+[ 11 sec, 3980834 itr]:        56397
+[ 12 sec, 4360236 itr]:        56397
+[ 13 sec, 4736923 itr]:        56397
+[ 14 sec, 5104206 itr]:        56397
+[ 15 sec, 5468294 itr]:        56397
+[ 16 sec, 5831022 itr]:        56397
+[ 17 sec, 6197989 itr]:        56397
+[ 18 sec, 6555587 itr]:        56397
+[ 19 sec, 6907847 itr]:        56397
+[ 20 sec, 7270613 itr]:        56397
+[ optimality gap     ]:      100.00%
+[ 21 sec, 7638407 itr]:        56397
+[ 22 sec, 7999147 itr]:        56397
+[ 23 sec, 8358836 itr]:        56397
+[ 24 sec, 8717114 itr]:        56397
+[ 25 sec, 9068602 itr]:        56397
+[ 26 sec, 9427411 itr]:        56397
+[ 27 sec, 9776977 itr]:        56397
+[ 28 sec, 10129539 itr]:        56397
+[ 29 sec, 10465899 itr]:        56397
+[ 30 sec, 10815037 itr]:        56397
+[ optimality gap      ]:      100.00%
+[ 31 sec, 11176047 itr]:        56397
+[ 32 sec, 11539333 itr]:        56397
+[ 33 sec, 11903129 itr]:        56397
+[ 34 sec, 12250838 itr]:        56397
+[ 35 sec, 12608115 itr]:        56397
+[ 36 sec, 12970168 itr]:        56397
+[ 37 sec, 13333775 itr]:        56397
+[ 38 sec, 13700620 itr]:        56397
+[ 39 sec, 14055379 itr]:        56397
+[ 40 sec, 14412814 itr]:        56397
+[ optimality gap      ]:      100.00%
+[ 41 sec, 14759290 itr]:        56397
+[ 42 sec, 15085279 itr]:        56397
+[ 43 sec, 15377624 itr]:        56397
+[ 44 sec, 15665321 itr]:        56397
+[ 45 sec, 15951274 itr]:        56397
+[ 46 sec, 16280146 itr]:        56397
+[ 47 sec, 16618399 itr]:        56397
+[ 48 sec, 16928588 itr]:        56397
+[ 49 sec, 17241136 itr]:        56397
+[ 50 sec, 17571841 itr]:        56397
+[ optimality gap      ]:      100.00%
+[ 51 sec, 17892613 itr]:        56397
+[ 52 sec, 18203486 itr]:        56397
+[ 53 sec, 18496521 itr]:        56397
+[ 54 sec, 18802359 itr]:        56397
+[ 55 sec, 19103544 itr]:        56397
+[ 56 sec, 19436327 itr]:        56397
+[ 57 sec, 19767106 itr]:        56397
+[ 58 sec, 20105901 itr]:        56397
+[ 59 sec, 20424589 itr]:        56397
+[ 60 sec, 20751091 itr]:        56397
+[ optimality gap      ]:      100.00%
+[ 60 sec, 20751091 itr]:        56397
+[ optimality gap      ]:      100.00%
+
+20751091 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =        56397
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 50 | Found Objective: 56397
+Hexaly instance 3/15 completed (n=50)
+
+Model:  expressions = 3247, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  364819 itr]:        75139
+[  2 sec,  699109 itr]:        75139
+[  3 sec, 1064402 itr]:        75139
+[  4 sec, 1449280 itr]:        75139
+[  5 sec, 1824713 itr]:        75139
+[  6 sec, 2175325 itr]:        75139
+[  7 sec, 2512152 itr]:        75139
+[  8 sec, 2819761 itr]:        75139
+[  9 sec, 3116046 itr]:        75139
+[ 10 sec, 3419042 itr]:        75139
+[ optimality gap     ]:      100.00%
+[ 11 sec, 3704354 itr]:        75139
+[ 12 sec, 4000753 itr]:        75139
+[ 13 sec, 4314256 itr]:        75139
+[ 14 sec, 4641496 itr]:        75139
+[ 15 sec, 4957938 itr]:        75139
+[ 16 sec, 5218384 itr]:        75139
+[ 17 sec, 5529262 itr]:        75139
+[ 18 sec, 5842607 itr]:        75139
+[ 19 sec, 6166827 itr]:        75139
+[ 20 sec, 6456466 itr]:        75139
+[ optimality gap     ]:      100.00%
+[ 21 sec, 6760622 itr]:        75139
+[ 22 sec, 7075868 itr]:        75139
+[ 23 sec, 7389399 itr]:        75139
+[ 24 sec, 7688966 itr]:        75139
+[ 25 sec, 8003676 itr]:        75139
+[ 26 sec, 8308585 itr]:        75139
+[ 27 sec, 8591411 itr]:        75139
+[ 28 sec, 8908279 itr]:        75139
+[ 29 sec, 9227167 itr]:        75139
+[ 30 sec, 9548727 itr]:        75139
+[ optimality gap     ]:      100.00%
+[ 31 sec, 9917915 itr]:        75139
+[ 32 sec, 10270114 itr]:        75139
+[ 33 sec, 10585800 itr]:        75139
+[ 34 sec, 10941322 itr]:        75139
+[ 35 sec, 11282543 itr]:        75139
+[ 36 sec, 11606561 itr]:        75139
+[ 37 sec, 11921503 itr]:        75139
+[ 38 sec, 12240957 itr]:        75139
+[ 39 sec, 12590331 itr]:        75139
+[ 40 sec, 12946615 itr]:        75139
+[ optimality gap      ]:      100.00%
+[ 41 sec, 13271800 itr]:        75139
+[ 42 sec, 13625569 itr]:        75139
+[ 43 sec, 13960082 itr]:        75139
+[ 44 sec, 14320983 itr]:        75139
+[ 45 sec, 14660419 itr]:        75139
+[ 46 sec, 14981056 itr]:        75139
+[ 47 sec, 15313939 itr]:        75139
+[ 48 sec, 15645140 itr]:        75139
+[ 49 sec, 15962767 itr]:        75139
+[ 50 sec, 16292896 itr]:        75139
+[ optimality gap      ]:      100.00%
+[ 51 sec, 16610503 itr]:        75139
+[ 52 sec, 16942148 itr]:        75139
+[ 53 sec, 17298488 itr]:        75139
+[ 54 sec, 17654207 itr]:        75139
+[ 55 sec, 18015042 itr]:        75139
+[ 56 sec, 18374819 itr]:        75139
+[ 57 sec, 18726441 itr]:        75139
+[ 58 sec, 19078047 itr]:        75139
+[ 59 sec, 19428723 itr]:        75139
+[ 60 sec, 19774532 itr]:        75139
+[ optimality gap      ]:      100.00%
+[ 60 sec, 19774532 itr]:        75139
+[ optimality gap      ]:      100.00%
+
+19774532 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =        75139
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 91 | Found Objective: 75139
+Hexaly instance 4/15 completed (n=91)
+
+Model:  expressions = 3682, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  341270 itr]:        75911
+[  2 sec,  726118 itr]:        75911
+[  3 sec, 1076804 itr]:        75911
+[  4 sec, 1441074 itr]:        75911
+[  5 sec, 1799749 itr]:        75911
+[  6 sec, 2187072 itr]:        75911
+[  7 sec, 2543579 itr]:        75911
+[  8 sec, 2896919 itr]:        75911
+[  9 sec, 3255011 itr]:        75911
+[ 10 sec, 3597335 itr]:        75911
+[ optimality gap     ]:      100.00%
+[ 11 sec, 3974939 itr]:        75911
+[ 12 sec, 4343196 itr]:        75911
+[ 13 sec, 4598595 itr]:        75911
+[ 14 sec, 4941158 itr]:        75911
+[ 15 sec, 5286628 itr]:        75911
+[ 16 sec, 5622504 itr]:        75911
+[ 17 sec, 5943476 itr]:        75911
+[ 18 sec, 6277144 itr]:        75911
+[ 19 sec, 6614451 itr]:        75911
+[ 20 sec, 6948888 itr]:        75911
+[ optimality gap     ]:      100.00%
+[ 21 sec, 7297715 itr]:        75911
+[ 22 sec, 7644787 itr]:        75911
+[ 23 sec, 7999314 itr]:        75911
+[ 24 sec, 8364476 itr]:        75911
+[ 25 sec, 8705444 itr]:        75786
+[ 26 sec, 9088350 itr]:        75786
+[ 27 sec, 9467819 itr]:        75786
+[ 28 sec, 9836216 itr]:        75786
+[ 29 sec, 10205976 itr]:        75786
+[ 30 sec, 10575024 itr]:        75786
+[ optimality gap      ]:      100.00%
+[ 31 sec, 10930370 itr]:        75786
+[ 32 sec, 11287845 itr]:        75786
+[ 33 sec, 11625356 itr]:        75786
+[ 34 sec, 11982703 itr]:        75786
+[ 35 sec, 12333503 itr]:        75786
+[ 36 sec, 12682978 itr]:        75786
+[ 37 sec, 13042275 itr]:        75786
+[ 38 sec, 13398292 itr]:        75786
+[ 39 sec, 13748144 itr]:        75786
+[ 40 sec, 14119251 itr]:        75786
+[ optimality gap      ]:      100.00%
+[ 41 sec, 14477579 itr]:        75786
+[ 42 sec, 14841704 itr]:        75786
+[ 43 sec, 15211424 itr]:        75786
+[ 44 sec, 15598936 itr]:        75786
+[ 45 sec, 15947729 itr]:        75786
+[ 46 sec, 16304577 itr]:        75786
+[ 47 sec, 16641204 itr]:        75786
+[ 48 sec, 17004735 itr]:        75786
+[ 49 sec, 17356302 itr]:        75786
+[ 50 sec, 17728778 itr]:        75786
+[ optimality gap      ]:      100.00%
+[ 51 sec, 18071812 itr]:        75786
+[ 52 sec, 18400572 itr]:        75786
+[ 53 sec, 18732547 itr]:        75786
+[ 54 sec, 19087728 itr]:        75786
+[ 55 sec, 19440926 itr]:        75786
+[ 56 sec, 19804578 itr]:        75786
+[ 57 sec, 20176223 itr]:        75786
+[ 58 sec, 20530238 itr]:        75786
+[ 59 sec, 20873799 itr]:        75786
+[ 60 sec, 21222436 itr]:        75786
+[ optimality gap      ]:      100.00%
+[ 60 sec, 21222436 itr]:        75786
+[ optimality gap      ]:      100.00%
+
+21222436 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =        75786
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 97 | Found Objective: 75786
+Hexaly instance 5/15 completed (n=97)
+
+Model:  expressions = 9897, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  304658 itr]:       129046
+[  2 sec,  649918 itr]:       129046
+[  3 sec, 1009465 itr]:       129046
+[  4 sec, 1377485 itr]:       128866
+[  5 sec, 1762745 itr]:       128861
+[  6 sec, 2177469 itr]:       128861
+[  7 sec, 2594436 itr]:       128861
+[  8 sec, 3008801 itr]:       128861
+[  9 sec, 3431949 itr]:       128861
+[ 10 sec, 3848299 itr]:       128861
+[ optimality gap     ]:      100.00%
+[ 11 sec, 4266687 itr]:       128861
+[ 12 sec, 4680811 itr]:       128861
+[ 13 sec, 5088601 itr]:       128861
+[ 14 sec, 5496256 itr]:       128591
+[ 15 sec, 5885871 itr]:       128591
+[ 16 sec, 6303918 itr]:       128591
+[ 17 sec, 6717452 itr]:       128591
+[ 18 sec, 7137067 itr]:       128591
+[ 19 sec, 7501296 itr]:       128591
+[ 20 sec, 7938321 itr]:       128591
+[ optimality gap     ]:      100.00%
+[ 21 sec, 8377962 itr]:       128591
+[ 22 sec, 8827105 itr]:       128591
+[ 23 sec, 9243319 itr]:       128591
+[ 24 sec, 9628784 itr]:       128591
+[ 25 sec, 10027406 itr]:       128591
+[ 26 sec, 10431697 itr]:       128591
+[ 27 sec, 10826946 itr]:       128591
+[ 28 sec, 11236842 itr]:       128591
+[ 29 sec, 11627958 itr]:       128591
+[ 30 sec, 12025189 itr]:       128591
+[ optimality gap      ]:      100.00%
+[ 31 sec, 12417746 itr]:       128591
+[ 32 sec, 12822955 itr]:       128591
+[ 33 sec, 13229591 itr]:       128591
+[ 34 sec, 13626572 itr]:       128591
+[ 35 sec, 14037566 itr]:       128591
+[ 36 sec, 14444129 itr]:       128591
+[ 37 sec, 14852858 itr]:       128591
+[ 38 sec, 15260135 itr]:       128591
+[ 39 sec, 15666136 itr]:       128591
+[ 40 sec, 16052302 itr]:       128591
+[ optimality gap      ]:      100.00%
+[ 41 sec, 16449735 itr]:       128591
+[ 42 sec, 16852292 itr]:       128591
+[ 43 sec, 17246631 itr]:       128591
+[ 44 sec, 17644845 itr]:       128591
+[ 45 sec, 18044901 itr]:       128591
+[ 46 sec, 18445557 itr]:       128591
+[ 47 sec, 18851506 itr]:       128591
+[ 48 sec, 19256727 itr]:       128591
+[ 49 sec, 19658331 itr]:       128591
+[ 50 sec, 20059076 itr]:       128591
+[ optimality gap      ]:      100.00%
+[ 51 sec, 20470678 itr]:       128591
+[ 52 sec, 20877124 itr]:       128591
+[ 53 sec, 21284587 itr]:       128591
+[ 54 sec, 21721879 itr]:       128591
+[ 55 sec, 22145780 itr]:       128591
+[ 56 sec, 22546830 itr]:       128591
+[ 57 sec, 22982350 itr]:       128591
+[ 58 sec, 23422952 itr]:       128591
+[ 59 sec, 23862023 itr]:       128591
+[ 60 sec, 24293321 itr]:       128591
+[ optimality gap      ]:      100.00%
+[ 60 sec, 24293321 itr]:       128591
+[ optimality gap      ]:      100.00%
+
+24293321 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =       128591
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 274 | Found Objective: 128591
+Hexaly instance 6/15 completed (n=274)
+
+Model:  expressions = 9326, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  332488 itr]:       116380
+[  2 sec,  705739 itr]:       116380
+[  3 sec, 1085349 itr]:       116380
+[  4 sec, 1489587 itr]:       116380
+[  5 sec, 1895394 itr]:       116380
+[  6 sec, 2303661 itr]:       116380
+[  7 sec, 2718727 itr]:       116380
+[  8 sec, 3139988 itr]:       116380
+[  9 sec, 3551337 itr]:       116380
+[ 10 sec, 3962659 itr]:       116380
+[ optimality gap     ]:      100.00%
+[ 11 sec, 4399785 itr]:       116380
+[ 12 sec, 4803759 itr]:       116380
+[ 13 sec, 5183082 itr]:       116380
+[ 14 sec, 5554553 itr]:       116380
+[ 15 sec, 5943162 itr]:       116380
+[ 16 sec, 6320381 itr]:       116380
+[ 17 sec, 6694181 itr]:       116380
+[ 18 sec, 7065999 itr]:       116380
+[ 19 sec, 7463591 itr]:       116380
+[ 20 sec, 7845799 itr]:       116380
+[ optimality gap     ]:      100.00%
+[ 21 sec, 8236865 itr]:       116380
+[ 22 sec, 8614753 itr]:       116380
+[ 23 sec, 9007225 itr]:       116380
+[ 24 sec, 9403108 itr]:       116380
+[ 25 sec, 9789375 itr]:       116380
+[ 26 sec, 10191931 itr]:       116380
+[ 27 sec, 10582168 itr]:       116380
+[ 28 sec, 10943956 itr]:       116380
+[ 29 sec, 11340464 itr]:       116380
+[ 30 sec, 11715698 itr]:       116380
+[ optimality gap      ]:      100.00%
+[ 31 sec, 12074832 itr]:       116380
+[ 32 sec, 12445926 itr]:       116315
+[ 33 sec, 12829726 itr]:       116315
+[ 34 sec, 13227448 itr]:       116315
+[ 35 sec, 13608449 itr]:       116315
+[ 36 sec, 13991805 itr]:       116315
+[ 37 sec, 14355056 itr]:       116315
+[ 38 sec, 14742648 itr]:       116315
+[ 39 sec, 15117179 itr]:       116315
+[ 40 sec, 15509614 itr]:       116315
+[ optimality gap      ]:      100.00%
+[ 41 sec, 15876503 itr]:       116315
+[ 42 sec, 16250247 itr]:       116239
+[ 43 sec, 16636422 itr]:       116239
+[ 44 sec, 17026023 itr]:       116239
+[ 45 sec, 17420279 itr]:       116239
+[ 46 sec, 17798932 itr]:       116239
+[ 47 sec, 18171418 itr]:       116239
+[ 48 sec, 18544987 itr]:       116239
+[ 49 sec, 18746991 itr]:       116239
+[ 50 sec, 19083524 itr]:       116239
+[ optimality gap      ]:      100.00%
+[ 51 sec, 19411328 itr]:       116239
+[ 52 sec, 19770390 itr]:       116239
+[ 53 sec, 20122961 itr]:       116239
+[ 54 sec, 20509279 itr]:       116239
+[ 55 sec, 20864376 itr]:       116239
+[ 56 sec, 21254927 itr]:       116239
+[ 57 sec, 21644530 itr]:       116239
+[ 58 sec, 22036942 itr]:       116239
+[ 59 sec, 22429990 itr]:       116239
+[ 60 sec, 22818690 itr]:       116239
+[ optimality gap      ]:      100.00%
+[ 60 sec, 22818690 itr]:       116239
+[ optimality gap      ]:      100.00%
+
+22818690 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =       116239
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 229 | Found Objective: 116239
+Hexaly instance 7/15 completed (n=229)
+
+Model:  expressions = 11318, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  278354 itr]:       164888
+[  2 sec,  584268 itr]:       164875
+[  3 sec,  895454 itr]:       164875
+[  4 sec, 1211640 itr]:       164875
+[  5 sec, 1500123 itr]:       164875
+[  6 sec, 1818686 itr]:       164875
+[  7 sec, 2148046 itr]:       164875
+[  8 sec, 2459434 itr]:       164875
+[  9 sec, 2783791 itr]:       164875
+[ 10 sec, 3110606 itr]:       164875
+[ optimality gap     ]:      100.00%
+[ 11 sec, 3440866 itr]:       164875
+[ 12 sec, 3747948 itr]:       164875
+[ 13 sec, 4064312 itr]:       164875
+[ 14 sec, 4386073 itr]:       164875
+[ 15 sec, 4718021 itr]:       164875
+[ 16 sec, 5048478 itr]:       164648
+[ 17 sec, 5379503 itr]:       164648
+[ 18 sec, 5708425 itr]:       164648
+[ 19 sec, 6047317 itr]:       164635
+[ 20 sec, 6385528 itr]:       164635
+[ optimality gap     ]:      100.00%
+[ 21 sec, 6720396 itr]:       164569
+[ 22 sec, 7042335 itr]:       164569
+[ 23 sec, 7371584 itr]:       164569
+[ 24 sec, 7699904 itr]:       164569
+[ 25 sec, 8043734 itr]:       164569
+[ 26 sec, 8382096 itr]:       164569
+[ 27 sec, 8717292 itr]:       164569
+[ 28 sec, 9022454 itr]:       164569
+[ 29 sec, 9320412 itr]:       164569
+[ 30 sec, 9634397 itr]:       164569
+[ optimality gap     ]:      100.00%
+[ 31 sec, 9949786 itr]:       164569
+[ 32 sec, 10283883 itr]:       164569
+[ 33 sec, 10599733 itr]:       164569
+[ 34 sec, 10923432 itr]:       164569
+[ 35 sec, 11227640 itr]:       164569
+[ 36 sec, 11543814 itr]:       164569
+[ 37 sec, 11797324 itr]:       164569
+[ 38 sec, 12117718 itr]:       164569
+[ 39 sec, 12444619 itr]:       164569
+[ 40 sec, 12782624 itr]:       164569
+[ optimality gap      ]:      100.00%
+[ 41 sec, 13113920 itr]:       164569
+[ 42 sec, 13451749 itr]:       164569
+[ 43 sec, 13780036 itr]:       164569
+[ 44 sec, 14116531 itr]:       164569
+[ 45 sec, 14462142 itr]:       164569
+[ 46 sec, 14808454 itr]:       164569
+[ 47 sec, 15152378 itr]:       164569
+[ 48 sec, 15489742 itr]:       164569
+[ 49 sec, 15825837 itr]:       164569
+[ 50 sec, 16156689 itr]:       164569
+[ optimality gap      ]:      100.00%
+[ 51 sec, 16498412 itr]:       164569
+[ 52 sec, 16839517 itr]:       164569
+[ 53 sec, 17176247 itr]:       164569
+[ 54 sec, 17511112 itr]:       164569
+[ 55 sec, 17850033 itr]:       164569
+[ 56 sec, 18188675 itr]:       164569
+[ 57 sec, 18532805 itr]:       164569
+[ 58 sec, 18852931 itr]:       164569
+[ 59 sec, 19195562 itr]:       164569
+[ 60 sec, 19532482 itr]:       164569
+[ optimality gap      ]:      100.00%
+[ 60 sec, 19532482 itr]:       164569
+[ optimality gap      ]:      100.00%
+
+19532482 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =       164569
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 491 | Found Objective: 164569
+Hexaly instance 8/15 completed (n=491)
+
+Model:  expressions = 11401, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  296100 itr]:       163418
+[  2 sec,  584792 itr]:       163248
+[  3 sec,  887919 itr]:       163234
+[  4 sec, 1191161 itr]:       163149
+[  5 sec, 1501206 itr]:       163001
+[  6 sec, 1834800 itr]:       163001
+[  7 sec, 2165513 itr]:       163001
+[  8 sec, 2488367 itr]:       163001
+[  9 sec, 2829693 itr]:       163001
+[ 10 sec, 3161517 itr]:       163001
+[ optimality gap     ]:      100.00%
+[ 11 sec, 3488446 itr]:       163001
+[ 12 sec, 3815168 itr]:       163001
+[ 13 sec, 4117250 itr]:       163001
+[ 14 sec, 4434807 itr]:       163001
+[ 15 sec, 4769103 itr]:       163001
+[ 16 sec, 5103564 itr]:       163001
+[ 17 sec, 5436334 itr]:       163001
+[ 18 sec, 5783427 itr]:       163001
+[ 19 sec, 6127618 itr]:       163001
+[ 20 sec, 6480564 itr]:       163001
+[ optimality gap     ]:      100.00%
+[ 21 sec, 6837379 itr]:       163001
+[ 22 sec, 7168247 itr]:       163001
+[ 23 sec, 7357369 itr]:       162690
+[ 24 sec, 7689044 itr]:       162690
+[ 25 sec, 8021236 itr]:       162653
+[ 26 sec, 8355254 itr]:       162651
+[ 27 sec, 8697044 itr]:       162651
+[ 28 sec, 9019782 itr]:       162651
+[ 29 sec, 9339816 itr]:       162651
+[ 30 sec, 9663791 itr]:       162569
+[ optimality gap     ]:      100.00%
+[ 31 sec, 9998421 itr]:       162569
+[ 32 sec, 10328186 itr]:       162569
+[ 33 sec, 10649516 itr]:       162569
+[ 34 sec, 10981780 itr]:       162569
+[ 35 sec, 11300251 itr]:       162569
+[ 36 sec, 11630862 itr]:       162569
+[ 37 sec, 11969949 itr]:       162569
+[ 38 sec, 12302968 itr]:       162569
+[ 39 sec, 12636422 itr]:       162569
+[ 40 sec, 12971372 itr]:       162569
+[ optimality gap      ]:      100.00%
+[ 41 sec, 13290752 itr]:       162569
+[ 42 sec, 13631466 itr]:       162569
+[ 43 sec, 13965003 itr]:       162569
+[ 44 sec, 14299322 itr]:       162569
+[ 45 sec, 14635195 itr]:       162569
+[ 46 sec, 14972485 itr]:       162569
+[ 47 sec, 15304308 itr]:       162569
+[ 48 sec, 15635671 itr]:       162569
+[ 49 sec, 15944000 itr]:       162569
+[ 50 sec, 16266294 itr]:       162569
+[ optimality gap      ]:      100.00%
+[ 51 sec, 16590572 itr]:       162569
+[ 52 sec, 16901578 itr]:       162569
+[ 53 sec, 17226614 itr]:       162569
+[ 54 sec, 17551828 itr]:       162569
+[ 55 sec, 17876814 itr]:       162569
+[ 56 sec, 18208405 itr]:       162569
+[ 57 sec, 18545155 itr]:       162569
+[ 58 sec, 18876249 itr]:       162569
+[ 59 sec, 19198023 itr]:       162569
+[ 60 sec, 19528015 itr]:       162569
+[ optimality gap      ]:      100.00%
+[ 60 sec, 19528015 itr]:       162569
+[ optimality gap      ]:      100.00%
+
+19528015 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =       162569
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 480 | Found Objective: 162569
+Hexaly instance 9/15 completed (n=480)
+
+Model:  expressions = 11171, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  290668 itr]:       150736
+[  2 sec,  622352 itr]:       150736
+[  3 sec,  961696 itr]:       150736
+[  4 sec, 1296972 itr]:       150736
+[  5 sec, 1615254 itr]:       150736
+[  6 sec, 1937380 itr]:       150736
+[  7 sec, 2278476 itr]:       150736
+[  8 sec, 2609448 itr]:       150736
+[  9 sec, 2943730 itr]:       150736
+[ 10 sec, 3296199 itr]:       150736
+[ optimality gap     ]:      100.00%
+[ 11 sec, 3651882 itr]:       150736
+[ 12 sec, 4005512 itr]:       150736
+[ 13 sec, 4350561 itr]:       150736
+[ 14 sec, 4700501 itr]:       150736
+[ 15 sec, 5045285 itr]:       150736
+[ 16 sec, 5390069 itr]:       150736
+[ 17 sec, 5730337 itr]:       150736
+[ 18 sec, 6084187 itr]:       150736
+[ 19 sec, 6423063 itr]:       150736
+[ 20 sec, 6757692 itr]:       150736
+[ optimality gap     ]:      100.00%
+[ 21 sec, 7096896 itr]:       150736
+[ 22 sec, 7447751 itr]:       150635
+[ 23 sec, 7791473 itr]:       150635
+[ 24 sec, 8117874 itr]:       150562
+[ 25 sec, 8456987 itr]:       150562
+[ 26 sec, 8818277 itr]:       150508
+[ 27 sec, 9177565 itr]:       150508
+[ 28 sec, 9523730 itr]:       150508
+[ 29 sec, 9849715 itr]:       150508
+[ 30 sec, 10190452 itr]:       150508
+[ optimality gap      ]:      100.00%
+[ 31 sec, 10534017 itr]:       150508
+[ 32 sec, 10866431 itr]:       150508
+[ 33 sec, 11212748 itr]:       150508
+[ 34 sec, 11569011 itr]:       150508
+[ 35 sec, 11916123 itr]:       150508
+[ 36 sec, 12269588 itr]:       150508
+[ 37 sec, 12641048 itr]:       150338
+[ 38 sec, 13015261 itr]:       150338
+[ 39 sec, 13380926 itr]:       150338
+[ 40 sec, 13747279 itr]:       150338
+[ optimality gap      ]:      100.00%
+[ 41 sec, 14081672 itr]:       150338
+[ 42 sec, 14422461 itr]:       150338
+[ 43 sec, 14763969 itr]:       150338
+[ 44 sec, 15139264 itr]:       150338
+[ 45 sec, 15505153 itr]:       150338
+[ 46 sec, 15852850 itr]:       150338
+[ 47 sec, 16165940 itr]:       150338
+[ 48 sec, 16492865 itr]:       150338
+[ 49 sec, 16807913 itr]:       150338
+[ 50 sec, 17128654 itr]:       150338
+[ optimality gap      ]:      100.00%
+[ 51 sec, 17488793 itr]:       150338
+[ 52 sec, 17872342 itr]:       150338
+[ 53 sec, 18230536 itr]:       150338
+[ 54 sec, 18606657 itr]:       150338
+[ 55 sec, 18979024 itr]:       150338
+[ 56 sec, 19324554 itr]:       150338
+[ 57 sec, 19640585 itr]:       150338
+[ 58 sec, 19969034 itr]:       150338
+[ 59 sec, 20290326 itr]:       150338
+[ 60 sec, 20669647 itr]:       150338
+[ optimality gap      ]:      100.00%
+[ 60 sec, 20669647 itr]:       150338
+[ optimality gap      ]:      100.00%
+
+20669647 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =       150338
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 393 | Found Objective: 150338
+Hexaly instance 10/15 completed (n=393)
+
+Model:  expressions = 11674, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  265310 itr]:       194228
+[  2 sec,  568150 itr]:       194228
+[  3 sec,  874690 itr]:       194226
+[  4 sec, 1177379 itr]:       194126
+[  5 sec, 1477342 itr]:       194126
+[  6 sec, 1778269 itr]:       194126
+[  7 sec, 2086156 itr]:       194126
+[  8 sec, 2385973 itr]:       194126
+[  9 sec, 2691723 itr]:       194126
+[ 10 sec, 3000920 itr]:       194126
+[ optimality gap     ]:      100.00%
+[ 11 sec, 3315576 itr]:       194032
+[ 12 sec, 3622202 itr]:       194032
+[ 13 sec, 3922679 itr]:       193995
+[ 14 sec, 4221356 itr]:       193995
+[ 15 sec, 4497085 itr]:       193995
+[ 16 sec, 4798587 itr]:       193995
+[ 17 sec, 5105728 itr]:       193995
+[ 18 sec, 5415047 itr]:       193995
+[ 19 sec, 5725498 itr]:       193995
+[ 20 sec, 6028722 itr]:       193995
+[ optimality gap     ]:      100.00%
+[ 21 sec, 6330949 itr]:       193995
+[ 22 sec, 6631712 itr]:       193995
+[ 23 sec, 6926867 itr]:       193995
+[ 24 sec, 7230298 itr]:       193995
+[ 25 sec, 7529547 itr]:       193995
+[ 26 sec, 7840421 itr]:       193995
+[ 27 sec, 8142356 itr]:       193717
+[ 28 sec, 8456048 itr]:       193693
+[ 29 sec, 8756692 itr]:       193367
+[ 30 sec, 9043279 itr]:       193303
+[ optimality gap     ]:      100.00%
+[ 31 sec, 9326198 itr]:       193290
+[ 32 sec, 9628614 itr]:       193040
+[ 33 sec, 9929922 itr]:       192944
+[ 34 sec, 10224494 itr]:       192894
+[ 35 sec, 10523409 itr]:       192894
+[ 36 sec, 10819661 itr]:       192894
+[ 37 sec, 11123664 itr]:       192886
+[ 38 sec, 11442425 itr]:       192886
+[ 39 sec, 11751939 itr]:       192886
+[ 40 sec, 12054397 itr]:       192886
+[ optimality gap      ]:      100.00%
+[ 41 sec, 12356079 itr]:       192886
+[ 42 sec, 12669512 itr]:       192886
+[ 43 sec, 12987055 itr]:       192886
+[ 44 sec, 13306134 itr]:       192886
+[ 45 sec, 13621113 itr]:       192886
+[ 46 sec, 13906769 itr]:       192886
+[ 47 sec, 14189232 itr]:       192886
+[ 48 sec, 14488348 itr]:       192886
+[ 49 sec, 14803269 itr]:       192886
+[ 50 sec, 15107316 itr]:       192886
+[ optimality gap      ]:      100.00%
+[ 51 sec, 15402299 itr]:       192886
+[ 52 sec, 15698586 itr]:       192886
+[ 53 sec, 15991941 itr]:       192886
+[ 54 sec, 16287874 itr]:       192886
+[ 55 sec, 16565116 itr]:       192886
+[ 56 sec, 16849839 itr]:       192886
+[ 57 sec, 17134324 itr]:       192886
+[ 58 sec, 17405009 itr]:       192886
+[ 59 sec, 17697363 itr]:       192886
+[ 60 sec, 17981639 itr]:       192886
+[ optimality gap      ]:      100.00%
+[ 60 sec, 17981639 itr]:       192886
+[ optimality gap      ]:      100.00%
+
+17981639 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =       192886
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 672 | Found Objective: 192886
+Hexaly instance 11/15 completed (n=672)
+
+Model:  expressions = 12357, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  190070 itr]:       233972
+[  2 sec,  432297 itr]:       233279
+[  3 sec,  688548 itr]:       233219
+[  4 sec,  937609 itr]:       233219
+[  5 sec, 1183048 itr]:       233219
+[  6 sec, 1415941 itr]:       233219
+[  7 sec, 1655124 itr]:       233219
+[  8 sec, 1915475 itr]:       233219
+[  9 sec, 2170315 itr]:       233219
+[ 10 sec, 2427956 itr]:       233219
+[ optimality gap     ]:      100.00%
+[ 11 sec, 2679449 itr]:       233219
+[ 12 sec, 2932325 itr]:       233219
+[ 13 sec, 3188419 itr]:       233219
+[ 14 sec, 3450809 itr]:       233111
+[ 15 sec, 3717140 itr]:       233111
+[ 16 sec, 3987971 itr]:       233111
+[ 17 sec, 4238463 itr]:       233043
+[ 18 sec, 4475170 itr]:       232994
+[ 19 sec, 4736667 itr]:       232994
+[ 20 sec, 4982975 itr]:       232994
+[ optimality gap     ]:      100.00%
+[ 21 sec, 5247494 itr]:       232994
+[ 22 sec, 5514814 itr]:       232994
+[ 23 sec, 5783858 itr]:       232994
+[ 24 sec, 6051626 itr]:       232994
+[ 25 sec, 6314226 itr]:       232994
+[ 26 sec, 6579773 itr]:       232994
+[ 27 sec, 6844596 itr]:       232994
+[ 28 sec, 7107217 itr]:       232994
+[ 29 sec, 7376557 itr]:       232932
+[ 30 sec, 7645961 itr]:       232932
+[ optimality gap     ]:      100.00%
+[ 31 sec, 7915791 itr]:       232932
+[ 32 sec, 8177542 itr]:       232932
+[ 33 sec, 8427100 itr]:       232932
+[ 34 sec, 8695217 itr]:       232870
+[ 35 sec, 8964787 itr]:       232870
+[ 36 sec, 9231497 itr]:       232870
+[ 37 sec, 9495334 itr]:       232870
+[ 38 sec, 9760154 itr]:       232870
+[ 39 sec, 10022951 itr]:       232870
+[ 40 sec, 10285115 itr]:       232870
+[ optimality gap      ]:      100.00%
+[ 41 sec, 10551949 itr]:       232870
+[ 42 sec, 10811169 itr]:       232870
+[ 43 sec, 11076620 itr]:       232870
+[ 44 sec, 11338751 itr]:       232870
+[ 45 sec, 11603611 itr]:       232870
+[ 46 sec, 11869852 itr]:       232870
+[ 47 sec, 12130807 itr]:       232870
+[ 48 sec, 12395050 itr]:       232870
+[ 49 sec, 12652912 itr]:       232870
+[ 50 sec, 12915501 itr]:       232870
+[ optimality gap      ]:      100.00%
+[ 51 sec, 13176448 itr]:       232870
+[ 52 sec, 13440637 itr]:       232870
+[ 53 sec, 13705095 itr]:       232870
+[ 54 sec, 13968615 itr]:       232870
+[ 55 sec, 14232018 itr]:       232870
+[ 56 sec, 14498002 itr]:       232870
+[ 57 sec, 14759724 itr]:       232870
+[ 58 sec, 15023496 itr]:       232870
+[ 59 sec, 15285313 itr]:       232870
+[ 60 sec, 15553973 itr]:       232870
+[ optimality gap      ]:      100.00%
+[ 60 sec, 15553973 itr]:       232870
+[ optimality gap      ]:      100.00%
+
+15553973 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =       232870
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 982 | Found Objective: 232870
+Hexaly instance 12/15 completed (n=982)
+
+Model:  expressions = 11930, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  246649 itr]:       187310
+[  2 sec,  532867 itr]:       187310
+[  3 sec,  790591 itr]:       187310
+[  4 sec, 1065703 itr]:       187250
+[  5 sec, 1350137 itr]:       187250
+[  6 sec, 1646474 itr]:       187250
+[  7 sec, 1940962 itr]:       187250
+[  8 sec, 2213395 itr]:       187250
+[  9 sec, 2460800 itr]:       187250
+[ 10 sec, 2761033 itr]:       187250
+[ optimality gap     ]:      100.00%
+[ 11 sec, 3027230 itr]:       187250
+[ 12 sec, 3303549 itr]:       187250
+[ 13 sec, 3595550 itr]:       187250
+[ 14 sec, 3880922 itr]:       187250
+[ 15 sec, 4164561 itr]:       187250
+[ 16 sec, 4466032 itr]:       187250
+[ 17 sec, 4768174 itr]:       187250
+[ 18 sec, 5073880 itr]:       187250
+[ 19 sec, 5373865 itr]:       187250
+[ 20 sec, 5670636 itr]:       187250
+[ optimality gap     ]:      100.00%
+[ 21 sec, 5965731 itr]:       187250
+[ 22 sec, 6260187 itr]:       187250
+[ 23 sec, 6567843 itr]:       187250
+[ 24 sec, 6862447 itr]:       187250
+[ 25 sec, 7152051 itr]:       187250
+[ 26 sec, 7447472 itr]:       187250
+[ 27 sec, 7744809 itr]:       187250
+[ 28 sec, 8040199 itr]:       187250
+[ 29 sec, 8325463 itr]:       187250
+[ 30 sec, 8593641 itr]:       187250
+[ optimality gap     ]:      100.00%
+[ 31 sec, 8884271 itr]:       187250
+[ 32 sec, 9192604 itr]:       187250
+[ 33 sec, 9494586 itr]:       187250
+[ 34 sec, 9799949 itr]:       187250
+[ 35 sec, 10096340 itr]:       187250
+[ 36 sec, 10390482 itr]:       187250
+[ 37 sec, 10687681 itr]:       187250
+[ 38 sec, 10974394 itr]:       187250
+[ 39 sec, 11267121 itr]:       187250
+[ 40 sec, 11561297 itr]:       187250
+[ optimality gap      ]:      100.00%
+[ 41 sec, 11854187 itr]:       187250
+[ 42 sec, 12138258 itr]:       187250
+[ 43 sec, 12413559 itr]:       187250
+[ 44 sec, 12694144 itr]:       187250
+[ 45 sec, 12981343 itr]:       187250
+[ 46 sec, 13257246 itr]:       187250
+[ 47 sec, 13531905 itr]:       187250
+[ 48 sec, 13806639 itr]:       187250
+[ 49 sec, 14081771 itr]:       187250
+[ 50 sec, 14363135 itr]:       187250
+[ optimality gap      ]:      100.00%
+[ 51 sec, 14636278 itr]:       187250
+[ 52 sec, 14914233 itr]:       187250
+[ 53 sec, 15193582 itr]:       187250
+[ 54 sec, 15473111 itr]:       187250
+[ 55 sec, 15753940 itr]:       187250
+[ 56 sec, 16031837 itr]:       187250
+[ 57 sec, 16305666 itr]:       187250
+[ 58 sec, 16586352 itr]:       187250
+[ 59 sec, 16866157 itr]:       187250
+[ 60 sec, 17135544 itr]:       187250
+[ optimality gap      ]:      100.00%
+[ 60 sec, 17135544 itr]:       187250
+[ optimality gap      ]:      100.00%
+
+17135544 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =       187250
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 650 | Found Objective: 187250
+Hexaly instance 13/15 completed (n=650)
+
+Model:  expressions = 12171, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  211905 itr]:       211209
+[  2 sec,  475190 itr]:       211209
+[  3 sec,  763102 itr]:       211168
+[  4 sec, 1056695 itr]:       211168
+[  5 sec, 1349821 itr]:       211168
+[  6 sec, 1642371 itr]:       211168
+[  7 sec, 1911619 itr]:       211168
+[  8 sec, 2160254 itr]:       211168
+[  9 sec, 2412868 itr]:       211168
+[ 10 sec, 2665845 itr]:       211168
+[ optimality gap     ]:      100.00%
+[ 11 sec, 2927582 itr]:       211168
+[ 12 sec, 3196940 itr]:       211168
+[ 13 sec, 3472550 itr]:       211168
+[ 14 sec, 3711463 itr]:       211168
+[ 15 sec, 3987730 itr]:       211168
+[ 16 sec, 4279910 itr]:       211168
+[ 17 sec, 4569366 itr]:       211056
+[ 18 sec, 4853273 itr]:       211056
+[ 19 sec, 5107089 itr]:       211056
+[ 20 sec, 5391903 itr]:       211056
+[ optimality gap     ]:      100.00%
+[ 21 sec, 5680222 itr]:       211056
+[ 22 sec, 5973261 itr]:       211056
+[ 23 sec, 6263832 itr]:       211056
+[ 24 sec, 6550459 itr]:       211056
+[ 25 sec, 6842232 itr]:       211056
+[ 26 sec, 7118492 itr]:       211056
+[ 27 sec, 7375530 itr]:       211056
+[ 28 sec, 7658912 itr]:       211056
+[ 29 sec, 7944584 itr]:       211056
+[ 30 sec, 8236283 itr]:       211056
+[ optimality gap     ]:      100.00%
+[ 31 sec, 8530255 itr]:       211056
+[ 32 sec, 8801842 itr]:       211056
+[ 33 sec, 9078720 itr]:       211056
+[ 34 sec, 9373752 itr]:       211056
+[ 35 sec, 9625151 itr]:       211056
+[ 36 sec, 9910260 itr]:       211056
+[ 37 sec, 10192014 itr]:       211056
+[ 38 sec, 10416513 itr]:       211056
+[ 39 sec, 10649878 itr]:       211056
+[ 40 sec, 10885006 itr]:       211056
+[ optimality gap      ]:      100.00%
+[ 41 sec, 11143530 itr]:       211056
+[ 42 sec, 11402534 itr]:       211056
+[ 43 sec, 11658581 itr]:       211056
+[ 44 sec, 11910971 itr]:       211056
+[ 45 sec, 12160031 itr]:       211056
+[ 46 sec, 12427102 itr]:       211056
+[ 47 sec, 12690932 itr]:       211056
+[ 48 sec, 12957828 itr]:       211056
+[ 49 sec, 13217566 itr]:       211056
+[ 50 sec, 13475697 itr]:       211056
+[ optimality gap      ]:      100.00%
+[ 51 sec, 13740657 itr]:       211056
+[ 52 sec, 14010196 itr]:       211056
+[ 53 sec, 14278595 itr]:       211056
+[ 54 sec, 14542970 itr]:       211056
+[ 55 sec, 14792575 itr]:       211056
+[ 56 sec, 15055772 itr]:       211056
+[ 57 sec, 15318885 itr]:       211056
+[ 58 sec, 15585426 itr]:       211056
+[ 59 sec, 15846569 itr]:       211056
+[ 60 sec, 16110136 itr]:       211056
+[ optimality gap      ]:      100.00%
+[ 60 sec, 16110136 itr]:       211056
+[ optimality gap      ]:      100.00%
+
+16110136 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =       211056
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 824 | Found Objective: 211056
+Hexaly instance 14/15 completed (n=824)
+
+Model:  expressions = 12180, decisions = 1, constraints = 1, objectives = 1
+Param:  time limit = 60 sec, no iteration limit
+
+[objective direction ]:     minimize
+
+[  0 sec,       0 itr]: No feasible solution found (infeas = 2)
+[  1 sec,  194930 itr]:       228668
+[  2 sec,  454817 itr]:       228193
+[  3 sec,  710445 itr]:       228193
+[  4 sec,  967974 itr]:       228193
+[  5 sec, 1232824 itr]:       228193
+[  6 sec, 1500554 itr]:       228193
+[  7 sec, 1760534 itr]:       228166
+[  8 sec, 2021778 itr]:       228125
+[  9 sec, 2285907 itr]:       228011
+[ 10 sec, 2554105 itr]:       227973
+[ optimality gap     ]:      100.00%
+[ 11 sec, 2817291 itr]:       227973
+[ 12 sec, 3072440 itr]:       227973
+[ 13 sec, 3333110 itr]:       227973
+[ 14 sec, 3594882 itr]:       227973
+[ 15 sec, 3856605 itr]:       227973
+[ 16 sec, 4123794 itr]:       227973
+[ 17 sec, 4394793 itr]:       227973
+[ 18 sec, 4666210 itr]:       227973
+[ 19 sec, 4938333 itr]:       227973
+[ 20 sec, 5207956 itr]:       227973
+[ optimality gap     ]:      100.00%
+[ 21 sec, 5477603 itr]:       227973
+[ 22 sec, 5750943 itr]:       227973
+[ 23 sec, 6024139 itr]:       227973
+[ 24 sec, 6292343 itr]:       227973
+[ 25 sec, 6562648 itr]:       227973
+[ 26 sec, 6833625 itr]:       227973
+[ 27 sec, 7114242 itr]:       227973
+[ 28 sec, 7384818 itr]:       227973
+[ 29 sec, 7664616 itr]:       227973
+[ 30 sec, 7945880 itr]:       227973
+[ optimality gap     ]:      100.00%
+[ 31 sec, 8228782 itr]:       227973
+[ 32 sec, 8513883 itr]:       227973
+[ 33 sec, 8795915 itr]:       227973
+[ 34 sec, 9080024 itr]:       227973
+[ 35 sec, 9354637 itr]:       227973
+[ 36 sec, 9639170 itr]:       227973
+[ 37 sec, 9929904 itr]:       227973
+[ 38 sec, 10204139 itr]:       227973
+[ 39 sec, 10488240 itr]:       227973
+[ 40 sec, 10770159 itr]:       227973
+[ optimality gap      ]:      100.00%
+[ 41 sec, 11048312 itr]:       227973
+[ 42 sec, 11333396 itr]:       227973
+[ 43 sec, 11622990 itr]:       227973
+[ 44 sec, 11909025 itr]:       227973
+[ 45 sec, 12193969 itr]:       227973
+[ 46 sec, 12476146 itr]:       227973
+[ 47 sec, 12765423 itr]:       227973
+[ 48 sec, 13053989 itr]:       227973
+[ 49 sec, 13336204 itr]:       227973
+[ 50 sec, 13604248 itr]:       227973
+[ optimality gap      ]:      100.00%
+[ 51 sec, 13889879 itr]:       227973
+[ 52 sec, 14175895 itr]:       227973
+[ 53 sec, 14463190 itr]:       227973
+[ 54 sec, 14737960 itr]:       227973
+[ 55 sec, 15016727 itr]:       227973
+[ 56 sec, 15301227 itr]:       227973
+[ 57 sec, 15581836 itr]:       227973
+[ 58 sec, 15864482 itr]:       227973
+[ 59 sec, 16149094 itr]:       227973
+[ 60 sec, 16432238 itr]:       227973
+[ optimality gap      ]:      100.00%
+[ 60 sec, 16432238 itr]:       227973
+[ optimality gap      ]:      100.00%
+
+16432238 iterations performed in 60 seconds
+
+Feasible solution: 
+  obj    =       227973
+  gap    =      100.00%
+  bounds =            0
+
+[Hexaly Solved] Vertices: 947 | Found Objective: 227973
+Hexaly instance 15/15 completed (n=947)
