@@ -178,6 +178,7 @@ int TSPoptBendersCycle(tsp_instance_t *inst, tsp_solution_t *solution, double* b
 void hard_fixing(tsp_instance_t* inst, tsp_solution_t* solution, double p);
 
 void local_branching(tsp_instance_t* instance, tsp_solution_t* solution, int k, int step_size);
+int generate_performance_profile(const char* group);
 
 #ifdef __cplusplus
 extern "C" {

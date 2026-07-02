@@ -56,7 +56,7 @@ endif()
 
 # Add the source files
 set(SRC_DIR "${CMAKE_SOURCE_DIR}/src")
-file(GLOB SOURCES "${SRC_DIR}/*.c" "${SRC_DIR}/*.cpp")
+file(GLOB SOURCES CONFIGURE_DEPENDS "${SRC_DIR}/*.c" "${SRC_DIR}/*.cpp")
 
 # Include the header files directory
 include_directories("${SRC_DIR}")
