@@ -127,7 +127,7 @@ typedef struct {
 // Forward declarations
 void _setup_callback_data(CPXENVptr env, CPXLPptr lp, tsp_instance_t *inst, callback_data_t *cb_data);
 void _free_callback_data(callback_data_t *cb_data);
-void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int* comp, int ncomp, thread_workspace_t *workspace, CPXLONG contextid);
+void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int* comp, int ncomp, thread_workspace_t *workspace);
 int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG contextid, void *cbhandle);
 
 void _setup_callback_data(CPXENVptr env, CPXLPptr lp, tsp_instance_t *inst, callback_data_t *cb_data) {
@@ -183,7 +183,7 @@ void _free_callback_data(callback_data_t *cb_data) {
     free(cb_data->workspaces);
 }
 
-void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int* comp, int ncomp, thread_workspace_t *workspace, CPXLONG contextid) {
+void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int* comp, int ncomp, thread_workspace_t *workspace) {
     int current_nnz = 0;
     int num_cuts = 0;
     
@@ -236,14 +236,7 @@ void sec_adder_callback(CPXCALLBACKCONTEXTptr context, tsp_instance_t* inst, int
     if (num_cuts == 0) return;
 
     // Step 4: Reject the candidate by injecting all SECs at once
-    switch(contextid){
-        case CPX_CALLBACKCONTEXT_CANDIDATE:
-           CPXcallbackrejectcandidate(context, num_cuts, current_nnz, workspace->rhs, workspace->sense, workspace->rmatbeg, workspace->index, workspace->value);
-            break;
-        case CPX_CALLBACKCONTEXT_RELAXATION:
-            CPXcallbackaddusercuts(context, num_cuts, current_nnz, workspace->rhs, workspace->sense, workspace->rmatbeg, workspace->index, workspace->value, NULL, NULL);
-            break;
-    }
+    CPXcallbackrejectcandidate(context, num_cuts, current_nnz, workspace->rhs, workspace->sense, workspace->rmatbeg, workspace->index, workspace->value);
     
 }
 
@@ -346,7 +339,7 @@ int CPXPUBLIC branch_and_cut_callback(CPXCALLBACKCONTEXTptr context, CPXLONG con
             int ncomp = 0;
             build_sol(my_workspace->xstar, inst, my_workspace->succ, my_workspace->comp, &ncomp);
             if (ncomp > 1) {
-                sec_adder_callback(context, inst, my_workspace->comp, ncomp, my_workspace, contextid);
+                sec_adder_callback(context, inst, my_workspace->comp, ncomp, my_workspace);
             }
             break;
         }
